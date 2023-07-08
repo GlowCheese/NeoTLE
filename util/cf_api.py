@@ -1,0 +1,136 @@
+import asyncio
+import functools
+import logging
+
+import aiohttp
+from util.errors import *
+from util.components import *
+
+logger = logging.getLogger(__name__)
+
+def cf_ratelimit(f):
+    tries = 3
+    @functools.wraps(f)
+    async def wrapped(*args, **kwargs):
+        for i in range(tries):
+            try:
+                return await f(*args, **kwargs)
+            except (ClientError, CallLimitExceededError) as e:
+                if i < tries - 1:
+                    await asyncio.sleep(i+2)
+                else:
+                    logger.info(f'{repr(e)}. Aborting...')
+                    raise
+    return wrapped
+
+@cf_ratelimit
+async def _query_api(path, data=None):
+    url = f'https://codeforces.com/api/{path}'
+
+    try:
+        logger.info(f'Querying CF API at {url} with {data}')
+        headers = {'Accept-Encoding': 'gzip'}
+
+        async with aiohttp.ClientSession() as session:
+            async with session.post(url, data=data, headers=headers) as resp:
+                respjson = await resp.json()
+                if resp.status == 200:
+                    return respjson['result']
+                
+                comment = f'HTTP Error {resp.status}, {respjson.get("comment")}'
+                if 'limit exceeded' in comment:
+                    raise CallLimitExceededError(comment)
+
+                raise TrueApiError(comment)
+
+    except (aiohttp.ClientError, aiohttp.ContentTypeError) as e:
+        logger.error(f'Request to CF API encountered error: {e!r}')
+        raise ClientError from e
+    
+def make_from_dict(dataclass_cls, dict_):
+    field_vals = [dict_.get(field.name) for field in dataclass_cls.__dataclass_fields__.values()]
+    return dataclass_cls(*field_vals)
+
+class problemset:
+    @staticmethod
+    async def problems(*, tags=None):
+        params = {}
+        if tags is not None:
+            params['tags'] = ';'.join(tags)
+        resp = await _query_api('problemset.problems', params)
+        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
+        problemstats = [make_from_dict(ProblemStatistics, problemstat_dict) for problemstat_dict in
+                        resp['problemStatistics']]
+        return problems, problemstats
+    
+class user:
+    @staticmethod
+    async def info(*, handles):
+        params = {'handles': ';'.join(handles)}
+        try:
+            resp = await _query_api('user.info', params)
+        except TrueApiError as e:
+            if 'not found' in e.comment:
+                handle = e.comment.partition('not found')[0].split()[-1]
+                raise HandleNotFoundError(e.comment, handle)
+            raise
+        result = [make_from_dict(User, user_dict) for user_dict in resp]
+        
+        for user in result:
+            if user.titlePhoto.startswith('//'):
+                user.titlePhoto = 'https:' + user.titlePhoto
+        return result
+    
+    @staticmethod
+    async def status(*, handle, from_=None, count=None):
+        params = {'handle': handle}
+        if from_ is not None:
+            params['from'] = from_
+        if count is not None:
+            params['count'] = count
+        try:
+            resp = await _query_api('user.status', params)
+        except TrueApiError as e:
+            if 'not found' in e.comment:
+                raise HandleNotFoundError(e.comment, handle)
+            if 'should contain' in e.comment:
+                raise HandleInvalidError(e.comment, handle)
+            raise
+        for submission in resp:
+            submission['problem'] = make_from_dict(Problem, submission['problem'])
+            submission['author']['members'] = [make_from_dict(Member, member)
+                                               for member in submission['author']['members']]
+            submission['author'] = make_from_dict(Party, submission['author'])
+        return [make_from_dict(Submission, submission_dict) for submission_dict in resp]
+
+class contest:
+    @staticmethod
+    async def standings(*, contest_id, from_=None, count=None, handles=None, room=None,
+                        show_unofficial=None):
+        params = {'contestId': contest_id}
+        if from_ is not None:
+            params['from'] = from_
+        if count is not None:
+            params['count'] = count
+        if handles is not None:
+            params['handles'] = ';'.join(handles)
+        if room is not None:
+            params['room'] = room
+        if show_unofficial is not None:
+            params['showUnofficial'] = 'true' if show_unofficial else 'false'
+        try:
+            resp = await _query_api('contest.standings', params)
+        except TrueApiError as e:
+            if 'not found' in e.comment:
+                raise ContestNotFoundError(e.comment, contest_id)
+            raise
+        contest_ = make_from_dict(Contest, resp['contest'])
+        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
+        for row in resp['rows']:
+            row['party']['members'] = [make_from_dict(Member, member)
+                                       for member in row['party']['members']]
+            row['party'] = make_from_dict(Party, row['party'])
+            row['problemResults'] = [make_from_dict(ProblemResult, problem_result)
+                                     for problem_result in row['problemResults']]
+        ranklist = [make_from_dict(RanklistRow, row_dict) for row_dict in resp['rows']]
+        return contest_, problems, ranklist

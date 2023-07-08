@@ -1,0 +1,60 @@
+from disnake.ext import commands
+import logging
+from util.embeds import *
+from disnake import ApplicationCommandInteraction as CommandInteraction
+
+logger = logging.getLogger(__name__)
+
+class OrdinaryError(commands.CommandError):
+    """Any error caused by a known reason"""
+    def __init__(self, message):
+        super().__init__(message)
+
+class TrueApiError(OrdinaryError):
+    """An error originating from a valid response of the API."""
+    def __init__(self, comment, message=None):
+        super().__init__(message)
+        self.comment = comment
+
+class ClientError(OrdinaryError):
+    """An error caused by a request to the API failing."""
+    def __init__(self):
+        super().__init__('Error connecting to Codeforces API')
+
+class CallLimitExceededError(TrueApiError):
+    def __init__(self, comment):
+        super().__init__(comment, 'Codeforces API call limit exceeded')
+
+class HandleNotFoundError(TrueApiError):
+    def __init__(self, comment, handle):
+        super().__init__(comment, f'Handle `{handle}` not found on Codeforces')
+        self.handle = handle
+
+class ContestNotFoundError(TrueApiError):
+    def __init__(self, comment, contest_id):
+        super().__init__(comment, f'Contest with ID `{contest_id}` not found on Codeforces')
+
+class HandleInvalidError(TrueApiError):
+    def __init__(self, comment, handle):
+        super().__init__(comment, f'`{handle}` is not a valid CodeForces handle')
+        self.handle = handle
+
+class NoHandleSet(OrdinaryError):
+    def __init__(self, author):
+        super().__init__(f'No handle set for user {author.mention}')
+
+async def bot_error_handler(inter: CommandInteraction, exception: Exception):
+    if getattr(exception, 'handled', False):
+        # Errors already handled in cogs should have .handled = True
+        return
+        
+    if isinstance(exception, commands.NotOwner):
+        await inter.send(embed=embed_alert('Sorry, this is an owner-only command :face_with_raised_eyebrow:'), ephemeral = True)
+    elif isinstance(exception, OrdinaryError):
+        await inter.send(embed=embed_alert(exception))
+    else:
+        await inter.send(embed=embed_alert('Unexpected error occurred!?'))
+        
+        msg = f'Ignoring exception in command {inter.application_command.name}:'
+        exc_info = type(exception), exception, exception.__traceback__
+        logger.exception(msg, exc_info=exc_info)
