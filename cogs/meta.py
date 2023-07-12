@@ -120,5 +120,5 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     
 
 
-def setup(bot):
+def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Meta(bot))

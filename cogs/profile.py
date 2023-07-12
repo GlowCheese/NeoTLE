@@ -1,5 +1,6 @@
 import disnake
 from db import userdb
+from util import cf_api
 from util.embeds import *
 from disnake.ext import commands
 from util.wrapper import user_guard, handle_check
@@ -15,7 +16,7 @@ class Profile(commands.Cog, description = "No description"):
 
     @handle.sub_command(description = "Identify yourself")
     @user_guard(group = 'handle', msg = 'Identification is already running for you')
-    async def set(self, inter: CommandInteraction, handle: str):
+    async def set(self, inter: CommandInteraction, handle: str, member: disnake.Member = None):
         """
         Link a codeforces account to discord account.
 
@@ -26,8 +27,12 @@ class Profile(commands.Cog, description = "No description"):
 
         await inter.response.defer()
 
-        invoker = inter.author.mention
-        await userdb.set_handle(inter.author.id, handle)
+        if not member:
+            member = inter.author
+        invoker = member.mention
+
+        user = await cf_api.user.info(handles=[handle])
+        userdb.set_handle(member.id, user[0])
         await inter.send(embed = embed_success(
             f'Handle for {invoker} is currently set to `{handle}`.'))
 
@@ -38,7 +43,7 @@ class Profile(commands.Cog, description = "No description"):
         userdb.remove_handle(inter.author.id)
         await inter.send(embed = embed_success(
             f'Handle for {invoker} has been removed.'))
-
+    
     @handle.sub_command(description = "Get your handle")
     @handle_check(group = 'handle get')
     async def get(self, inter: CommandInteraction):
@@ -47,5 +52,5 @@ class Profile(commands.Cog, description = "No description"):
         await inter.send(embed = embed_success(
             f'Handle for {invoker} is currently set to `{handle}`.'))
 
-def setup(bot):
+def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))

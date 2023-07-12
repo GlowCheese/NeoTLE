@@ -1,0 +1,28 @@
+from util import embeds
+from util import cachesys
+from disnake.ext import commands
+from disnake import ApplicationCommandInteraction as CommandInteraction
+
+class Caching(commands.Cog, description = 'Caching database'):
+    def __init__(self, bot: commands.AutoShardedInteractionBot):
+        self.bot = bot
+
+    @commands.slash_command(description = 'Base for caching commands')
+    async def cache(self, inter: CommandInteraction):
+        pass
+
+
+    @cache.sub_command(description='Caching problemset')
+    async def problemset(self, inter: CommandInteraction):
+        await inter.response.defer()
+        await cachesys.cache_problemset()
+        await inter.send(embed=embeds.embed_success('Problemset cached!'))
+
+    @cache.sub_command(description='Caching contests')
+    async def contests(self, inter: CommandInteraction):
+        await inter.response.defer()
+        await cachesys.cache_contests()
+        await inter.send(embed=embeds.embed_success('Contests cached!'))
+
+def setup(bot: commands.AutoShardedInteractionBot):
+    bot.add_cog(Caching(bot))

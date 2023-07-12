@@ -49,3 +49,7 @@ def pretty_time_format(seconds, *, shorten=False, only_most_significant=False, a
         return f'{cnt}{singular[0]}' if shorten else f'{cnt} {singular if cnt == 1 else plural}'
 
     return ' '.join(map(format_, timeprint))
+
+def make_from_dict(dataclass_cls, dict_):
+    field_vals = [dict_.get(field.name) for field in dataclass_cls.__dataclass_fields__.values()]
+    return dataclass_cls(*field_vals) # helper function to convert a json to dictionary

@@ -5,8 +5,15 @@ import logging
 import aiohttp
 from util.errors import *
 from util.components import *
+from util.cf_common import make_from_dict
 
 logger = logging.getLogger(__name__)
+
+
+
+""" ===================================================== """
+""" |                 RATELIMIT WRAPPER                 | """
+""" ===================================================== """
 
 def cf_ratelimit(f):
     tries = 3
@@ -22,6 +29,12 @@ def cf_ratelimit(f):
                     logger.info(f'{repr(e)}. Aborting...')
                     raise
     return wrapped
+
+
+
+""" ================================================= """
+""" |                 QUERY HANDLER                 | """
+""" ================================================= """
 
 @cf_ratelimit
 async def _query_api(path, data=None):
@@ -47,13 +60,11 @@ async def _query_api(path, data=None):
         logger.error(f'Request to CF API encountered error: {e!r}')
         raise ClientError from e
     
-def make_from_dict(dataclass_cls, dict_):
-    field_vals = [dict_.get(field.name) for field in dataclass_cls.__dataclass_fields__.values()]
-    return dataclass_cls(*field_vals)
+
 
 class problemset:
     @staticmethod
-    async def problems(*, tags=None):
+    async def problems(*, tags=None) -> tuple[list[Problem], list[ProblemStatistics]]:
         params = {}
         if tags is not None:
             params['tags'] = ';'.join(tags)
@@ -65,7 +76,7 @@ class problemset:
     
 class user:
     @staticmethod
-    async def info(*, handles):
+    async def info(*, handles: list[str]) -> list[User]:
         params = {'handles': ';'.join(handles)}
         try:
             resp = await _query_api('user.info', params)
@@ -82,7 +93,7 @@ class user:
         return result
     
     @staticmethod
-    async def status(*, handle, from_=None, count=None):
+    async def status(*, handle, from_=None, count=None) -> list[Submission]:
         params = {'handle': handle}
         if from_ is not None:
             params['from'] = from_
@@ -104,6 +115,12 @@ class user:
         return [make_from_dict(Submission, submission_dict) for submission_dict in resp]
 
 class contest:
+    @staticmethod
+    async def list(*, gym=None) -> list[Contest]:
+        params = {}
+        resp = await _query_api('contest.list', params)
+        return [make_from_dict(Contest, contest_dict) for contest_dict in resp]
+
     @staticmethod
     async def standings(*, contest_id, from_=None, count=None, handles=None, room=None,
                         show_unofficial=None):

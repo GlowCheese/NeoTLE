@@ -12,10 +12,6 @@ from disnake.ext import commands
 from util.components import Problem
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
-async def get_contest_name(contest_id):
-    contest = await cf_api.contest.standings(contest_id=contest_id, from_=1, count=1)
-    return contest[0].name
-
 class Playground(commands.Cog, description = "You want to play? Let's play!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
@@ -46,7 +42,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
         await inter.response.defer()
-        problemset = cachedb.get_all_problems(rating)
+        problemset = cachedb.problem.get(rating)
         submissions = await cf_api.user.status(handle=handle)
 
         unsolved_problems: list[Problem] = []
@@ -61,17 +57,14 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         if not unsolved_problems:
             await inter.send(embed = embed_neutral(f"No unsolved problems within the parameters for user {handle}."))
             return
-
-        # Randomly select a problem from the list of unsolved problems
+        
         selected_problem = random.choice(unsolved_problems)
 
-        # Extract problem details
         problem_name = f"{selected_problem.index}. {selected_problem.name}"
         contest_id = selected_problem.contestId
-
-        # Create an embed message
+        
         embed = embeds.Embed(title=problem_name, url=selected_problem.url, color=disnake.Colour(0xff8c00))
-        embed.description = await get_contest_name(contest_id)
+        embed.description = cachedb.contest.get(contest_id=contest_id)[0].name
         embed.add_field(name="Rating", value=str(rating), inline=True)
         if tags:
             ptagList = [
@@ -81,7 +74,6 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             tags = ', '.join(ptagList)
             embed.add_field(name="Matched tags", value=tags, inline=True)
 
-        # Send the problem recommendation as an embed message
         await inter.send(content=f"Recommended problem for `{handle}`", embed=embed)
 
     def days_ago(self, t):
@@ -132,5 +124,5 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
 
         await inter.send(content=f'Recently solved problems by `{handle}`', embed = embed)
 
-def setup(bot):
+def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Playground(bot))

@@ -43,7 +43,7 @@ class Logging(commands.Cog, logging.Handler):
         if self.task:
             self.task.cancel()
 
-def setup(bot):
+def setup(bot: commands.AutoShardedInteractionBot):
     if OWNER_ID is None:
         logger.warning('Skipping installation of logging cog as owner ID is not provided.')
         return
