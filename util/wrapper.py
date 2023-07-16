@@ -29,7 +29,7 @@ def user_guard(*, group, msg=None):
 
     return guard
 
-def handle_check(*, group):
+def handle_check():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter, *args, **kwargs):

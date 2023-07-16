@@ -5,11 +5,11 @@ import util.cf_api as cf_api
 import disnake
 from util.errors import *
 from util.embeds import *
-from db import userdb
-from db import cachedb
+from util.cachedat import contestdat, problemdat, userdat
 from disnake import embeds
 from disnake.ext import commands
 from util.components import Problem
+from util.wrapper import handle_check
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
 class Playground(commands.Cog, description = "You want to play? Let's play!"):
@@ -17,6 +17,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         self.bot = bot
 
     @commands.slash_command(description = "Suggest Codeforces problem")
+    @handle_check()
     async def gimme(self, inter: CommandInteraction,
                     rating: commands.Range[int, 800, 3500]=None, # type: ignore
                     tags: str=None): #type: ignore 
@@ -32,26 +33,26 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             rtagList = tags.split(',')
             rtagList = [tag.lower().strip() for tag in rtagList]
 
-        handle = userdb.fetch_handle(inter.author.id)
-        cfuser = userdb.fetch_user(handle)
+        cfuser = userdat.get(user_id=inter.author.id)[0]
+        handle = cfuser.handle
 
-        if cfuser is None: raise NoHandleSet(inter.author)
         if not rating: rating = cfuser.effective_rating
 
         if rating % 100 != 0:
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
         await inter.response.defer()
-        problemset = cachedb.problem.get(rating)
+        problemset = problemdat.get(rating=rating)
         submissions = await cf_api.user.status(handle=handle)
+        blacklist = list(set(sub.problem.name for sub in submissions if sub.verdict == 'OK'))
 
         unsolved_problems: list[Problem] = []
         # unsolved_problems will contain all problems that is
         # unsolved by the user and match with the specified tags
 
         unsolved_problems = [
-            problem for problem in problemset
-            if (tags is None or all(any(rtag in ptag for ptag in problem.tags) for rtag in rtagList)) and all(submission.verdict != 'OK' or submission.problem.name != problem.name for submission in submissions)
+            problem for problem in problemset if all(name != problem.name for name in blacklist)
+            and (tags is None or all(any(rtag in ptag for ptag in problem.tags) for rtag in rtagList))
         ]
 
         if not unsolved_problems:
@@ -64,7 +65,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         contest_id = selected_problem.contestId
         
         embed = embeds.Embed(title=problem_name, url=selected_problem.url, color=disnake.Colour(0xff8c00))
-        embed.description = cachedb.contest.get(contest_id=contest_id)[0].name
+        embed.description = contestdat.get(contest_id=contest_id)[0].name
         embed.add_field(name="Rating", value=str(rating), inline=True)
         if tags:
             ptagList = [
@@ -85,7 +86,8 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         return f'{math.floor(days)} days ago'
 
     @commands.slash_command(description = "Stalk a user")
-    async def stalk(self, inter: CommandInteraction, handle: str = None): # type: ignore
+    @handle_check()
+    async def stalk(self, inter: CommandInteraction, handle: str = None, param: str = None): # type: ignore
         """
         Parameters
         ----------
@@ -93,36 +95,35 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         """
         await inter.response.defer()
 
-        if handle is None:
-            authorHandle = userdb.fetch_handle(inter.author.id)
-            if authorHandle is None: raise NoHandleSet(inter.author)
-            handle = authorHandle
+        if not param: param = ""
+        param: list[str] = param.split()
 
-        # Fetch the user's submissions from Codeforces API
+        if handle is None:
+            cfuser = userdat.get(user_id=inter.author.id)
+            handle = cfuser[0].handle
+
         submissions = await cf_api.user.status(handle=handle)
+        submissions = [sub for i, sub in enumerate(submissions) if sub.verdict == 'OK'
+                       and all(sub.problem.name != anoth.problem.name
+                               for anoth in submissions[:i] if anoth.verdict == 'OK')]
+
+        if 'hardest' in param:
+            submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
 
         embed = embeds.Embed(color=disnake.Colour(0xff8c00))
-
-        solved: list[str] = []
         embed.description = ""
-        for submission in submissions:
-            if len(solved) == 10: break
-            if submission.verdict != 'OK': continue
+        
+        for sub in submissions[:10]:
+            problem = sub.problem
+            name = problem.name
+            url = problem.url
+            rating = problem.rating or '?'
+            subtime = sub.creationTimeSeconds        
+            
+            embed.description += f'[{name}]({url}) [{rating}] ({self.days_ago(subtime)})\n'
 
-            problem = submission.problem
-
-            problem_name = problem.name
-            problem_rating = problem.rating or '?'
-            contest_id, index = problem.contestId, problem.index
-            sub_time = submission.creationTimeSeconds
-
-            if problem_name in solved: continue   
-            solved.append(problem_name)         
-
-            problem_url = f"https://codeforces.com/problemset/problem/{contest_id}/{index}"
-            embed.description += f'[{problem_name}]({problem_url}) [{problem_rating}] ({self.days_ago(sub_time)})\n'
-
-        await inter.send(content=f'Recently solved problems by `{handle}`', embed = embed)
+        await inter.send(content=('Hardest' if 'hardest' in param else 'Recently')
+                         + f' solved problems by `{handle}`', embed = embed)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Playground(bot))

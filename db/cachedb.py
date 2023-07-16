@@ -62,15 +62,9 @@ def close():
 """ =================================================== """
 
 class problem:
-
     @staticmethod
-    def get(rating = None) -> list[Problem]:
-        if rating is None:
-            query = 'SELECT * FROM problem'
-        else:
-            query = 'SELECT * FROM problem WHERE rating = %s'
-
-        cursor.execute(query, (rating,))
+    def fetchall() -> list[Problem]:
+        cursor.execute('SELECT * FROM problem')
         tmp = cursor.fetchall()
 
         problems = []
@@ -135,16 +129,8 @@ class contest:
         cursor.execute('TRUNCATE TABLE contest')
 
     @staticmethod
-    def get(contest_id: int = None, phase: str = None) -> list[Contest]:
-        if contest_id:
-            query = 'SELECT * FROM contest WHERE id = %s'
-            cursor.execute(query, (contest_id,))
-        elif phase:
-            query = 'SELECT * FROM contest WHERE phase = %s'
-            cursor.execute(query, (phase,))
-        else:
-            query = 'SELECT * FROM contest'
-            cursor.execute(query)
+    def fetchall() -> list[Contest]:       
+        cursor.execute('SELECT * FROM contest')
 
         tmp = cursor.fetchall()
         contests = []

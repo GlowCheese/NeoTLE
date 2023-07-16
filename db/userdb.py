@@ -4,6 +4,7 @@ from typing import Optional
 import util.cf_api as cf_api
 from util.errors import *
 from util.components import User
+from util.cachedat import userdat
 
 
 
@@ -63,7 +64,8 @@ def close():
 """ ================================================ """
 
 def set_handle(user_id: int, user: User):
-    remove_handle(user_id)
+    handle = fetch_handle(user_id=user_id)
+    if handle: remove_handle(handle=handle)
 
     query = '''
         INSERT INTO user_profile (user_id, handle)
@@ -79,26 +81,28 @@ def set_handle(user_id: int, user: User):
                            user.city, user.organization, user.contribution,
                            user.rating, user.maxRating, user.lastOnlineTimeSeconds,
                            user.registrationTimeSeconds, user.friendOfCount, user.titlePhoto))
+    
+    userdat.users.append(user)
+    
 
-
-def remove_handle(user_id):
-    handle = fetch_handle(user_id)
-    if handle is None: return
-
+def remove_handle(handle: str):
     query = '''
         DELETE FROM user_profile
-        WHERE user_id = %s
+        WHERE handle = %s
     '''
-    cursor.execute(query, (str(user_id),))
+    cursor.execute(query, (handle,))
 
     query = '''
         DELETE FROM cf_user_profile
         WHERE handle = %s
     '''
     cursor.execute(query, (handle,))
+
+    cfuser = userdat.get(handle=handle)[0]
+    if cfuser: userdat.users.remove(cfuser)
     
 
-def fetch_handle(user_id) -> Optional[str]:
+def fetch_handle(user_id: int) -> Optional[str]:
     query = '''
         SELECT handle FROM user_profile
         WHERE user_id = %s
@@ -109,16 +113,11 @@ def fetch_handle(user_id) -> Optional[str]:
     return handle[0] if handle else None
 
 
-def fetch_user(handle) -> Optional[User]:
-    query = '''
-        SELECT * from cf_user_profile
-        WHERE handle = %s
-    '''
-    cursor.execute(query, (handle,))
+def fetchall() -> list[User]:
+    cursor.execute('SELECT * from cf_user_profile')
 
-    profile = cursor.fetchone()
-    if not profile: return None
-    
-    return User(profile[0], profile[1], profile[2], profile[3], profile[4],
-                profile[5], profile[6], profile[7], profile[8], profile[9],
-                profile[10], profile[11], profile[12])
+    tmp = cursor.fetchall()
+    handles = [User(x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7],
+                    x[8], x[9], x[10], x[11], x[12]) for x in tmp]
+
+    return handles
