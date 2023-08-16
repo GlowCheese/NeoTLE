@@ -8,9 +8,11 @@ from util.embeds import *
 from util.cachedat import contestdat, problemdat, userdat
 from disnake import embeds
 from disnake.ext import commands
-from util.components import Problem
+from util.components import User, Problem
 from util.wrapper import handle_check
 from disnake import ApplicationCommandInteraction as CommandInteraction
+
+logger = logging.getLogger(__name__)
 
 class Playground(commands.Cog, description = "You want to play? Let's play!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
@@ -19,62 +21,62 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
     @commands.slash_command(description = "Suggest Codeforces problem")
     @handle_check()
     async def gimme(self, inter: CommandInteraction,
-                    rating: commands.Range[int, 800, 3500]=None, # type: ignore
-                    tags: str=None): #type: ignore 
+                    rating: commands.Range[int, 800, 3500]=None,
+                    tags: str=None):
         """
         Parameters
         ----------
         rating: Rating of the problem to be suggested
         tags: Tags for the problem (separated by commas)
         """
-        
-        rtagList = []
-        if tags:
-            rtagList = tags.split(',')
-            rtagList = [tag.lower().strip() for tag in rtagList]
 
+        await inter.response.defer()
+
+        # process inputs
         cfuser = userdat.get(user_id=inter.author.id)[0]
+        assert isinstance(cfuser, User)
         handle = cfuser.handle
 
         if not rating: rating = cfuser.effective_rating
-
         if rating % 100 != 0:
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
-        await inter.response.defer()
+        query_tags: list[str] = []
+        if tags: query_tags = [tag.lower().strip() for tag in tags.split(',')]
+
+        # fetching problemset
         problemset = problemdat.get(rating=rating)
         submissions = await cf_api.user.status(handle=handle)
         blacklist = list(set(sub.problem.name for sub in submissions if sub.verdict == 'OK'))
 
-        unsolved_problems: list[Problem] = []
-        # unsolved_problems will contain all problems that is
-        # unsolved by the user and match with the specified tags
-
-        unsolved_problems = [
-            problem for problem in problemset if all(name != problem.name for name in blacklist)
-            and (tags is None or all(any(rtag in ptag for ptag in problem.tags) for rtag in rtagList))
+        unsolved_problems: list[Problem] = [
+            problem for problem in problemset
+            if problem.rating == rating
+            and problem.tag_matches(query_tags) is not None
+            and problem.name not in blacklist
         ]
 
         if not unsolved_problems:
-            await inter.send(embed = embed_neutral(f"No unsolved problems within the parameters for user {handle}."))
+            await inter.send(embed = embed_neutral(
+                f"No unsolved problems within the parameters for user {handle}."))
             return
         
+        # problem found. create embed
         selected_problem = random.choice(unsolved_problems)
 
         problem_name = f"{selected_problem.index}. {selected_problem.name}"
         contest_id = selected_problem.contestId
         
-        embed = embeds.Embed(title=problem_name, url=selected_problem.url, color=disnake.Colour(0xff8c00))
+        embed = disnake.Embed(title=problem_name, url=selected_problem.url, color=disnake.Colour(0xff8c00))
         embed.description = contestdat.get(contest_id=contest_id)[0].name
-        embed.add_field(name="Rating", value=str(rating), inline=True)
-        if tags:
-            ptagList = [
-                tag for tag in selected_problem.tags
-                if any(rtag in tag for rtag in rtagList)
-            ]
-            tags = ', '.join(ptagList)
-            embed.add_field(name="Matched tags", value=tags, inline=True)
+        embed.add_field(name="Rating", value=str(rating))
+        
+        tag_matched = selected_problem.tag_matches_or(query_tags=query_tags)
+        if tag_matched:
+            tags = ', '.join(tag_matched)
+            embed.add_field(name="Matched tags", value=tags)
 
+        # send embed
         await inter.send(content=f"Recommended problem for `{handle}`", embed=embed)
 
     def days_ago(self, t):

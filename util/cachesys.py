@@ -4,14 +4,15 @@ from db import cachedb
 from util import cf_api
 from disnake.ext import commands
 from util.cachedat import contestdat, problemdat, userdat
+from util.errors import ClientError, CallLimitExceededError
 
 logger = logging.getLogger(__name__)
 
 
 
 async def cache_problemset():
-    problems, _ = await cf_api.problemset.problems()
     try:
+        problems, _ = await cf_api.problemset.problems()
         cachedb.problem.truncate_table()
         for problem in problems:
             cachedb.problem.insert(problem)
@@ -21,8 +22,8 @@ async def cache_problemset():
         raise
 
 async def cache_contests():
-    contests = await cf_api.contest.list()
     try:
+        contests = await cf_api.contest.list()
         cachedb.contest.truncate_table()
         for contest in contests:
             cachedb.contest.insert(contest)
@@ -50,10 +51,15 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
 
     async def renew_database(self):
         while True:
-            await cache_contests()
-            await cache_problemset()
+            try:
+                await cache_contests()
+                await cache_problemset()
+                logger.info(f'Database renewed.')
+            except (ClientError, CallLimitExceededError):
+                logger.error(f'Unable to renew database: Codeforces API Error.')
+            except Exception as e:
+                logger.error(f'Unnable to renew database: {e}')
 
-            logger.info('Database renewed.')
             await asyncio.sleep(2 * 60 * 60)
 
 

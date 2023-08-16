@@ -3,6 +3,7 @@ import functools
 from db import userdb
 from util.embeds import *
 from collections import defaultdict
+from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
 
@@ -13,7 +14,7 @@ def user_guard(*, group, msg=None):
 
     def guard(fun):
         @functools.wraps(fun)
-        async def f(self, inter, *args, **kwargs):
+        async def f(self, inter: CommandInteraction, *args, **kwargs):
             user = inter.author.id
             if user in active:
                 logger.info(f'{user} repeatedly calls {group} group')
@@ -32,7 +33,7 @@ def user_guard(*, group, msg=None):
 def handle_check():
     def guard(fun):
         @functools.wraps(fun)
-        async def f(self, inter, *args, **kwargs):
+        async def f(self, inter: CommandInteraction, *args, **kwargs):
             invoker = inter.author.mention
             handle = userdb.fetch_handle(inter.author.id)
             if handle is None:

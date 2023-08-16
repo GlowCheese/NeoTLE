@@ -1,10 +1,8 @@
 import disnake
 import logging
 
-from db import dbinit
 from constants import *
 from pathlib import Path
-from util import cachesys
 from disnake.ext import commands
 from util.errors import bot_error_handler
 
@@ -29,7 +27,8 @@ bot.load_extension('util.loggr')
 logging.info('The King has awoken!')
 
 # database
-dbinit.dbinit()
+from db import dbinit
+dbinit.init()
 bot.load_extension('util.cachesys')
 
 # error handler

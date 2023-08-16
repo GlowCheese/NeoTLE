@@ -43,8 +43,10 @@ class userdat:
     users: list[User] = []
 
     @staticmethod
-    def get(*, user_id: int = None, handle: str = None) -> Optional[User]:
-        if user_id: handle = userdb.fetch_handle(user_id=user_id)
+    def get(*, user_id: int = None, handle: str = None) -> Optional[list[User]]:
+        if user_id:
+            handle = userdb.fetch_handle(user_id=user_id)
+            if not handle: return None
         if handle: return [x for x in userdat.users if x.handle == handle]
         return userdat.users
 

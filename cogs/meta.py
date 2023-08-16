@@ -110,7 +110,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     @commands.is_owner()
     async def restart(self, inter: CommandInteraction):
         await inter.send('Ready to shine again!')
-        exit(2304)
+        exit(17)
 
     @tle.sub_command(description='Prints bot uptime')
     async def uptime(self, inter: CommandInteraction):

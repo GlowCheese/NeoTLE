@@ -1,10 +1,13 @@
+import time
 import disnake
 import logging
 from db import userdb
 from util import cf_api
 from util.embeds import *
+from util.components import User
 from disnake.ext import commands
 from util.cachedat import userdat
+from util.cf_common import pretty_time_format
 from util.wrapper import user_guard, handle_check
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
@@ -31,15 +34,13 @@ class Profile(commands.Cog, description = "No description"):
 
         await inter.response.defer()
 
-        if not member:
-            member = inter.author
-        invoker = member.mention
+        # fetch user info
+        if not member: member = inter.author
 
-        user = await cf_api.user.info(handles=[handle])
-        userdat.set_handle(member.id, user[0])
-        await inter.send(embed = embed_success(
-            f'Handle for {invoker} is currently set to `{handle}`.'))
-        logger.info(userdat.users)
+        cfuser = (await cf_api.user.info(handles=[handle]))[0]
+        userdat.set_handle(member.id, cfuser)
+
+        await inter.send(embed = self.profile_embed(member, cfuser))
 
     @handle.sub_command(description = "Remove your handle")
     @handle_check()
@@ -51,13 +52,51 @@ class Profile(commands.Cog, description = "No description"):
         logger.info(userdat.users)
     
     @handle.sub_command(description = "Get your handle")
-    @handle_check()
-    async def get(self, inter: CommandInteraction):
-        invoker = inter.author.mention
-        handle = userdat.get(user_id=inter.author.id)[0].handle
-        await inter.send(embed = embed_success(
-            f'Handle for {invoker} is currently set to `{handle}`.'))
-        logger.info(userdat.users)
+    async def get(self, inter: CommandInteraction, member: disnake.Member = None):
+        """
+        Show your Codeforces profile
+
+        Parameters
+        ----------
+        member: Whose profile do you want to show?
+        """
+        
+        await inter.response.defer()
+        
+        # fetch user info
+        if not member: member = inter.author
+
+        cfuser = userdat.get(user_id=member.id)
+        if not cfuser:
+            await inter.send(embed = embed_neutral(
+                f'No handle has been set for {member.mention}.'))
+            return
+        else:
+            cfuser = cfuser[0]
+        
+        cfuser = (await cf_api.user.info(handles=[cfuser.handle]))[0]
+        
+        # user info fetched into cfuser
+        await inter.send(embed = self.profile_embed(member, cfuser))
+
+    def profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
+        invoker = member.mention
+        description = f"Handle for {invoker} is currently set to [{cfuser.handle}]({cfuser.url})"
+
+        embed = disnake.Embed(description=description, color=cfuser.color)
+        embed.add_field(name="Rating", value=str(cfuser.rating))
+        embed.add_field(name="Rank", value=cfuser.rank.title)
+        embed.add_field(name="Contribution", value=cfuser.contribution)
+
+        embed.set_thumbnail(url=cfuser.titlePhoto)
+
+        last_active = time.time() - cfuser.lastOnlineTimeSeconds
+        if last_active < 3600: last_active = "Online now"
+        else: last_active = pretty_time_format(last_active, only_most_significant=True)
+
+        embed.set_footer(text=f"Last active: {last_active}", icon_url=member.display_avatar)
+
+        return embed
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))

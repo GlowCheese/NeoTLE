@@ -1,6 +1,16 @@
+import disnake
+from dataclasses import dataclass
 from collections import namedtuple
 
-Rank = namedtuple('Rank', 'low high title title_abbr color_graph color_embed')
+@dataclass
+class Rank:
+    low: int
+    high: int
+    title: str
+    title_abbr: str
+    color_graph: str
+    color_embed: int
+    
 RATED_RANKS = (
     Rank(-999, 1200, 'Newbie', 'N', '#CCCCCC', 0x808080),
     Rank(1200, 1400, 'Pupil', 'P', '#77FF77', 0x008000),
@@ -15,13 +25,17 @@ RATED_RANKS = (
 )
 UNRATED_RANK = Rank(None, None, 'Unrated', None, '#101010', 0x101010)
 
-def rating2rank(rating):
+def rating2rank(rating) -> Rank:
     if rating is None:
         return UNRATED_RANK
     for rank in RATED_RANKS:
         if rank.low <= rating < rank.high:
             return rank
     return UNRATED_RANK
+
+def get_rating_color(rating) -> disnake.Colour:
+    rank = rating2rank(rating)
+    return disnake.Colour(rank.color_embed)
 
 def time_format(seconds):
     seconds = int(seconds)

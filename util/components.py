@@ -1,3 +1,4 @@
+from typing import Optional
 from util.cf_common import *
 from dataclasses import dataclass
 import logging
@@ -21,13 +22,17 @@ class User:
     titlePhoto: str
 
     @property
-    def effective_rating(self):
+    def effective_rating(self) -> int:
         if not self.rating: return 800
         return round(max(800, min(3500, self.rating)), -2)
     
     @property
-    def rank(self):
+    def rank(self) -> Rank:
         return rating2rank(self.rating)
+    
+    @property
+    def color(self) -> disnake.Colour:
+        return get_rating_color(self.rating)
 
     @property
     def url(self):
@@ -48,12 +53,34 @@ class Problem:
     tags: list[str]
 
     @property
-    def alias(self):
+    def alias(self) -> str:
         return f'{self.contestId}{self.index}'
 
     @property
-    def url(self):
+    def url(self) -> str:
         return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
+
+    def tag_matches_or(self, query_tags) -> Optional[list[str]]:
+        """If any query tag is a substring of any problem tag, returns a list of matched tags."""
+        matches = set()
+        for query_tag in query_tags:
+            curmatch = [tag for tag in self.tags if query_tag in tag]
+            if not curmatch: 
+                continue
+            matches.update(curmatch)
+        if len(matches) == 0:
+            return None
+        return list(matches)
+
+    def tag_matches(self, query_tags) -> Optional[list[str]]:
+        """If every query tag is a substring of any problem tag, returns a list of matched tags."""
+        matches = set()
+        for query_tag in query_tags:
+            curmatch = [tag for tag in self.tags if query_tag in tag]
+            if not curmatch:
+                return None
+            matches.update(curmatch)
+        return list(matches)
     
 @dataclass
 class ProblemStatistics:
@@ -87,15 +114,15 @@ class Contest:
     PHASES = 'BEFORE CODING PENDING_SYSTEM_TEST SYSTEM_TEST FINISHED'.split()
 
     @property
-    def end_time(self):
+    def end_time(self) -> int:
         return self.startTimeSeconds + self.durationSeconds
 
     @property
-    def url(self):
+    def url(self) -> str:
         return f'https://codeforces.com/contest/{self.id}'
 
     @property
-    def register_url(self):
+    def register_url(self) -> str:
         return f'https://codeforces.com/contests/{self.id}'
 
 @dataclass
