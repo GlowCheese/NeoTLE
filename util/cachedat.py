@@ -1,6 +1,6 @@
 import logging
+from db import userdb
 from typing import Optional
-from db import userdb, cachedb
 from util.components import Contest, Problem, User
 
 logger = logging.getLogger(__name__)
@@ -16,10 +16,6 @@ class contestdat:
             return [x for x in contestdat.contests if x.phase == phase]
         else:
             return contestdat.contests
-        
-    @staticmethod
-    def refresh():
-        contestdat.contests = cachedb.contest.fetchall()
 
 
 
@@ -32,10 +28,6 @@ class problemdat:
             return [x for x in problemdat.problems if x.rating == rating]
         else:
             return problemdat.problems
-        
-    @staticmethod
-    def refresh():
-        problemdat.problems = cachedb.problem.fetchall()
 
 
 

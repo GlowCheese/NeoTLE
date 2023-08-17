@@ -2,11 +2,14 @@ import os
 import time
 import disnake
 import asyncio
+import logging
 from util.errors import OrdinaryError
 from util.cf_common import pretty_time_format
 from util.embeds import *
 from disnake.ext import commands
 from disnake import ApplicationCommandInteraction as CommandInteraction
+
+logger = logging.getLogger(__name__)
 
 class ReplyModal(disnake.ui.Modal):
     def __init__(self, message: disnake.Message) -> None:
@@ -22,9 +25,7 @@ class ReplyModal(disnake.ui.Modal):
 
     async def callback(self, inter: disnake.ModalInteraction) -> None:
         await self.message.reply(inter.text_values['reply_message'])
-        await inter.send("Sent!", ephemeral = True)
-        await asyncio.sleep(1)
-        await inter.delete_original_response()
+        await inter.send("Sent!", ephemeral = True, delete_after=1)
 
 class Meta(commands.Cog, description = "Control the bot with cool commands and automations"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
@@ -47,9 +48,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     @commands.is_owner()
     async def say(self, inter: CommandInteraction, msg: str):
         await inter.channel.send(msg)
-        await inter.send("Sent!", ephemeral = True)
-        await asyncio.sleep(1)
-        await inter.delete_original_response()
+        await inter.send("Sent!", ephemeral = True, delete_after=1)
 
     @commands.message_command(description = 'This is owner-only command.')
     @commands.is_owner()
@@ -103,13 +102,31 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     @tle.sub_command(description='Shutdown TLE')
     @commands.is_owner()
     async def kill(self, inter: CommandInteraction):
-        await inter.send('See ya in the other side!')
+        embed = disnake.Embed(description='eweeeeeeeh', color=0xff8c00)
+        embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
+        await inter.send(embed=embed)
+
+        print()
+        logger.info('************************************************************')
+        logger.info(f'***{f"Bot dying...":^{60 - 6}}***')
+        logger.info('************************************************************')
+        print()
+        
         exit()
 
     @tle.sub_command(description='Restart TLE')
     @commands.is_owner()
     async def restart(self, inter: CommandInteraction):
-        await inter.send('Ready to shine again!')
+        embed = disnake.Embed(description='ご主人 様、 さようなら！', color=0xff8c00)
+        embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
+        await inter.send(embed=embed)
+         
+        print()
+        logger.info('************************************************************')
+        logger.info(f'***{f"Bot restarting...":^{60 - 6}}***')
+        logger.info('************************************************************')
+        print()
+
         exit(17)
 
     @tle.sub_command(description='Prints bot uptime')

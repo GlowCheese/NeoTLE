@@ -1,3 +1,4 @@
+import asyncio
 import random
 import time
 import math
@@ -42,7 +43,11 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
         query_tags: list[str] = []
-        if tags: query_tags = [tag.lower().strip() for tag in tags.split(',')]
+        if tags:
+            query_tags = [tag.lower().strip() for tag in tags.split(',')]
+
+        excluded_tags = [tag[1:] for tag in query_tags if tag[0] == '~']
+        query_tags = [tag for tag in query_tags if tag[0] != '~']
 
         # fetching problemset
         problemset = problemdat.get(rating=rating)
@@ -53,6 +58,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             problem for problem in problemset
             if problem.rating == rating
             and problem.tag_matches(query_tags) is not None
+            and problem.tag_matches_or(excluded_tags) is None
             and problem.name not in blacklist
         ]
 
@@ -61,23 +67,67 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                 f"No unsolved problems within the parameters for user {handle}."))
             return
         
-        # problem found. create embed
-        selected_problem = random.choice(unsolved_problems)
-
-        problem_name = f"{selected_problem.index}. {selected_problem.name}"
-        contest_id = selected_problem.contestId
+        # unsolved problems exist -> responding
+        solved: int = 0
+        total: int = len(unsolved_problems)
+        random.shuffle(unsolved_problems)
         
-        embed = disnake.Embed(title=problem_name, url=selected_problem.url, color=disnake.Colour(0xff8c00))
-        embed.description = contestdat.get(contest_id=contest_id)[0].name
-        embed.add_field(name="Rating", value=str(rating))
-        
-        tag_matched = selected_problem.tag_matches_or(query_tags=query_tags)
-        if tag_matched:
-            tags = ', '.join(tag_matched)
-            embed.add_field(name="Matched tags", value=tags)
+        async def create_problem_embed() -> disnake.Embed:
+            nonlocal solved
+            
+            solved += 1
+            problem = unsolved_problems.pop()
 
+            problem_name = f"{problem.index}. {problem.name}"
+            contest_id = problem.contestId
+            
+            embed = disnake.Embed(title=problem_name, url=problem.url, color=disnake.Colour(0xff8c00))
+            embed.description = contestdat.get(contest_id=contest_id)[0].name
+            embed.add_field(name="Rating", value=str(rating))
+            
+            tag_matched = problem.tag_matches_or(query_tags=query_tags)
+            if tag_matched:
+                tags = ', '.join(tag_matched)
+                embed.add_field(name="Matched tags", value=tags)
+            if excluded_tags:
+                tags = ', '.join(excluded_tags)
+                embed.add_field(name="Excluded tags", value=tags)
+
+            return embed
+        
+        next_problem = disnake.ui.Button(
+            label=f"Next Problem (1/{total})",
+            style=disnake.ButtonStyle.green
+        )
+        view = disnake.ui.View(timeout=1200)
+
+        async def button_pressed_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+
+            if button_inter.author.id != inter.author.id:
+                content = "You don\'t have permission to press this button!"
+                await button_inter.send(content=content, ephemeral=True, delete_after=5)
+            elif not unsolved_problems:
+                embed = embed_success(f"You has used up the problem queue. Congrats!")
+                await inter.edit_original_message(content="", embed=embed, view=None)
+            else:
+                embed = await create_problem_embed()
+                next_problem.label = f"Next Problem ({solved}/{total})"
+                view.clear_items().add_item(next_problem)
+                await inter.edit_original_message(embed=embed, view=view)
+
+        next_problem.callback = button_pressed_callback
+        view.add_item(next_problem)
+
+        async def button_timeout_callback():
+            await inter.edit_original_message(view=None)
+        view.on_timeout = button_timeout_callback
+        
         # send embed
-        await inter.send(content=f"Recommended problem for `{handle}`", embed=embed)
+        await inter.send(
+            content=f"Recommended problem for `{handle}`",
+            embed=await create_problem_embed(), view=view
+        )
 
     def days_ago(self, t):
         days = (time.time() - t)/(60*60*24)

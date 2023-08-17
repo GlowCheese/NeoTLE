@@ -31,11 +31,7 @@ class Caching(commands.Cog, description = 'Caching database'):
     @cache.sub_command(description='Caching user database')
     async def users(self, inter: CommandInteraction):
         await inter.response.defer()
-        
-        logger.info(userdat.users)
         userdat.refresh()
-        logger.info(userdat.users)
-
         await inter.send(embed=embeds.embed_success('User database cached!'))
 
 def setup(bot: commands.AutoShardedInteractionBot):

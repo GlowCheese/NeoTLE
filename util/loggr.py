@@ -18,9 +18,11 @@ class Logging(commands.Cog, logging.Handler):
     async def on_ready(self):
         self.task = asyncio.create_task(self._log_task())
         
+        print()
         logger.info('************************************************************')
-        logger.info(f'***{f"Logged in as {self.bot.user} ":^{60 - 6}}***')
+        logger.info(f'***{f"Logged in as {self.bot.user}":^{60 - 6}}***')
         logger.info('************************************************************')
+        print()
 
     async def _log_task(self):
         while True:
