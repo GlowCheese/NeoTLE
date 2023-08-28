@@ -113,11 +113,16 @@ def fetch_handle(user_id: int) -> Optional[str]:
     return handle[0] if handle else None
 
 
-def fetchall() -> list[User]:
+def fetchall_user() -> list[tuple[int, str]]:
+    cursor.execute('SELECT * from user_profile')
+
+    tmp = cursor.fetchall()
+    return [(int(x[0]), x[1]) for x in tmp]
+
+
+def fetchall_cfuser() -> list[User]:
     cursor.execute('SELECT * from cf_user_profile')
 
     tmp = cursor.fetchall()
-    handles = [User(x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7],
-                    x[8], x[9], x[10], x[11], x[12]) for x in tmp]
-
-    return handles
+    return [User(x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7],
+                 x[8], x[9], x[10], x[11], x[12]) for x in tmp]

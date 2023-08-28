@@ -3,6 +3,10 @@ import time
 import disnake
 import asyncio
 import logging
+from db import userdb
+from util.cachedat import userdat
+from util.components import RATED_RANKS, UNRATED_RANK
+from util.wrapper import is_admin
 from util.errors import OrdinaryError
 from util.cf_common import pretty_time_format
 from util.embeds import *
@@ -10,6 +14,17 @@ from disnake.ext import commands
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
+
+ALL_RANKS = list(RATED_RANKS) + [UNRATED_RANK]
+ALL_RANKS_NAME = [rank.title for rank in RATED_RANKS] + [UNRATED_RANK.title]
+
+
+
+async def _reset_roles(guild: disnake.Guild, member: disnake.Member):
+    to_remove = [role for role in member.roles if role.name in ALL_RANKS_NAME]
+    if to_remove: await member.remove_roles(*to_remove)
+
+    
 
 class ReplyModal(disnake.ui.Modal):
     def __init__(self, message: disnake.Message) -> None:
@@ -35,6 +50,42 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     @commands.slash_command(description='Bot control')
     async def tle(self, inter: CommandInteraction):
         pass
+
+    @tle.sub_command(description = 'Create Codeforces role for your server')
+    @is_admin()
+    async def createrole(self, inter: CommandInteraction):
+        await inter.response.defer()
+
+        try:
+            roles = [role.name for role in inter.guild.roles]
+            for rank in ALL_RANKS:
+                if rank.title in roles: continue
+                await inter.guild.create_role(
+                    name=rank.title,
+                    colour=disnake.Colour(rank.color_embed)
+                )
+            await inter.edit_original_message(embed=embed_success("Roles created successfully."))
+        except Exception as e:
+            await inter.edit_original_message(embed=embed_alert(f"Cannot create roles: {e!r}"))
+
+    @tle.sub_command(description='Update roles for Codeforces handles')
+    @is_admin()
+    async def roleupdate(self, inter: CommandInteraction):
+        await inter.response.defer()
+
+        users = userdb.fetchall_user()
+        rank2role = {role.name: role for role in inter.guild.roles if role.name in ALL_RANKS_NAME}
+
+        for user_id, handle in users:
+            member = inter.guild.get_member(user_id)
+            if member is None: continue
+            cfuser, = userdat.get(handle=handle)
+
+            assert isinstance(member, disnake.Member)
+            _reset_roles(inter.guild, member)
+            await member.add_roles(rank2role[cfuser.rank.title])
+
+        await inter.send(embed=embed_success("Roles updated successfully!"))
 
     @tle.sub_command(description = 'Is TLE up?')
     async def ping(self, inter: CommandInteraction):
@@ -66,38 +117,6 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def users(self, inter: CommandInteraction):
         """Replies with info on the bot's guilds"""
         await inter.send(f'I\'m have {sum(guild.member_count for guild in self.bot.guilds)} users!')
-
-    @tle.sub_command(description='Display discord stats')
-    async def stats(self, inter: CommandInteraction):
-        await inter.response.defer()
-
-        guild = inter.guild
-        if guild is None: raise OrdinaryError('No guild found.')
-
-        shard_id = guild.shard_id
-        shard = self.bot.get_shard(shard_id)
-        if shard is None: raise OrdinaryError('No shard found.')
-
-        shard_ping = shard.latency
-        shard_servers = len([guild for guild in self.bot.guilds if guild.shard_id == shard_id])
-
-        dpyVersion = disnake.__version__
-        serverCount = len(self.bot.guilds)
-        memberCount = len(set(self.bot.get_all_members()))
-
-        embed = disnake.Embed(title=f'{self.bot.user.name} - Stats')
-
-        embed.add_field(name='Disnake.Py Version:', value=dpyVersion)
-        embed.add_field(name='Total Guilds:', value=serverCount)
-        embed.add_field(name='Total Users:', value=memberCount)
-        embed.add_field(name='Shard ID:', value=shard_id)
-        embed.add_field(name='Shard Ping:', value=shard_ping)
-        embed.add_field(name='Shard Servers:', value=shard_servers)
-        embed.add_field(name='Shard Count:', value=self.bot.shard_count)
-        
-        embed.set_author(name=inter.author.display_name, icon_url=inter.author.display_avatar.url)
-
-        await inter.send(embed=embed)
 
     @tle.sub_command(description='Shutdown TLE')
     @commands.is_owner()
@@ -133,7 +152,12 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def uptime(self, inter: CommandInteraction):
         """Replies with how long TLE has been up."""
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time))
-        
+
+    @tle.sub_command(description='Restart TLE')
+    @commands.is_owner()
+    async def test(self, inter: CommandInteraction):
+        await inter.response.defer()
+        await inter.edit_original_message(content="Hello World!", view=view)
     
 
 

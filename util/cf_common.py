@@ -1,6 +1,6 @@
 import disnake
+from disnake.ext import commands
 from dataclasses import dataclass
-from collections import namedtuple
 
 @dataclass
 class Rank:
@@ -67,3 +67,8 @@ def pretty_time_format(seconds, *, shorten=False, only_most_significant=False, a
 def make_from_dict(dataclass_cls, dict_):
     field_vals = [dict_.get(field.name) for field in dataclass_cls.__dataclass_fields__.values()]
     return dataclass_cls(*field_vals) # helper function to convert a json to dictionary
+
+def is_guild_owner_predicate(inter):
+    return inter.guild is not None and inter.guild.owner_id == inter.author.id
+def is_guild_owner():
+    return commands.check(is_guild_owner_predicate)

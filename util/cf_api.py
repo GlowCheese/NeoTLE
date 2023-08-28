@@ -93,7 +93,7 @@ class user:
         return result
     
     @staticmethod
-    async def status(*, handle, from_=None, count=None) -> list[Submission]:
+    async def status(*, handle: str, from_=None, count=None) -> list[Submission]:
         params = {'handle': handle}
         if from_ is not None:
             params['from'] = from_

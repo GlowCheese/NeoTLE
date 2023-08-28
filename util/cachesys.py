@@ -44,7 +44,7 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
             try:
                 await cache_problemset()
                 await cache_contests()
-                logger.info(f'Data cached successfully from Codeforces API.')
+                logger.info(f'Data fetched successfully from Codeforces API.')
             except (ClientError, CallLimitExceededError):
                 logger.error(f'Unable to renew database: Codeforces API Error.')
             except Exception as e:

@@ -3,6 +3,7 @@ import functools
 from db import userdb
 from util.embeds import *
 from collections import defaultdict
+from util.cf_common import is_guild_owner_predicate
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ def user_guard(*, group, msg=None):
             if user in active:
                 logger.info(f'{user} repeatedly calls {group} group')
                 if msg is not None:
-                    await inter.send(msg)
+                    await inter.send(embed=embed_alert(msg), delete_after=7, ephemeral=True)
                 return
             active.add(user)
             try:
@@ -38,6 +39,25 @@ def handle_check():
             handle = userdb.fetch_handle(inter.author.id)
             if handle is None:
                 await inter.send(embed = embed_neutral(f'No handle has been set for {invoker}.'))
+                return
+
+            await fun(self, inter, *args, **kwargs)
+
+        return f
+
+    return guard
+
+def is_admin():
+    def guard(fun):
+        @functools.wraps(fun)
+        async def f(self, inter: CommandInteraction, *args, **kwargs):
+            has_perm = await self.bot.is_owner(inter.author) \
+                or inter.author.guild_permissions.administrator \
+                or is_guild_owner_predicate(inter=inter)
+            
+            if not has_perm:
+                message = "Sorry, you don\'t have `Administrator` permission."
+                await inter.send(embed = embed_alert(message))
                 return
 
             await fun(self, inter, *args, **kwargs)

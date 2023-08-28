@@ -1,16 +1,18 @@
 import asyncio
-import random
 import time
 import math
-import util.cf_api as cf_api
+import random
+import logging
 import disnake
 from util.errors import *
 from util.embeds import *
-from util.cachedat import contestdat, problemdat, userdat
 from disnake import embeds
+import util.cf_api as cf_api
 from disnake.ext import commands
-from util.components import User, Problem
 from util.wrapper import handle_check
+from util.components import User, Problem
+from util.paginator import chunkify, paginate
+from util.cachedat import contestdat, problemdat, userdat
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
@@ -68,15 +70,12 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             return
         
         # unsolved problems exist -> responding
-        solved: int = 0
+        current_index: int = 0
         total: int = len(unsolved_problems)
         random.shuffle(unsolved_problems)
         
         async def create_problem_embed() -> disnake.Embed:
-            nonlocal solved
-            
-            solved += 1
-            problem = unsolved_problems.pop()
+            problem = unsolved_problems[current_index]
 
             problem_name = f"{problem.index}. {problem.name}"
             contest_id = problem.contestId
@@ -95,39 +94,53 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
 
             return embed
         
+        if total == 1:
+            await inter.send(
+                content=f"Recommended problem for `{handle}`",
+                embed = await create_problem_embed()
+            )
+        
+        # if total number of problems is more than 1,
+        # send the embed with a "Next Problem" button
+        
         next_problem = disnake.ui.Button(
             label=f"Next Problem (1/{total})",
-            style=disnake.ButtonStyle.green
+            style=disnake.ButtonStyle.green,
+            emoji="➡️"
         )
-        view = disnake.ui.View(timeout=1200)
+        view = disnake.ui.View(timeout=None)
 
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
+            nonlocal current_index
             await button_inter.response.defer()
 
             if button_inter.author.id != inter.author.id:
                 content = "You don\'t have permission to press this button!"
                 await button_inter.send(content=content, ephemeral=True, delete_after=5)
-            elif not unsolved_problems:
-                embed = embed_success(f"You has used up the problem queue. Congrats!")
-                await inter.edit_original_message(content="", embed=embed, view=None)
             else:
-                embed = await create_problem_embed()
-                next_problem.label = f"Next Problem ({solved}/{total})"
+                current_index += 1
+                next_problem.label = f"Next Problem ({current_index + 1}/{total})"
+                if current_index + 1 == total: next_problem.disabled = True
                 view.clear_items().add_item(next_problem)
-                await inter.edit_original_message(embed=embed, view=view)
+
+                await inter.edit_original_message(
+                    content=f"Recommended problem for `{handle}`",
+                    embed=await create_problem_embed(), view=view
+                )
 
         next_problem.callback = button_pressed_callback
         view.add_item(next_problem)
 
-        async def button_timeout_callback():
-            await inter.edit_original_message(view=None)
-        view.on_timeout = button_timeout_callback
-        
         # send embed
         await inter.send(
             content=f"Recommended problem for `{handle}`",
             embed=await create_problem_embed(), view=view
         )
+
+        await asyncio.sleep(850)
+        next_problem.disabled = True
+        view.clear_items().add_item(next_problem)
+        await inter.edit_original_message(view=view)
 
     def days_ago(self, t):
         days = (time.time() - t)/(60*60*24)
@@ -144,6 +157,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         Parameters
         ----------
         handle: handle of the user you want to stalk
+        param: (hardest)
         """
         await inter.response.defer()
 
@@ -151,8 +165,8 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         param: list[str] = param.split()
 
         if handle is None:
-            cfuser = userdat.get(user_id=inter.author.id)
-            handle = cfuser[0].handle
+            cfuser = userdat.get(user_id=inter.author.id)[0]
+            handle = cfuser.handle
 
         submissions = await cf_api.user.status(handle=handle)
         submissions = [sub for i, sub in enumerate(submissions) if sub.verdict == 'OK'
@@ -162,20 +176,21 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         if 'hardest' in param:
             submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
 
-        embed = embeds.Embed(color=disnake.Colour(0xff8c00))
-        embed.description = ""
-        
-        for sub in submissions[:10]:
-            problem = sub.problem
-            name = problem.name
-            url = problem.url
-            rating = problem.rating or '?'
-            subtime = sub.creationTimeSeconds        
-            
-            embed.description += f'[{name}]({url}) [{rating}] ({self.days_ago(subtime)})\n'
+        sub_chunk = chunkify(submissions[:100], 10)
+        pages: list[str, list[disnake.Embed]] = []
+        content = ('Hardest' if 'hardest' in param else 'Recently') + f' solved problems by `{handle}`'
+        for chunk in sub_chunk:
+            embed = disnake.Embed(description="", colour=0xff8c00)
+            for sub in chunk:
+                problem = sub.problem
+                name = problem.name
+                url = problem.url
+                rating = problem.rating or '?'
+                subtime = sub.creationTimeSeconds 
+                embed.description += f'[{name}]({url}) [{rating}] ({self.days_ago(subtime)})\n'
+            pages.append([content, embed])
 
-        await inter.send(content=('Hardest' if 'hardest' in param else 'Recently')
-                         + f' solved problems by `{handle}`', embed = embed)
+        await paginate(inter.author, await inter.original_message(), pages, self.bot, wait_time=180)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Playground(bot))

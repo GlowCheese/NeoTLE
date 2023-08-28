@@ -24,10 +24,8 @@ class problemdat:
 
     @staticmethod
     def get(*, rating: int = None) -> list[Problem]:
-        if rating is None:
-            return [x for x in problemdat.problems if x.rating == rating]
-        else:
-            return problemdat.problems
+        if rating is None: return problemdat.problems
+        return [x for x in problemdat.problems if x.rating == rating]
 
 
 
@@ -53,4 +51,4 @@ class userdat:
 
     @staticmethod
     def refresh():
-        userdat.users = userdb.fetchall()
+        userdat.users = userdb.fetchall_cfuser()
