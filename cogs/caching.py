@@ -2,7 +2,7 @@ import logging
 from util import embeds
 from util import cachesys
 from disnake.ext import commands
-from util.cachedat import userdat
+from util.cache import userdat
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)

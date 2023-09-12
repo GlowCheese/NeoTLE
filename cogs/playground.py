@@ -12,7 +12,7 @@ from disnake.ext import commands
 from util.wrapper import handle_check
 from util.components import User, Problem
 from util.paginator import chunkify, paginate
-from util.cachedat import contestdat, problemdat, userdat
+from util.cache import contestdat, problemdat, userdat
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
@@ -36,8 +36,9 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         await inter.response.defer()
 
         # process inputs
-        cfuser = userdat.get(user_id=inter.author.id)[0]
-        assert isinstance(cfuser, User)
+        cfuser = userdat.get(user_id=inter.author.id)
+        assert cfuser
+        cfuser = cfuser[0]
         handle = cfuser.handle
 
         if not rating: rating = cfuser.effective_rating
@@ -151,7 +152,6 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         return f'{math.floor(days)} days ago'
 
     @commands.slash_command(description = "Stalk a user")
-    @handle_check()
     async def stalk(self, inter: CommandInteraction, handle: str = None, param: str = None): # type: ignore
         """
         Parameters
@@ -164,14 +164,24 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         if not param: param = ""
         param: list[str] = param.split()
 
-        if handle is None:
-            cfuser = userdat.get(user_id=inter.author.id)[0]
-            handle = cfuser.handle
+        invoker = inter.author.mention
+        if not handle:
+            cfuser = userdat.get(user_id=inter.author.id)
+            if cfuser: handle = cfuser[0].handle
+            else: raise NoHandleSet(inter.author)
+
+        else:
+            cfuser = await cf_api.user.info(handles=[handle])
+            if cfuser: handle = cfuser[0].handle
+            else: raise HandleNotFoundError(handle=handle)
 
         submissions = await cf_api.user.status(handle=handle)
         submissions = [sub for i, sub in enumerate(submissions) if sub.verdict == 'OK'
                        and all(sub.problem.name != anoth.problem.name
                                for anoth in submissions[:i] if anoth.verdict == 'OK')]
+        if not submissions:
+            await inter.send(embed=embed_alert(f'User `{handle}` doesn\'t have any submission.'))
+            return
 
         if 'hardest' in param:
             submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)

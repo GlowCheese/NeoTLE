@@ -2,7 +2,7 @@ import asyncio
 import logging
 from util import cf_api
 from disnake.ext import commands
-from util.cachedat import contestdat, problemdat, userdat
+from util.cache import contestdat, problemdat, userdat
 from util.errors import ClientError, CallLimitExceededError
 
 logger = logging.getLogger(__name__)

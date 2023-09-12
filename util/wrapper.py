@@ -1,6 +1,6 @@
 import logging
+from util.cache import userdat
 import functools
-from db import userdb
 from util.embeds import *
 from collections import defaultdict
 from util.cf_common import is_guild_owner_predicate
@@ -36,7 +36,7 @@ def handle_check():
         @functools.wraps(fun)
         async def f(self, inter: CommandInteraction, *args, **kwargs):
             invoker = inter.author.mention
-            handle = userdb.fetch_handle(inter.author.id)
+            handle = userdat.get(user_id=inter.author.id)
             if handle is None:
                 await inter.send(embed = embed_neutral(f'No handle has been set for {invoker}.'))
                 return
@@ -47,7 +47,7 @@ def handle_check():
 
     return guard
 
-def is_admin():
+def is_admin(message: str = None):
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: CommandInteraction, *args, **kwargs):
@@ -55,12 +55,15 @@ def is_admin():
                 or inter.author.guild_permissions.administrator \
                 or is_guild_owner_predicate(inter=inter)
             
-            if not has_perm:
-                message = "Sorry, you don\'t have `Administrator` permission."
-                await inter.send(embed = embed_alert(message))
+            if has_perm:
+                await fun(self, inter, *args, **kwargs)
                 return
+            
+            embeds = [embed_alert("Sorry, this is an admin-only command 🤨")]
+            if message: embeds.append(disnake.Embed(description=message, color=0xffffff))
 
-            await fun(self, inter, *args, **kwargs)
+            await inter.send(embeds=embeds, ephemeral=True)
+            return
 
         return f
 

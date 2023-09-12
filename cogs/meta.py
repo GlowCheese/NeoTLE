@@ -1,30 +1,32 @@
-import os
 import time
 import disnake
-import asyncio
 import logging
-from db import userdb
-from util.cachedat import userdat
-from util.components import RATED_RANKS, UNRATED_RANK
-from util.wrapper import is_admin
-from util.errors import OrdinaryError
-from util.cf_common import pretty_time_format
 from util.embeds import *
+import util.database as db
+from util.cf_common import *
+from util.cache import userdat
 from disnake.ext import commands
+from util.wrapper import is_admin
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
-logger = logging.getLogger(__name__)
-
-ALL_RANKS = list(RATED_RANKS) + [UNRATED_RANK]
-ALL_RANKS_NAME = [rank.title for rank in RATED_RANKS] + [UNRATED_RANK.title]
+logger = logging.getLogger(__name__)    
 
 
 
-async def _reset_roles(guild: disnake.Guild, member: disnake.Member):
-    to_remove = [role for role in member.roles if role.name in ALL_RANKS_NAME]
-    if to_remove: await member.remove_roles(*to_remove)
+async def update_members_role(guild: disnake.Guild, members: list[disnake.Member]) -> str:
+    rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_NAME}
 
+    for member in members:
+        to_remove = [role for role in member.roles if role.name in ALL_RANKS_NAME]
+        if to_remove: await member.remove_roles(*to_remove)
+        cfuser, = userdat.get(user_id=member.id)
+        role = rank2role.get(cfuser.rank.title)
+        if role is None: return cfuser.rank.title
+        await member.add_roles(role)
+
+    return ""
     
+
 
 class ReplyModal(disnake.ui.Modal):
     def __init__(self, message: disnake.Message) -> None:
@@ -41,6 +43,8 @@ class ReplyModal(disnake.ui.Modal):
     async def callback(self, inter: disnake.ModalInteraction) -> None:
         await self.message.reply(inter.text_values['reply_message'])
         await inter.send("Sent!", ephemeral = True, delete_after=1)
+
+
 
 class Meta(commands.Cog, description = "Control the bot with cool commands and automations"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
@@ -64,28 +68,49 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
                     name=rank.title,
                     colour=disnake.Colour(rank.color_embed)
                 )
-            await inter.edit_original_message(embed=embed_success("Roles created successfully."))
+            await inter.send(embed=embed_success("Roles created successfully."))
         except Exception as e:
-            await inter.edit_original_message(embed=embed_alert(f"Cannot create roles: {e!r}"))
+            embeds = [embed_alert(f"{e}")]
+            if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
+                message = "**Hint:** This error usually occurs when:\n" \
+                            "- The bot don\'t have `Role Manage` permission, or" \
+                            "- A Codeforces rank has a higer role than the bot." \
+                            "Please go the Server Settings and check " \
+                            "if the conditions are met, then try again."
+                embeds.append(disnake.Embed(description=message, color=0xffffff))
+            await inter.send(embeds=embeds)
 
     @tle.sub_command(description='Update roles for Codeforces handles')
     @is_admin()
     async def roleupdate(self, inter: CommandInteraction):
         await inter.response.defer()
 
-        users = userdb.fetchall_user()
-        rank2role = {role.name: role for role in inter.guild.roles if role.name in ALL_RANKS_NAME}
+        members: list[disnake.Member] = [
+            member for user_id, handle in db.fetchall_pairs()
+            if (member := inter.guild.get_member(user_id)) is not None
+        ]
 
-        for user_id, handle in users:
-            member = inter.guild.get_member(user_id)
-            if member is None: continue
-            cfuser, = userdat.get(handle=handle)
+        try:
+            missing_role = await update_members_role(inter.guild, members)
+            if missing_role:
+                embeds: list[disnake.Embed] = []
+                embeds.append(embed_alert(f'Role `{missing_role}` is missing in this server.'))
+                message = f'**Hint:** Use </tle createrole:1124243514037911633> to create missing roles.'
+                embeds.append(disnake.Embed(description=message, color=0xffffff))
+                await inter.send(embeds=embeds)
+            else:
+                await inter.send(embed=embed_success("Roles updated successfully!"))
+        except Exception as e:
+            embeds = [embed_alert(f"{e}")]
+            if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
+                message = "**Hint:** This error usually occurs when:\n" \
+                            "- The bot don\'t have `Role Manage` permission, or\n" \
+                            "- A Codeforces rank has a higer role than the bot.\n" \
+                            "Please go the Server Settings and check " \
+                            "if the conditions are met, then try again."
+                embeds.append(disnake.Embed(description=message, color=0xffffff))
+            await inter.send(embeds=embeds)
 
-            assert isinstance(member, disnake.Member)
-            _reset_roles(inter.guild, member)
-            await member.add_roles(rank2role[cfuser.rank.title])
-
-        await inter.send(embed=embed_success("Roles updated successfully!"))
 
     @tle.sub_command(description = 'Is TLE up?')
     async def ping(self, inter: CommandInteraction):
@@ -123,7 +148,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def kill(self, inter: CommandInteraction):
         embed = disnake.Embed(description='eweeeeeeeh', color=0xff8c00)
         embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
-        await inter.send(embed=embed)
+        await inter.send(embed=embed, ephemeral=True)
 
         print()
         logger.info('************************************************************')
@@ -138,7 +163,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def restart(self, inter: CommandInteraction):
         embed = disnake.Embed(description='ご主人 様、 さようなら！', color=0xff8c00)
         embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
-        await inter.send(embed=embed)
+        await inter.send(embed=embed, ephemeral=True)
          
         print()
         logger.info('************************************************************')

@@ -3,6 +3,7 @@ import logging
 
 from constants import *
 from pathlib import Path
+import util.database as db
 from disnake.ext import commands
 from util.errors import bot_error_handler
 
@@ -27,8 +28,7 @@ bot.load_extension('util.loggr')
 logging.info('The King has awoken!')
 
 # database
-from db import dbinit
-dbinit.init()
+db.init()
 bot.load_extension('util.cachesys')
 
 # error handler
@@ -57,4 +57,3 @@ if BOT_TOKEN is None:
     logging.error('Token required')
 else:
     bot.run(BOT_TOKEN)
-    dbinit.dbexit()

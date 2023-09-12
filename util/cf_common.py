@@ -25,6 +25,9 @@ RATED_RANKS = (
 )
 UNRATED_RANK = Rank(None, None, 'Unrated', None, '#101010', 0x101010)
 
+ALL_RANKS = list(RATED_RANKS) + [UNRATED_RANK]
+ALL_RANKS_NAME = [rank.title for rank in RATED_RANKS] + [UNRATED_RANK.title]
+
 def rating2rank(rating) -> Rank:
     if rating is None:
         return UNRATED_RANK
@@ -64,11 +67,12 @@ def pretty_time_format(seconds, *, shorten=False, only_most_significant=False, a
 
     return ' '.join(map(format_, timeprint))
 
-def make_from_dict(dataclass_cls, dict_):
-    field_vals = [dict_.get(field.name) for field in dataclass_cls.__dataclass_fields__.values()]
-    return dataclass_cls(*field_vals) # helper function to convert a json to dictionary
+def make_from_dict(classname, json):
+    field_vals = [json.get(field.name) for field in classname.__dataclass_fields__.values()]
+    return classname(*field_vals) # helper function to convert a json to dictionary
 
 def is_guild_owner_predicate(inter):
     return inter.guild is not None and inter.guild.owner_id == inter.author.id
+
 def is_guild_owner():
     return commands.check(is_guild_owner_predicate)

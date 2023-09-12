@@ -1,5 +1,5 @@
 import logging
-from db import userdb
+import util.database as db
 from typing import Optional
 from util.components import Contest, Problem, User
 
@@ -33,22 +33,23 @@ class userdat:
     users: list[User] = []
 
     @staticmethod
-    def get(*, user_id: int = None, handle: str = None) -> Optional[list[User]]:
+    def get(*, handle: str = None, user_id: int = None) -> list[User]:
         if user_id:
-            handle = userdb.fetch_handle(user_id=user_id)
-            if not handle: return None
-        if handle: return [x for x in userdat.users if x.handle == handle]
-        return userdat.users
+            handle = db.fetch_handle(user_id=user_id)
+        if handle:
+            return [x for x in userdat.users if x.handle == handle]
+
+        return userdat.users if not user_id else []
 
     @staticmethod
     def set_handle(user_id: int, user: User):
-        userdb.set_handle(user_id=user_id, user=user)
+        db.set_handle(user_id=user_id, user=user)
 
     @staticmethod
     def remove_handle(*, user_id = None, handle = None):
-        if user_id: handle = userdb.fetch_handle(user_id=user_id)
-        if handle: userdb.remove_handle(handle=handle)
+        if user_id: handle = db.fetch_handle(user_id=user_id)
+        if handle: db.remove_handle(handle=handle)
 
     @staticmethod
     def refresh():
-        userdat.users = userdb.fetchall_cfuser()
+        userdat.users = db.fetchall()
