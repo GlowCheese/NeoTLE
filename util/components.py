@@ -1,7 +1,8 @@
+import logging
+
 from typing import Optional
 from util.cf_common import *
 from dataclasses import dataclass
-import logging
 
 logger = logging.getLogger(__name__)
 

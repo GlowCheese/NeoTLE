@@ -1,19 +1,19 @@
-import asyncio
 import time
 import math
 import random
 import logging
 import disnake
+import asyncio
+
+from util import cf_api
 from util.errors import *
 from util.embeds import *
-from disnake import embeds
-import util.cf_api as cf_api
 from disnake.ext import commands
 from util.wrapper import handle_check
 from util.components import User, Problem
 from util.paginator import chunkify, paginate
+from disnake import ApplicationCommandInteraction
 from util.cache import contestdat, problemdat, userdat
-from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
 
     @commands.slash_command(description = "Suggest Codeforces problem")
     @handle_check()
-    async def gimme(self, inter: CommandInteraction,
+    async def gimme(self, inter: ApplicationCommandInteraction,
                     rating: commands.Range[int, 800, 3500]=None,
                     tags: str=None):
         """
@@ -152,7 +152,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         return f'{math.floor(days)} days ago'
 
     @commands.slash_command(description = "Stalk a user")
-    async def stalk(self, inter: CommandInteraction, handle: str = None, param: str = None): # type: ignore
+    async def stalk(self, inter: ApplicationCommandInteraction, handle: str = None, param: str = None): # type: ignore
         """
         Parameters
         ----------

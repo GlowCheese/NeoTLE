@@ -1,9 +1,9 @@
 import logging
-from util import embeds
 from util import cachesys
-from disnake.ext import commands
+from util.embeds import *
 from util.cache import userdat
-from disnake import ApplicationCommandInteraction as CommandInteraction
+from disnake.ext import commands
+from disnake import ApplicationCommandInteraction
 
 logger = logging.getLogger(__name__)
 
@@ -12,27 +12,27 @@ class Caching(commands.Cog, description = 'Caching database'):
         self.bot = bot
 
     @commands.slash_command(description = 'Base for caching commands')
-    async def cache(self, inter: CommandInteraction):
+    async def cache(self, inter: ApplicationCommandInteraction):
         pass
 
 
     @cache.sub_command(description='Caching problemset')
-    async def problemset(self, inter: CommandInteraction):
+    async def problemset(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
         await cachesys.cache_problemset()
-        await inter.send(embed=embeds.embed_success('Problemset cached!'))
+        await inter.send(embed=embed_success('Problemset cached!'))
 
     @cache.sub_command(description='Caching contests')
-    async def contests(self, inter: CommandInteraction):
+    async def contests(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
         await cachesys.cache_contests()
-        await inter.send(embed=embeds.embed_success('Contests cached!'))
+        await inter.send(embed=embed_success('Contests cached!'))
 
     @cache.sub_command(description='Caching user database')
-    async def users(self, inter: CommandInteraction):
+    async def users(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
         userdat.refresh()
-        await inter.send(embed=embeds.embed_success('User database cached!'))
+        await inter.send(embed=embed_success('User database cached!'))
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Caching(bot))

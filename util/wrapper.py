@@ -1,10 +1,11 @@
 import logging
-from util.cache import userdat
 import functools
 from util.embeds import *
+from util.cache import userdat
+from util.errors import NoHandleSet
 from collections import defaultdict
+from disnake import ApplicationCommandInteraction
 from util.cf_common import is_guild_owner_predicate
-from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +16,7 @@ def user_guard(*, group, msg=None):
 
     def guard(fun):
         @functools.wraps(fun)
-        async def f(self, inter: CommandInteraction, *args, **kwargs):
+        async def f(self, inter: ApplicationCommandInteraction, *args, **kwargs):
             user = inter.author.id
             if user in active:
                 logger.info(f'{user} repeatedly calls {group} group')
@@ -34,12 +35,11 @@ def user_guard(*, group, msg=None):
 def handle_check():
     def guard(fun):
         @functools.wraps(fun)
-        async def f(self, inter: CommandInteraction, *args, **kwargs):
+        async def f(self, inter: ApplicationCommandInteraction, *args, **kwargs):
             invoker = inter.author.mention
             handle = userdat.get(user_id=inter.author.id)
             if handle is None:
-                await inter.send(embed = embed_neutral(f'No handle has been set for {invoker}.'))
-                return
+                raise NoHandleSet(inter.author)
 
             await fun(self, inter, *args, **kwargs)
 
@@ -50,7 +50,7 @@ def handle_check():
 def is_admin(message: str = None):
     def guard(fun):
         @functools.wraps(fun)
-        async def f(self, inter: CommandInteraction, *args, **kwargs):
+        async def f(self, inter: ApplicationCommandInteraction, *args, **kwargs):
             has_perm = await self.bot.is_owner(inter.author) \
                 or inter.author.guild_permissions.administrator \
                 or is_guild_owner_predicate(inter=inter)

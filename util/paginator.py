@@ -3,13 +3,12 @@ import logging
 import disnake
 import functools
 from disnake.ext import commands
-from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
 
 def chunkify(sequence: list[any], chunk_size: int) -> list[list]:
     """Utility method to split a sequence into fixed size chunks."""
-    return [sequence[i: i + chunk_size] for i in range(0, len(sequence), chunk_size)]
+    return [sequence[i: i + chunk_size] for i in range(len(sequence), chunk_size)]
 
 def maketable(matrix: list[list[str]], align: str = None) -> str:
     N, M = len(matrix), len(matrix[0])

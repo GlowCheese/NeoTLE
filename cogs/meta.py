@@ -1,13 +1,14 @@
 import time
 import disnake
 import logging
-from util.embeds import *
 import util.database as db
+
+from util.embeds import *
 from util.cf_common import *
 from util.cache import userdat
 from disnake.ext import commands
 from util.wrapper import is_admin
-from disnake import ApplicationCommandInteraction as CommandInteraction
+from disnake import ApplicationCommandInteraction
 
 logger = logging.getLogger(__name__)    
 
@@ -52,12 +53,12 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         self.start_time = time.time()
 
     @commands.slash_command(description='Bot control')
-    async def tle(self, inter: CommandInteraction):
+    async def tle(self, inter: ApplicationCommandInteraction):
         pass
 
     @tle.sub_command(description = 'Create Codeforces role for your server')
     @is_admin()
-    async def createrole(self, inter: CommandInteraction):
+    async def createrole(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
 
         try:
@@ -82,7 +83,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
 
     @tle.sub_command(description='Update roles for Codeforces handles')
     @is_admin()
-    async def roleupdate(self, inter: CommandInteraction):
+    async def roleupdate(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
 
         members: list[disnake.Member] = [
@@ -113,7 +114,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
 
 
     @tle.sub_command(description = 'Is TLE up?')
-    async def ping(self, inter: CommandInteraction):
+    async def ping(self, inter: ApplicationCommandInteraction):
         start = time.perf_counter()
         await inter.send(':ping_pong: Pong!')
         end = time.perf_counter()
@@ -122,30 +123,30 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
 
     @tle.sub_command(description = 'This is owner-only command.')
     @commands.is_owner()
-    async def say(self, inter: CommandInteraction, msg: str):
+    async def say(self, inter: ApplicationCommandInteraction, msg: str):
         await inter.channel.send(msg)
         await inter.send("Sent!", ephemeral = True, delete_after=1)
 
     @commands.message_command(description = 'This is owner-only command.')
     @commands.is_owner()
-    async def reply(self, inter: CommandInteraction, message: disnake.Message):
+    async def reply(self, inter: ApplicationCommandInteraction, message: disnake.Message):
         await inter.response.send_modal(ReplyModal(message))
 
     @tle.sub_command(description='Print bot guilds')
     @commands.is_owner()
-    async def guilds(self, inter: CommandInteraction):
+    async def guilds(self, inter: ApplicationCommandInteraction):
         """Replies with info on the bot's guilds"""
         await inter.send(f'I\'m in {len(self.bot.guilds)} server!')
 
     @tle.sub_command(description='Print bot users')
     @commands.is_owner()
-    async def users(self, inter: CommandInteraction):
+    async def users(self, inter: ApplicationCommandInteraction):
         """Replies with info on the bot's guilds"""
         await inter.send(f'I\'m have {sum(guild.member_count for guild in self.bot.guilds)} users!')
 
     @tle.sub_command(description='Shutdown TLE')
     @commands.is_owner()
-    async def kill(self, inter: CommandInteraction):
+    async def kill(self, inter: ApplicationCommandInteraction):
         embed = disnake.Embed(description='eweeeeeeeh', color=0xff8c00)
         embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
         await inter.send(embed=embed, ephemeral=True)
@@ -160,7 +161,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
 
     @tle.sub_command(description='Restart TLE')
     @commands.is_owner()
-    async def restart(self, inter: CommandInteraction):
+    async def restart(self, inter: ApplicationCommandInteraction):
         embed = disnake.Embed(description='ご主人 様、 さようなら！', color=0xff8c00)
         embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
         await inter.send(embed=embed, ephemeral=True)
@@ -174,12 +175,12 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         exit(17)
 
     @tle.sub_command(description='Prints bot uptime')
-    async def uptime(self, inter: CommandInteraction):
+    async def uptime(self, inter: ApplicationCommandInteraction):
         """Replies with how long TLE has been up."""
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time))
 
     @tle.sub_command(description='Restart TLE')
-    async def test(self, inter: CommandInteraction):
+    async def test(self, inter: ApplicationCommandInteraction):
         await inter.send(embed=embed_success("Hello World!"))
     
 

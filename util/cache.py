@@ -1,6 +1,5 @@
 import logging
 import util.database as db
-from typing import Optional
 from util.components import Contest, Problem, User
 
 logger = logging.getLogger(__name__)

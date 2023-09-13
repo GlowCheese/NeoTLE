@@ -4,7 +4,6 @@ import logging
 from typing import Optional
 from util.cache import userdat
 from util.components import User
-from disnake.ext import commands
 
 logger = logging.getLogger(__name__)
 

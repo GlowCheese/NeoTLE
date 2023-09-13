@@ -1,20 +1,20 @@
-import math
 import time
-import asyncio
 import random
+import asyncio
 import disnake
 import logging
+import util.database as db
+
 from util import cf_api
 from util.errors import *
 from util.embeds import *
 from util.wrapper import *
-import util.database as db
 from util.paginator import *
 from util.components import User
 from disnake.ext import commands
 from util.cache import problemdat, userdat
 from util.cf_common import pretty_time_format
-from disnake import ApplicationCommandInteraction as CommandInteraction
+from disnake import ApplicationCommandInteraction
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ class Profile(commands.Cog, description = "No description"):
         pass
 
     @handle.sub_command(description="List server members handle")
-    async def list(self, inter: CommandInteraction):
+    async def list(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
         
         user_pairs = db.fetchall_pairs()
@@ -59,7 +59,7 @@ class Profile(commands.Cog, description = "No description"):
 
     @handle.sub_command(description="Set a handle for someone")
     @is_admin(message="**Hint:** Try using </handle identify:1122947470578692126> command instead!")
-    async def set(self, inter: CommandInteraction, handle: str, member: disnake.Member = None):
+    async def set(self, inter: ApplicationCommandInteraction, handle: str, member: disnake.Member = None):
         """
         Link a codeforces account to discord account.
 
@@ -80,7 +80,7 @@ class Profile(commands.Cog, description = "No description"):
 
     @handle.sub_command(description="Identify yourself")
     @user_guard(group = 'handle', msg = 'Identification is already running for you')
-    async def identify(self, inter: CommandInteraction, handle: str):
+    async def identify(self, inter: ApplicationCommandInteraction, handle: str):
         """
         Parameters
         ----------
@@ -167,14 +167,14 @@ class Profile(commands.Cog, description = "No description"):
 
     @handle.sub_command(description = "Remove your handle")
     @handle_check()
-    async def remove(self, inter: CommandInteraction):
+    async def remove(self, inter: ApplicationCommandInteraction):
         invoker = inter.author.mention
         userdat.remove_handle(user_id=inter.author.id)
         await inter.send(embed = embed_success(
             f'Handle for {invoker} has been removed.'))
     
     @handle.sub_command(description = "Get your handle")
-    async def get(self, inter: CommandInteraction, member: disnake.Member = None):
+    async def get(self, inter: ApplicationCommandInteraction, member: disnake.Member = None):
         """
         Show your Codeforces profile
 
