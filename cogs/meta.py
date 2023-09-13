@@ -179,10 +179,8 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time))
 
     @tle.sub_command(description='Restart TLE')
-    @commands.is_owner()
     async def test(self, inter: CommandInteraction):
-        await inter.response.defer()
-        await inter.edit_original_message(content="Hello World!", view=view)
+        await inter.send(embed=embed_success("Hello World!"))
     
 
 

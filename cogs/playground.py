@@ -187,8 +187,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
 
         sub_chunk = chunkify(submissions[:100], 10)
-        pages: list[str, list[disnake.Embed]] = []
-        content = ('Hardest' if 'hardest' in param else 'Recently') + f' solved problems by `{handle}`'
+        pages: list[disnake.Embed] = []
         for chunk in sub_chunk:
             embed = disnake.Embed(description="", colour=0xff8c00)
             for sub in chunk:
@@ -198,9 +197,10 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                 rating = problem.rating or '?'
                 subtime = sub.creationTimeSeconds 
                 embed.description += f'[{name}]({url}) [{rating}] ({self.days_ago(subtime)})\n'
-            pages.append([content, embed])
+            pages.append(embed)
 
-        await paginate(inter.author, await inter.original_message(), pages, self.bot, wait_time=180)
+        title = ('Hardest' if 'hardest' in param else 'Recently') + f' solved problems by `{handle}`'
+        await paginate(inter.author, await inter.original_message(), title, pages, self.bot, wait_time=180)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Playground(bot))

@@ -37,6 +37,10 @@ class User:
     @property
     def url(self):
         return f'https://codeforces.com/profile/{self.handle}'
+    
+    @property
+    def ratingrank(self):
+        return f"{str(self.rating)} ({self.rank.title_abbr})" 
 
 @dataclass
 class Member:

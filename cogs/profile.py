@@ -1,16 +1,19 @@
+import math
+import time
 import asyncio
 import random
-import time
 import disnake
 import logging
-from util.errors import *
 from util import cf_api
+from util.errors import *
 from util.embeds import *
+from util.wrapper import *
+import util.database as db
+from util.paginator import *
 from util.components import User
 from disnake.ext import commands
 from util.cache import problemdat, userdat
 from util.cf_common import pretty_time_format
-from util.wrapper import user_guard, handle_check, is_admin
 from disnake import ApplicationCommandInteraction as CommandInteraction
 
 logger = logging.getLogger(__name__)
@@ -22,6 +25,37 @@ class Profile(commands.Cog, description = "No description"):
     @commands.slash_command(description='Commands that have to do with handles')
     async def handle(self, inter):
         pass
+
+    @handle.sub_command(description="List server members handle")
+    async def list(self, inter: CommandInteraction):
+        await inter.response.defer()
+        
+        user_pairs = db.fetchall_pairs()
+        users_info: list[tuple[str, User]] = []
+
+        for userid, handle in user_pairs:
+            member = inter.guild.get_member(userid)
+            if not member: continue
+
+            user, = userdat.get(handle=handle)
+            user, = await cf_api.user.info(handles=[user.handle])
+            users_info.append((member.name, user))
+
+        if not users_info:
+            await inter.send(embed=embed_alert("No handle set for any member in this server."))
+            return
+            
+        users_info.sort(key=lambda user: user[1].rating, reverse=True)
+        chunks: list[tuple[str, User]] = chunkify(users_info, 10)
+
+        pages: list[disnake.Embed] = []
+        for chunk in chunks:
+            chunk_content = [[str(i+1)] + [v[0], v[1].handle, v[1].ratingrank] for i, v in enumerate(chunk)]
+            embed_content = maketable([['#', 'Name', 'Handle', 'Rating']] + chunk_content, "><<<")
+            pages.append(disnake.Embed(description=f'```{embed_content}```', color=0xff8c00))
+
+        title = "Handles of server members"
+        await paginate(inter.author, await inter.original_message(), title, pages, self.bot, wait_time=180)
 
     @handle.sub_command(description="Set a handle for someone")
     @is_admin(message="**Hint:** Try using </handle identify:1122947470578692126> command instead!")
@@ -39,7 +73,7 @@ class Profile(commands.Cog, description = "No description"):
         # fetch user info
         if not member: member = inter.author
 
-        cfuser = (await cf_api.user.info(handles=[handle]))[0]
+        cfuser, = await cf_api.user.info(handles=[handle])
         userdat.set_handle(member.id, cfuser)
 
         await inter.send(embed = self.profile_embed(member, cfuser))
@@ -160,7 +194,7 @@ class Profile(commands.Cog, description = "No description"):
         else:
             cfuser = cfuser[0]
         
-        cfuser = (await cf_api.user.info(handles=[cfuser.handle]))[0]
+        cfuser, = await cf_api.user.info(handles=[cfuser.handle])
         
         # user info fetched into cfuser
         await inter.send(embed = self.profile_embed(member, cfuser))
