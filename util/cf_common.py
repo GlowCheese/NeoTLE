@@ -12,7 +12,7 @@ class Rank:
     color_embed: int
     
 RATED_RANKS = (
-    Rank(-999, 1200, 'Newbie', 'N', '#CCCCCC', 0x808080),
+    Rank(   1, 1200, 'Newbie', 'N', '#CCCCCC', 0x808080),
     Rank(1200, 1400, 'Pupil', 'P', '#77FF77', 0x008000),
     Rank(1400, 1600, 'Specialist', 'S', '#77DDBB', 0x03a89e),
     Rank(1600, 1900, 'Expert', 'E', '#AAAAFF', 0x0000ff),
@@ -23,14 +23,12 @@ RATED_RANKS = (
     Rank(2600, 3000, 'International Grandmaster', 'IGM', '#FF3333', 0xff0000),
     Rank(3000, 9999, 'Legendary Grandmaster', 'LGM', '#AA0000', 0xcc0000)
 )
-UNRATED_RANK = Rank(None, None, 'Unrated', None, '#101010', 0x101010)
+UNRATED_RANK = Rank(-999, 1, 'Unrated', None, '#101010', 0x101010)
 
 ALL_RANKS = list(RATED_RANKS) + [UNRATED_RANK]
 ALL_RANKS_NAME = [rank.title for rank in RATED_RANKS] + [UNRATED_RANK.title]
 
 def rating2rank(rating) -> Rank:
-    if rating is None:
-        return UNRATED_RANK
     for rank in RATED_RANKS:
         if rank.low <= rating < rank.high:
             return rank

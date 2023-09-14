@@ -90,6 +90,7 @@ class user:
         for user in result:
             if user.titlePhoto.startswith('//'):
                 user.titlePhoto = 'https:' + user.titlePhoto
+            user.rating = user.rating or 0
         return result
     
     @staticmethod
