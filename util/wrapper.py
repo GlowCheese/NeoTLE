@@ -2,6 +2,7 @@ import logging
 import functools
 from util.embeds import *
 from util.cache import userdat
+from disnake.ext import commands
 from util.errors import NoHandleSet
 from collections import defaultdict
 from disnake import ApplicationCommandInteraction
@@ -46,6 +47,9 @@ def handle_check():
         return f
 
     return guard
+
+def is_guild_owner():
+    return commands.check(is_guild_owner_predicate)
 
 def is_admin(message: str = None):
     def guard(fun):

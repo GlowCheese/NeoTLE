@@ -4,7 +4,6 @@ from util import cachesys
 from util.embeds import *
 import util.database as db
 from util.cache import userdat
-from util.components import User
 from disnake.ext import commands
 from disnake import ApplicationCommandInteraction
 
@@ -18,19 +17,21 @@ class Caching(commands.Cog, description = 'Caching database'):
     async def cache(self, inter: ApplicationCommandInteraction):
         pass
 
-
+    @commands.is_owner()
     @cache.sub_command(description='Caching problemset')
     async def problemset(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
         await cachesys.cache_problemset()
         await inter.send(embed=embed_success('Problemset cached!'))
 
+    @commands.is_owner()
     @cache.sub_command(description='Caching contests')
     async def contests(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
         await cachesys.cache_contests()
         await inter.send(embed=embed_success('Contests cached!'))
 
+    @commands.is_owner()
     @cache.sub_command(description='Caching user database')
     async def users(self, inter: ApplicationCommandInteraction):
         await inter.response.defer()
