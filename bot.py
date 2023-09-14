@@ -1,5 +1,7 @@
+import random
 import disnake
 import logging
+import asyncio
 
 from constants import *
 from pathlib import Path
@@ -46,6 +48,21 @@ cogs = [file.stem for file in Path('cogs').glob('*.py')] # type: ignore
 for extension in cogs:
     bot.load_extension(f'cogs.{extension}')
 logging.info(f'Cogs loaded: {", ".join(bot.cogs)}')
+
+
+
+""" ================================================== """
+""" |                 ON_READY EVENT                 | """
+""" ================================================== """
+@bot.event
+async def on_ready():
+    user_pairs = db.fetchall_pairs()
+    while True:
+        userid, _ = random.choice(user_pairs)
+        user = await bot.fetch_user(userid)
+        await bot.change_presence(activity=
+            disnake.Game(f"{user.name} orz"))
+        await asyncio.sleep(180)
 
 
 

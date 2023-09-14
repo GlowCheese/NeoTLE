@@ -170,11 +170,6 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             if cfuser: handle = cfuser[0].handle
             else: raise NoHandleSet(inter.author)
 
-        else:
-            cfuser = await cf_api.user.info(handles=[handle])
-            if cfuser: handle = cfuser[0].handle
-            else: raise HandleNotFoundError(handle=handle)
-
         submissions = await cf_api.user.status(handle=handle)
         submissions = [sub for i, sub in enumerate(submissions) if sub.verdict == 'OK'
                        and all(sub.problem.name != anoth.problem.name

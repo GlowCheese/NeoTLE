@@ -38,7 +38,6 @@ class Profile(commands.Cog, description = "No description"):
             if not member: continue
 
             user, = userdat.get(handle=handle)
-            user, = await cf_api.user.info(handles=[user.handle])
             users_info.append((member.name, user))
 
         if not users_info:

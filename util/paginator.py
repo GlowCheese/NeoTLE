@@ -6,9 +6,9 @@ from disnake.ext import commands
 
 logger = logging.getLogger(__name__)
 
-def chunkify(sequence: list[any], chunk_size: int) -> list[list]:
+def chunkify(sequence: list[any], chunk_size: int) -> list[list[any]]:
     """Utility method to split a sequence into fixed size chunks."""
-    return [sequence[i: i + chunk_size] for i in range(len(sequence), chunk_size)]
+    return [sequence[i: i + chunk_size] for i in range(0, len(sequence), chunk_size)]
 
 def maketable(matrix: list[list[str]], align: str = None) -> str:
     N, M = len(matrix), len(matrix[0])
@@ -84,10 +84,9 @@ async def paginate(
         await message.add_reaction(react)
 
     def check(reaction, user) -> bool:
-        check1: bool = (user.id == author.id)
-        check2: bool = (reaction.message.id == message.id)
-        check3: bool = (reaction.emoji in reaction_map)
-        return (check1 and check2 and check3)
+        return user.id == author.id \
+        and reaction.emoji in reaction_map \
+        and reaction.message.id == message.id
     
     while True:
         try:

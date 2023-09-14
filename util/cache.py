@@ -38,7 +38,7 @@ class userdat:
         if handle:
             return [x for x in userdat.users if x.handle == handle]
 
-        return userdat.users if not user_id else []
+        return userdat.users.copy() if not user_id else []
 
     @staticmethod
     def set_handle(user_id: int, user: User):
