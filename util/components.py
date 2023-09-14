@@ -41,7 +41,8 @@ class User:
     
     @property
     def ratingrank(self):
-        return f"{str(self.rating)} ({self.rank.title_abbr})" 
+        return 'Unrated' if self.rating == 0 \
+        else f"{str(self.rating)} ({self.rank.title_abbr})" 
 
 @dataclass
 class Member:

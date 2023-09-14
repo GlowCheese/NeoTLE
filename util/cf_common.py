@@ -23,7 +23,7 @@ RATED_RANKS = (
     Rank(2600, 3000, 'International Grandmaster', 'IGM', '#FF3333', 0xff0000),
     Rank(3000, 9999, 'Legendary Grandmaster', 'LGM', '#AA0000', 0xcc0000)
 )
-UNRATED_RANK = Rank(-999, 1, 'Unrated', None, '#101010', 0x101010)
+UNRATED_RANK = Rank(-999, 1, 'Unrated', 'U', '#101010', 0x101010)
 
 ALL_RANKS = list(RATED_RANKS) + [UNRATED_RANK]
 ALL_RANKS_NAME = [rank.title for rank in RATED_RANKS] + [UNRATED_RANK.title]
