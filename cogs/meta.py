@@ -177,7 +177,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     @tle.sub_command(description='Prints bot uptime')
     async def uptime(self, inter: ApplicationCommandInteraction):
         """Replies with how long TLE has been up."""
-        await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time))
+        await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time) + '.')
 
     @tle.sub_command(description='Restart TLE')
     async def test(self, inter: ApplicationCommandInteraction):

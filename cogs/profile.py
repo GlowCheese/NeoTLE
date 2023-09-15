@@ -45,15 +45,18 @@ class Profile(commands.Cog, description = "No description"):
             return
             
         users_info.sort(key=lambda user: user[1].rating, reverse=True)
-        chunks: list[tuple[str, User]] = chunkify(users_info, 10)
+        fetched = [[str(i+1), x[0], x[1].handle, x[1].ratingrank] for i, x in enumerate(users_info)]
 
-        pages: list[disnake.Embed] = []
-        for chunk in chunks:
-            chunk_content = [[str(i+1)] + [v[0], v[1].handle, v[1].ratingrank] for i, v in enumerate(chunk)]
-            embed_content = maketable([['#', 'Name', 'Handle', 'Rating']] + chunk_content, "><<<")
-            pages.append(disnake.Embed(description=f'```{embed_content}```', color=0xff8c00))
+        chunks: list[list[list[str]]] = chunkify(fetched, 15)
+        pages: list[disnake.Embed] = [
+            disnake.Embed(
+                color=0xff8c00,
+                description=f"```{maketable([['#', 'Name', 'Handle', 'Rating']] + chunk, '><<<')}```"
+            )
+            for chunk in chunks
+        ]
 
-        title = "Handles of server members"
+        title = "List of server members\' handle"
         await paginate(inter.author, await inter.original_message(), title, pages, self.bot, wait_time=180)
 
     @handle.sub_command(description="Set a handle for someone")
