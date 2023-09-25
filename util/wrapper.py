@@ -2,6 +2,7 @@ import logging
 import functools
 from util.embeds import *
 from util.cache import userdat
+from util.database import gitgud
 from disnake.ext import commands
 from util.errors import NoHandleSet
 from collections import defaultdict
@@ -37,15 +38,10 @@ def handle_check():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: ApplicationCommandInteraction, *args, **kwargs):
-            invoker = inter.author.mention
-            handle = userdat.get(user_id=inter.author.id)
-            if handle is None:
+            if not userdat.get(user_id=inter.author.id):
                 raise NoHandleSet(inter.author)
-
             await fun(self, inter, *args, **kwargs)
-
         return f
-
     return guard
 
 def is_guild_owner():
@@ -71,4 +67,16 @@ def is_admin(message: str = None):
 
         return f
 
+    return guard
+
+def gitgud_register():
+    def guard(fun):
+        @functools.wraps(fun)
+        async def f(self, inter: ApplicationCommandInteraction, *args, **kwargs):
+            user_id = inter.author.id
+            if not gitgud.registered(user_id):
+                cfuser, = userdat.get(user_id=user_id)
+                gitgud.new_user(user_id, cfuser.effective_rating - 200)
+            await fun(self, inter, *args, **kwargs)
+        return f
     return guard

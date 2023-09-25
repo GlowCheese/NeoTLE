@@ -45,9 +45,10 @@ class Profile(commands.Cog, description = "No description"):
             return
             
         users_info.sort(key=lambda user: user[1].rating, reverse=True)
-        fetched = [[str(i+1), x[0], x[1].handle, x[1].ratingrank] for i, x in enumerate(users_info)]
+        fixed = [[str(i+1), x[0], x[1].handle,
+                  x[1].ratingrank] for i, x in enumerate(users_info)]
 
-        chunks: list[list[list[str]]] = chunkify(fetched, 15)
+        chunks: list[list[list[str]]] = chunkify(fixed, 15)
         pages: list[disnake.Embed] = [
             disnake.Embed(
                 color=0xff8c00,
@@ -57,7 +58,7 @@ class Profile(commands.Cog, description = "No description"):
         ]
 
         title = "List of server members\' handle"
-        await paginate(inter.author, await inter.original_message(), title, pages, self.bot, wait_time=180)
+        await paginate(inter.author, await inter.original_message(), title, pages, self.bot)
 
     @handle.sub_command(description="Set a handle for someone")
     @is_admin(message="**Hint:** Try using </handle identify:1122947470578692126> command instead!")
@@ -206,9 +207,9 @@ class Profile(commands.Cog, description = "No description"):
         description = f"Handle for {invoker} is currently set to [{cfuser.handle}]({cfuser.url})"
 
         embed = disnake.Embed(description=description, color=cfuser.color)
-        embed.add_field(name="Rating", value=str(cfuser.rating))
-        embed.add_field(name="Rank", value=cfuser.rank.title)
-        embed.add_field(name="Contribution", value=cfuser.contribution)
+        embed.add_field("Rating", str(cfuser.rating))
+        embed.add_field("Rank", cfuser.rank.title)
+        embed.add_field("Contribution", cfuser.contribution)
 
         embed.set_thumbnail(url=cfuser.titlePhoto)
 

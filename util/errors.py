@@ -53,7 +53,7 @@ async def bot_error_handler(inter: ApplicationCommandInteraction, exception: Exc
     elif isinstance(exception, OrdinaryError):
         await inter.send(embed=embed_alert(exception))
     else:
-        await inter.send(embed=embed_alert('Unexpected error occurred!?'))
+        await inter.send(embed=embed_alert('Unexpected error!?'))
         
         msg = f'Ignoring exception in command {inter.application_command.name}:'
         exc_info = type(exception), exception, exception.__traceback__

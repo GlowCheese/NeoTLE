@@ -149,7 +149,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def kill(self, inter: ApplicationCommandInteraction):
         embed = disnake.Embed(description='eweeeeeeeh', color=0xff8c00)
         embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
-        await inter.send(embed=embed, ephemeral=True)
+        await inter.send(embed=embed)
 
         print()
         logger.info('************************************************************')
@@ -164,7 +164,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def restart(self, inter: ApplicationCommandInteraction):
         embed = disnake.Embed(description='ご主人 様、 さようなら！', color=0xff8c00)
         embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
-        await inter.send(embed=embed, ephemeral=True)
+        await inter.send(embed=embed)
          
         print()
         logger.info('************************************************************')
@@ -179,9 +179,17 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         """Replies with how long TLE has been up."""
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time) + '.')
 
-    @tle.sub_command(description='Restart TLE')
+    @tle.sub_command(description='Test')
     async def test(self, inter: ApplicationCommandInteraction):
-        await inter.send(embed=embed_success("Hello World!"))
+        embed = disnake.Embed(title = "Rating Changes")
+        embed.description = "RR left until rank-up: 29"
+
+        embed.add_field("Query Tag", "dp")
+        embed.add_field("AC Streak", "`2` in a row")
+        embed.add_field("ΔRR", "`+29`")
+        embed.add_field("New RR", "`1500 (+51)`")
+
+        await inter.send(embed=embed)
     
 
 

@@ -63,6 +63,10 @@ class Problem:
         return f'{self.contestId}{self.index}'
 
     @property
+    def long_name(self) -> str:
+        return f'{self.alias}. {self.name}'
+
+    @property
     def url(self) -> str:
         return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
 

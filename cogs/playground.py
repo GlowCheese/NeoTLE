@@ -9,6 +9,7 @@ from util import cf_api
 from util.errors import *
 from util.embeds import *
 from disnake.ext import commands
+from util.cf_common import days_ago
 from util.wrapper import handle_check
 from util.components import User, Problem
 from util.paginator import chunkify, paginate
@@ -16,6 +17,29 @@ from disnake import ApplicationCommandInteraction
 from util.cache import contestdat, problemdat, userdat
 
 logger = logging.getLogger(__name__)
+
+async def find_problem(
+    handle: str,
+    rating: int,
+    query_tags: list[str] = [],
+    excluded_tags: list[str] = []
+) -> list[Problem]:
+    if rating % 100 != 0: return []
+
+    # fetching problemset
+    problemset = problemdat.get(rating=rating)
+    submissions = await cf_api.user.status(handle=handle)
+    blacklist = list(set(sub.problem.name for sub in submissions if sub.verdict == 'OK'))
+
+    unsolved_problems: list[Problem] = [
+        problem for problem in problemset
+        if problem.rating == rating
+        and problem.tag_matches(query_tags) is not None
+        and problem.tag_matches_or(excluded_tags) is None
+        and problem.name not in blacklist
+    ]
+
+    return unsolved_problems
 
 class Playground(commands.Cog, description = "You want to play? Let's play!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
@@ -36,9 +60,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         await inter.response.defer()
 
         # process inputs
-        cfuser = userdat.get(user_id=inter.author.id)
-        assert cfuser
-        cfuser = cfuser[0]
+        cfuser, = userdat.get(user_id=inter.author.id)
         handle = cfuser.handle
 
         if not rating: rating = cfuser.effective_rating
@@ -46,25 +68,12 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
         query_tags: list[str] = []
-        if tags:
-            query_tags = [tag.lower().strip() for tag in tags.split(',')]
+        if tags: query_tags = [tag.lower().strip() for tag in tags.split(',')]
 
         excluded_tags = [tag[1:] for tag in query_tags if tag[0] == '~']
         query_tags = [tag for tag in query_tags if tag[0] != '~']
 
-        # fetching problemset
-        problemset = problemdat.get(rating=rating)
-        submissions = await cf_api.user.status(handle=handle)
-        blacklist = list(set(sub.problem.name for sub in submissions if sub.verdict == 'OK'))
-
-        unsolved_problems: list[Problem] = [
-            problem for problem in problemset
-            if problem.rating == rating
-            and problem.tag_matches(query_tags) is not None
-            and problem.tag_matches_or(excluded_tags) is None
-            and problem.name not in blacklist
-        ]
-
+        unsolved_problems = await find_problem(handle, rating, query_tags, excluded_tags)
         if not unsolved_problems:
             await inter.send(embed = embed_neutral(
                 f"No unsolved problems within the parameters for user {handle}."))
@@ -78,20 +87,19 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         async def create_problem_embed() -> disnake.Embed:
             problem = unsolved_problems[current_index]
 
-            problem_name = f"{problem.index}. {problem.name}"
             contest_id = problem.contestId
             
-            embed = disnake.Embed(title=problem_name, url=problem.url, color=disnake.Colour(0xff8c00))
+            embed = disnake.Embed(title=problem.long_name, url=problem.url, color=disnake.Colour(0xff8c00))
             embed.description = contestdat.get(contest_id=contest_id)[0].name
-            embed.add_field(name="Rating", value=str(rating))
+            embed.add_field("Rating", f"`{rating}`")
             
             tag_matched = problem.tag_matches_or(query_tags=query_tags)
             if tag_matched:
                 tags = ', '.join(tag_matched)
-                embed.add_field(name="Matched tags", value=tags)
+                embed.add_field("Matched tags", tags)
             if excluded_tags:
                 tags = ', '.join(excluded_tags)
-                embed.add_field(name="Excluded tags", value=tags)
+                embed.add_field("Excluded tags", tags)
 
             return embed
         
@@ -143,14 +151,6 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         view.clear_items().add_item(next_problem)
         await inter.edit_original_message(view=view)
 
-    def days_ago(self, t):
-        days = (time.time() - t)/(60*60*24)
-        if days < 1:
-            return 'today'
-        if days < 2:
-            return 'yesterday'
-        return f'{math.floor(days)} days ago'
-
     @commands.slash_command(description = "Stalk a user")
     async def stalk(self, inter: ApplicationCommandInteraction, handle: str = None, param: str = None): # type: ignore
         """
@@ -191,11 +191,11 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                 url = problem.url
                 rating = problem.rating or '?'
                 subtime = sub.creationTimeSeconds 
-                embed.description += f'[{name}]({url}) [{rating}] ({self.days_ago(subtime)})\n'
+                embed.description += f'[{name}]({url}) [{rating}] ({days_ago(subtime)})\n'
             pages.append(embed)
 
         title = ('Hardest' if 'hardest' in param else 'Recently') + f' solved problems by `{handle}`'
-        await paginate(inter.author, await inter.original_message(), title, pages, self.bot, wait_time=180)
+        await paginate(inter.author, await inter.original_message(), title, pages, self.bot)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Playground(bot))

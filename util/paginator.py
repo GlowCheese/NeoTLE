@@ -45,9 +45,10 @@ async def paginate(
     pages: list[disnake.Embed],
     bot: commands.AutoShardedInteractionBot,
     *,
-    wait_time: int,
+    wait_time: int = 180,
     page_num: bool = True
 ):
+    size = len(pages)
     current_index: int = 1
 
     async def show_page(index: int):
@@ -57,12 +58,25 @@ async def paginate(
         embed = pages[current_index - 1]
         await message.edit(embed=embed)
 
+    # pagify embeds
+    for i, embed in enumerate(pages):
+        text=f"Page {i+1} / {size}"
+        embed.set_footer(text=text)
+
+    # send message/reactions
+    await message.edit(content=title)
+    await show_page(1)
+    if size == 1: return
+
+    # if only 1 page appears
+    # skip reaction paging
+
     async def show_prev():
         if current_index == 1: return
         await show_page(current_index - 1)
 
     async def show_next():
-        if current_index == len(pages): return
+        if current_index == size: return
         await show_page(current_index + 1)
 
     reaction_map = {
@@ -71,18 +85,12 @@ async def paginate(
         _REACT_NEXT: show_next,
         _REACT_LAST: functools.partial(show_page, len(pages))
     }
-
-    # pagify embeds
-    if page_num:
-        for i, embed in enumerate(pages):
-            embed.set_footer(text=f"Page {i+1} / {len(pages)}")
-
-    # send message/reactions
-    await message.edit(content=title)
-    await show_page(1)
+    
+    # add reaction to message
     for react in reaction_map.keys():
         await message.add_reaction(react)
 
+    # check valid reaction
     def check(reaction, user) -> bool:
         return user.id == author.id \
         and reaction.emoji in reaction_map \

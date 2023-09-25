@@ -1,5 +1,6 @@
+import time
+import math
 import disnake
-from disnake.ext import commands
 from dataclasses import dataclass
 
 @dataclass
@@ -71,3 +72,11 @@ def make_from_dict(classname, json):
 
 def is_guild_owner_predicate(inter):
     return inter.guild is not None and inter.guild.owner_id == inter.author.id
+
+def days_ago(t):
+    days = (time.time() - t)/(60*60*24)
+    if days < 1:
+        return 'today'
+    if days < 2:
+        return 'yesterday'
+    return f'{math.floor(days)} days ago'

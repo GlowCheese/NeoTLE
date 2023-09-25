@@ -2,10 +2,10 @@ import random
 import disnake
 import logging
 import asyncio
+import util.database as db
 
 from constants import *
 from pathlib import Path
-import util.database as db
 from disnake.ext import commands
 from util.errors import bot_error_handler
 
