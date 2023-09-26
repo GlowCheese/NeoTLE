@@ -4,7 +4,7 @@ import aiohttp
 import functools
 
 from util.errors import *
-from util.components import *
+from util.comp import *
 from util.cf_common import make_from_dict
 
 logger = logging.getLogger(__name__)
@@ -37,12 +37,12 @@ def cf_ratelimit(f):
 """ ================================================= """
 
 @cf_ratelimit
-async def _query_api(path, data=None):
+async def _query_api(path, data=None, silent=False):
     url = f'https://codeforces.com/api/{path}'
 
     try:
-        logger.info(f'Querying CF API at {url} with {data}')
         headers = {'Accept-Encoding': 'gzip'}
+        if not silent: logger.info(f'Querying CF API at {url} with {data}')
 
         async with aiohttp.ClientSession() as session:
             async with session.post(url, data=data, headers=headers) as resp:
@@ -64,11 +64,11 @@ async def _query_api(path, data=None):
 
 class problemset:
     @staticmethod
-    async def problems(*, tags=None) -> tuple[list[Problem], list[ProblemStatistics]]:
+    async def problems(*, tags=None, silent=False) -> tuple[list[Problem], list[ProblemStatistics]]:
         params = {}
         if tags is not None:
             params['tags'] = ';'.join(tags)
-        resp = await _query_api('problemset.problems', params)
+        resp = await _query_api('problemset.problems', params, silent=silent)
         problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
         problemstats = [make_from_dict(ProblemStatistics, problemstat_dict) for problemstat_dict in
                         resp['problemStatistics']]
@@ -76,10 +76,10 @@ class problemset:
     
 class user:
     @staticmethod
-    async def info(*, handles: list[str]) -> list[User]:
+    async def info(*, handles: list[str], silent: bool = False) -> list[User]:
         params = {'handles': ';'.join(handles)}
         try:
-            resp = await _query_api('user.info', params)
+            resp = await _query_api('user.info', params, silent)
         except TrueApiError as e:
             if 'not found' in e.comment:
                 handle = e.comment.partition('not found')[0].split()[-1]
@@ -87,10 +87,10 @@ class user:
             raise
         result = [make_from_dict(User, user_dict) for user_dict in resp]
         
-        for user in result:
-            if user.titlePhoto.startswith('//'):
-                user.titlePhoto = 'https:' + user.titlePhoto
-            user.rating = user.rating or 0
+        for cfuser in result:
+            if cfuser.titlePhoto.startswith('//'):
+                cfuser.titlePhoto = 'https:' + cfuser.titlePhoto
+            cfuser.rating = cfuser.rating or 0
         return result
     
     @staticmethod
@@ -117,9 +117,9 @@ class user:
 
 class contest:
     @staticmethod
-    async def list(*, gym=None) -> list[Contest]:
+    async def list(*, gym=None, silent=False) -> list[Contest]:
         params = {}
-        resp = await _query_api('contest.list', params)
+        resp = await _query_api('contest.list', params, silent=silent)
         return [make_from_dict(Contest, contest_dict) for contest_dict in resp]
 
     @staticmethod

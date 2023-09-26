@@ -1,7 +1,6 @@
 import logging
 from util.embeds import *
 from disnake.ext import commands
-from disnake import ApplicationCommandInteraction
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +42,7 @@ class NoHandleSet(OrdinaryError):
     def __init__(self, author):
         super().__init__(f'No handle set for user {author.mention}')
 
-async def bot_error_handler(inter: ApplicationCommandInteraction, exception: Exception):
+async def bot_error_handler(inter: disnake.ApplicationCommandInteraction, exception: Exception):
     if getattr(exception, 'handled', False):
         # Errors already handled in cogs should have .handled = True
         return

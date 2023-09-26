@@ -1,16 +1,16 @@
+import asyncio
 import logging
 import random
 import disnake
 from util import cf_api
 from util.embeds import *
+from util.wrapper import *
 import util.database as db
 from disnake.ext import commands
-from util.database import gitgud
-from util.components import Problem
+from util.database import gitguddb
+from util.comp import Problem
 from cogs.playground import find_problem
 from util.cache import userdat, contestdat
-from disnake import ApplicationCommandInteraction
-from util.wrapper import handle_check, gitgud_register
 from util.paginator import chunkify, maketable, paginate
 from util.cf_common import rating2rank, pretty_time_format
 
@@ -22,13 +22,14 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         self.bot = bot
 
     @commands.slash_command()
-    async def gitgud(self, inter: ApplicationCommandInteraction):
+    async def gitgud(self, inter: disnake.ApplicationCommandInteraction):
         pass
 
     @gitgud.sub_command(description="Start a challenge")
     @handle_check()
     @gitgud_register()
-    async def start(self, inter: ApplicationCommandInteraction,
+    @user_guard(group="gitgud", msg="You used this command twice in a row, did you? 🤨")
+    async def start(self, inter: disnake.ApplicationCommandInteraction,
                     tag: commands.option_enum(db.GITGUD_TAGS) = None):
         
         await inter.response.defer()
@@ -37,14 +38,14 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         cfuser, = userdat.get(user_id=user_id)
         handle = cfuser.handle
         
-        prob_name, prob_url = gitgud.get_active_prob(user_id)
+        prob_name, prob_url = gitguddb.get_active_prob(user_id)
         if prob_name:
-            message = f"You have an active challenge [{prob_name}]({prob_url})."
-            await inter.send(embed=embed_alert(message))
+            desc = f"You have an active challenge [{prob_name}]({prob_url})."
+            await inter.send(embed=embed_alert(desc))
             return
         
-        if not tag: tag = gitgud.next_tag(user_id)
-        tag_stats = gitgud.get_stats(user_id)[tag]
+        if not tag: tag = gitguddb.next_tag(user_id)
+        tag_stats = gitguddb.get_stats(user_id)[tag]
         rating = max(800, min(3500, tag_stats[0]))
 
         unsolved_problems: list[Problem] = []
@@ -58,7 +59,6 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             return
         
         problem = random.choice(unsolved_problems)
-        gitgud.set_active_prob(user_id, problem, tag)
 
         # create embed
         problem_name = f"{problem.index}. {problem.name}"
@@ -70,36 +70,67 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         embed.add_field("Query Tag", tag)
         embed.add_field("AC Streak", f"`{tag_stats[3]}` in a row")
 
+        cancel_button = disnake.ui.Button(
+            label=f"Cancel Challenge",
+            style=disnake.ButtonStyle.red
+        )
+        async def cancel_callback(button_inter: disnake.MessageInteraction):
+            await inter.edit_original_message(
+                embed=embed_neutral("Challenge has been cancelled."),
+                view=None, content=None
+            )
+            await button_inter.response.defer()
+            cancel_button.disabled = True
+        async def cancelled():
+            while not cancel_button.disabled:
+                await asyncio.sleep(1)
+        cancel_button.callback = cancel_callback
+
+        view = disnake.ui.View(timeout=20)
+        view.add_item(cancel_button)
+
         invoker = inter.author.mention
-        gitgud.write_log(user_id, handle, 'Ongoing')
-        await inter.send(f"{invoker}, here's my challenge!", embed=embed)
+        await inter.send(f"{invoker}, here's my challenge!", embed=embed, view=view)
+
+        await asyncio.wait([
+            asyncio.create_task(view.wait()),
+            asyncio.create_task(cancelled())
+        ], return_when=asyncio.FIRST_COMPLETED)
+
+        if cancel_button.disabled: return
+        cancel_button.disabled = True
+        view.clear_items().add_item(cancel_button)
+        await inter.edit_original_message(view=view)
+
+        gitguddb.set_active_prob(user_id, problem, tag)
+        gitguddb.write_log(user_id, handle, 'Ongoing')
 
     @gitgud.sub_command(description="Complete a challenge")
+    @handle_check()
     @gitgud_register()
-    async def complete(self, inter: ApplicationCommandInteraction):
+    @user_guard(group="gitgud", msg="Wow! You solved this challenge under 20 seconds? 🤨")
+    async def complete(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
         user_id = inter.author.id
-        prob_name, prob_url = gitgud.get_active_prob(user_id)
+        prob_name, prob_url = gitguddb.get_active_prob(user_id)
         if not prob_name:
             await inter.send(embed=embed_alert("You don't have any active challenge"))
             return
 
-        tag = gitgud.get_tag(user_id)
+        tag = gitguddb.get_tag(user_id)
         cfuser, = userdat.get(user_id=user_id)
         submissions = await cf_api.user.status(handle=cfuser.handle)
         if all(sub.problem.long_name != prob_name for sub in submissions):
             await inter.send(embed=embed_alert("You haven't solve this problem yet, have you?"))
             return
 
-        old_stats = gitgud.get_stats(user_id)[tag]
-        delta, double_rankup = gitgud.ok(user_id)
-        new_stats = gitgud.get_stats(user_id)[tag]
+        old_stats = gitguddb.get_stats(user_id)[tag]
+        delta, double_rankup = gitguddb.ok(user_id)
+        new_stats = gitguddb.get_stats(user_id)[tag]
 
         embeds = []
-        content = "Well done! You have accomplished this challenge!"
-
-        if old_stats[0] != new_stats[1]:
+        if rating2rank(old_stats[0]) != rating2rank(new_stats[0]):
             desc = f"You have been ranked up to: **{rating2rank(new_stats[0]).title}**"
             embeds.append(embed_success(desc))
 
@@ -111,7 +142,8 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         embed.add_field("ΔRR", f"`+{delta}`")
         embed.add_field("New RR", f"`{new_stats[0]} (+{new_stats[1]})`")
         embed.add_field("Rank Title", f"`{rating2rank(new_stats[0]).title}`")
-        embed.description = f"RR left until rank-up: `{80-new_stats[1]}RR`"
+        embed.description = f"RR left until rank-up: `{80-new_stats[1]}RR`\n"
+        embed.description += "Well done! You have accomplished this challenge!"
 
         embeds.append(embed)
         if double_rankup:
@@ -119,32 +151,34 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
                    "a reward to your outstanding performance!"
             embeds.append(embed_success(desc))
 
-        await inter.send(content=content, embeds=embeds)
-        gitgud.change_log_status(user_id, "Ok")
-        gitgud.reset_challenge(user_id)
+        await inter.send(embeds=embeds)
+        issue_time = gitguddb.get_issue_time(user_id)
+        gitguddb.change_log_status(user_id, issue_time, "Ok")
+        gitguddb.reset_challenge(user_id)
 
     @gitgud.sub_command(description="Resign a challenge")
+    @handle_check()
     @gitgud_register()
-    async def resign(self, inter: ApplicationCommandInteraction):
+    @user_guard(group="gitgud", msg="Excuse me, what are you trying to do? 🤨")
+    async def resign(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
         user_id = inter.author.id
-        prob_name, _ = gitgud.get_active_prob(user_id)
+        prob_name, _ = gitguddb.get_active_prob(user_id)
         if not prob_name:
             await inter.send(embed=embed_alert("You don't have any active challenge"))
             return
         
-        tag = gitgud.get_tag(user_id)
-        old_stats = gitgud.get_stats(user_id)[tag]
-        delta = gitgud.fail(user_id)
-        new_stats = gitgud.get_stats(user_id)[tag]
+        tag = gitguddb.get_tag(user_id)
+        old_stats = gitguddb.get_stats(user_id)[tag]
+        delta = gitguddb.fail(user_id)
+        new_stats = gitguddb.get_stats(user_id)[tag]
 
         embeds = []
         cfuser, = userdat.get(user_id=user_id)
-        content = "Come on :( I know you will do better ✊"
 
-        if old_stats[0] != new_stats[1]:
-            desc = f"You have been deranked to: **{rating2rank(new_stats[1]).title}**"
+        if rating2rank(old_stats[0]) != rating2rank(new_stats[0]):
+            desc = f"You have been deranked to: **{rating2rank(new_stats[0]).title}**"
             embeds.append(embed_neutral(desc))
 
         embed = embed_neutral(title="Rating Changes")
@@ -156,24 +190,23 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         embed.add_field("New RR", f"`{new_stats[0]} (+{new_stats[1]})`")
         embed.add_field("Rank Title", f"`{rating2rank(new_stats[0]).title}`")
         embed.description = f"RR left until rank-up: `{80-new_stats[1]}RR`"
+        embed.description += "\nCome on! I know you will do better ✊"
 
         embeds.append(embed)
-        await inter.send(content=content, embeds=embeds)
-        gitgud.change_log_status(user_id, "Fail")
-        gitgud.reset_challenge(user_id)
+        await inter.send(embeds=embeds)
+        issue_time = gitguddb.get_issue_time(user_id)
+        gitguddb.change_log_status(user_id, issue_time, "Fail")
+        gitguddb.reset_challenge(user_id)
 
     @commands.slash_command(description="Show gitgud history")
-    async def gitlog(self, inter: ApplicationCommandInteraction, member: disnake.Member = None):
+    async def gitlog(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         await inter.response.defer()
 
         if not member: member = inter.author
-
         invoker = member.mention
-        history = gitgud.get_log(member.id)
+        history = gitguddb.get_log(member.id)
         if not history:
-            await inter.send(f"{invoker} haven't taken any challenge.")
-        
-        desc = f"Gitgud history of `{member.name}`"
+            return await inter.send(f"{invoker} haven't taken any challenge.")
 
         for x in history: x['prob_name'] = x['prob_name'].split('.')[0]
         def time_spent(x: dict) -> str:
@@ -192,7 +225,8 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             for chunk in chunks
         ]
 
-        await paginate(member, await inter.original_message(), desc, pages, self.bot)
+        await inter.edit_original_message(f"Gitgud history of `{member.name}`")
+        await paginate(member, await inter.original_message(), pages, self.bot)
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

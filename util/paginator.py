@@ -41,12 +41,8 @@ _REACT_LAST = '\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}'
 async def paginate(
     author: disnake.Member,
     message: disnake.Message,
-    title: str,
     pages: list[disnake.Embed],
-    bot: commands.AutoShardedInteractionBot,
-    *,
-    wait_time: int = 180,
-    page_num: bool = True
+    bot: commands.AutoShardedInteractionBot
 ):
     size = len(pages)
     current_index: int = 1
@@ -64,7 +60,6 @@ async def paginate(
         embed.set_footer(text=text)
 
     # send message/reactions
-    await message.edit(content=title)
     await show_page(1)
     if size == 1: return
 
@@ -91,15 +86,15 @@ async def paginate(
         await message.add_reaction(react)
 
     # check valid reaction
-    def check(reaction, user) -> bool:
-        return user.id == author.id \
+    def check(reaction, member) -> bool:
+        return member.id == author.id \
         and reaction.emoji in reaction_map \
         and reaction.message.id == message.id
     
     while True:
         try:
-            reaction, user = await bot.wait_for('reaction_add', timeout=wait_time, check=check)
-            await reaction.remove(user)
+            reaction, member = await bot.wait_for('reaction_add', timeout=180, check=check)
+            await reaction.remove(member)
             await reaction_map[reaction.emoji]()
         except asyncio.TimeoutError:
             await message.clear_reactions()

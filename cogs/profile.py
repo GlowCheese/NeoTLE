@@ -10,11 +10,10 @@ from util.errors import *
 from util.embeds import *
 from util.wrapper import *
 from util.paginator import *
-from util.components import User
+from util.comp import User
 from disnake.ext import commands
 from util.cache import problemdat, userdat
 from util.cf_common import pretty_time_format
-from disnake import ApplicationCommandInteraction
 
 logger = logging.getLogger(__name__)
 
@@ -27,18 +26,18 @@ class Profile(commands.Cog, description = "No description"):
         pass
 
     @handle.sub_command(description="List server members handle")
-    async def list(self, inter: ApplicationCommandInteraction):
+    async def list(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
-        user_pairs = db.fetchall_pairs()
+        user_pairs = db.users.fetchall()
         users_info: list[tuple[str, User]] = []
 
         for userid, handle in user_pairs:
             member = inter.guild.get_member(userid)
             if not member: continue
 
-            user, = userdat.get(handle=handle)
-            users_info.append((member.name, user))
+            cfuser, = userdat.get(handle=handle)
+            users_info.append((member.name, cfuser))
 
         if not users_info:
             await inter.send(embed=embed_alert("No handle set for any member in this server."))
@@ -57,12 +56,12 @@ class Profile(commands.Cog, description = "No description"):
             for chunk in chunks
         ]
 
-        title = "List of server members\' handle"
-        await paginate(inter.author, await inter.original_message(), title, pages, self.bot)
+        await inter.edit_original_message(content="List of server members\' handle")
+        await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
     @handle.sub_command(description="Set a handle for someone")
     @is_admin(message="**Hint:** Try using </handle identify:1122947470578692126> command instead!")
-    async def set(self, inter: ApplicationCommandInteraction, handle: str, member: disnake.Member = None):
+    async def set(self, inter: disnake.ApplicationCommandInteraction, handle: str, member: disnake.Member = None):
         """
         Link a codeforces account to discord account.
 
@@ -75,15 +74,14 @@ class Profile(commands.Cog, description = "No description"):
 
         # fetch user info
         if not member: member = inter.author
-
         cfuser, = await cf_api.user.info(handles=[handle])
-        userdat.set_handle(member.id, cfuser)
 
+        await userdat.set_handle(member.id, cfuser)
         await inter.send(embed = self.profile_embed(member, cfuser))
 
     @handle.sub_command(description="Identify yourself")
     @user_guard(group = 'handle', msg = 'Identification is already running for you')
-    async def identify(self, inter: ApplicationCommandInteraction, handle: str):
+    async def identify(self, inter: disnake.ApplicationCommandInteraction, handle: str):
         """
         Parameters
         ----------
@@ -110,15 +108,12 @@ class Profile(commands.Cog, description = "No description"):
         embed.set_thumbnail(cfuser.titlePhoto)
 
         view = disnake.ui.View()
-
         problem_button = disnake.ui.Button(
             url=problem.url,
             label="Open the problem",
         )
-
         cancel_button = disnake.ui.Button(
-            emoji="⛔",
-            label="Cancel",
+            emoji="⛔", label="Cancel",
             style=disnake.ButtonStyle.red
         )
         async def cancel_callback(button_inter: disnake.MessageInteraction):
@@ -129,27 +124,29 @@ class Profile(commands.Cog, description = "No description"):
             embed.add_field("Status", ":no_entry: Cancelled")
             embed.description = "Identification has been cancelled."
 
-            view.timeout = 1
             problem_button.disabled = True
             view.clear_items().add_item(problem_button)
-
             await inter.edit_original_message(embed=embed, view=view)
+        async def cancelled():
+            while not cancel_button.disabled:
+                await asyncio.sleep(1)
 
         cancel_button.callback = cancel_callback
         view.add_item(problem_button).add_item(cancel_button)
         await inter.edit_original_message(embed=embed, view=view)
 
         for _ in range(3):
+            cancel_wait = asyncio.create_task(cancelled())
             timer_task = asyncio.create_task(asyncio.sleep(20))
-            view_wait = asyncio.create_task(view.wait())
 
-            done, _ = await asyncio.wait([view_wait, timer_task], return_when=asyncio.FIRST_COMPLETED)
-            if view_wait in done: return
+            done, _ = await asyncio.wait([cancel_wait, timer_task], return_when=asyncio.FIRST_COMPLETED)
+            if cancel_wait in done: return
+            cancel_wait.cancel()
 
             subs = await cf_api.user.status(handle=handle, count=5)
             if any(sub.problem.name == problem.name and sub.verdict == 'COMPILATION_ERROR'
                 and time.time() - sub.creationTimeSeconds < 60 for sub in subs):
-                userdat.set_handle(inter.author.id, cfuser)
+                await userdat.set_handle(inter.author.id, cfuser)
 
                 embed.remove_field(2)
                 embed.color = disnake.Color.green()
@@ -170,14 +167,14 @@ class Profile(commands.Cog, description = "No description"):
 
     @handle.sub_command(description = "Remove your handle")
     @handle_check()
-    async def remove(self, inter: ApplicationCommandInteraction):
+    async def remove(self, inter: disnake.ApplicationCommandInteraction):
         invoker = inter.author.mention
-        userdat.remove_handle(user_id=inter.author.id)
+        await userdat.remove_handle(user_id=inter.author.id)
         await inter.send(embed = embed_success(
             f'Handle for {invoker} has been removed.'))
     
     @handle.sub_command(description = "Get your handle")
-    async def get(self, inter: ApplicationCommandInteraction, member: disnake.Member = None):
+    async def get(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         """
         Show your Codeforces profile
 
@@ -196,8 +193,6 @@ class Profile(commands.Cog, description = "No description"):
             raise NoHandleSet(member)
         else:
             cfuser = cfuser[0]
-        
-        cfuser, = await cf_api.user.info(handles=[cfuser.handle])
         
         # user info fetched into cfuser
         await inter.send(embed = self.profile_embed(member, cfuser))

@@ -5,8 +5,7 @@ import psycopg2
 
 from typing import Optional
 from ast import literal_eval
-from util.cache import userdat
-from util.components import User, Problem
+from util.comp import Problem
 
 logger = logging.getLogger(__name__)
 
@@ -26,21 +25,9 @@ class Database():
         # initialize table #
         #------------------#
         self.cursor.execute('''
-            CREATE TABLE IF NOT EXISTS cf_profile (
+            CREATE TABLE IF NOT EXISTS users (
                 user_id             TEXT,
-                handle              TEXT,
-                first_name          TEXT,
-                last_name           TEXT,
-                country             TEXT,
-                city                TEXT,
-                organization        TEXT,
-                contribution        INTEGER,
-                rating              INTEGER,
-                maxRating           INTEGER,
-                last_online_time    INTEGER,
-                registration_time   INTEGER,
-                friend_of_count     INTEGER,
-                title_photo         TEXT
+                handle              TEXT
             )
         ''')
         self.cursor.execute('''
@@ -66,6 +53,20 @@ class Database():
                 finish_time         TEXT,
                 status              TEXT
             )
+        ''')
+
+        # create another users_cache database
+        # in case of old database loss
+        self.cursor.execute('''
+            CREATE TABLE IF NOT EXISTS
+            users_cache AS SELECT * FROM users
+        ''')
+        self.cursor.execute('''
+            TRUNCATE TABLE users_cache
+        ''')
+        self.cursor.execute('''
+            INSERT INTO users_cache
+            SELECT * FROM users
         ''')
 
     def __del__(self):
@@ -103,57 +104,43 @@ def init():
 # profile db methods #
 #--------------------#
     
-def remove_handle(handle: str):
-    query = '''
-        DELETE FROM cf_profile
-        WHERE handle = %s
-    '''
-    db.cursor.execute(query, (handle,))
+class users:
+    @staticmethod
+    def remove_handle(handle: str):
+        db.cursor.execute('''
+            DELETE FROM users
+            WHERE handle = %s
+        ''', (handle,))
 
-    cfuser = userdat.get(handle=handle)
-    if cfuser: userdat.users.remove(cfuser[0])
-    
+    @staticmethod
+    def fetch_handle(user_id: int) -> str:
+        db.cursor.execute('''
+            SELECT handle FROM users
+            WHERE user_id = %s
+        ''', (str(user_id),))
 
-def fetch_handle(user_id: int) -> Optional[str]:
-    query = '''
-        SELECT handle FROM cf_profile
-        WHERE user_id = %s
-    '''
-    db.cursor.execute(query, (str(user_id),))
+        handle = db.cursor.fetchone()
+        return handle[0] if handle else ""
 
-    handle = db.cursor.fetchone()
-    return handle[0] if handle else None
+    @staticmethod
+    def set_handle(user_id: int, handle: str):
+        users.remove_handle(handle)
 
+        db.cursor.execute('''
+            INSERT INTO users
+            VALUES (%s, %s)
+        ''', (str(user_id), handle))
 
-def set_handle(user_id: int, user: User):
-    handle = fetch_handle(user_id=user_id)
-    if handle: remove_handle(handle=handle)
+    @staticmethod
+    def fetchall() -> list[tuple[int, str]]:
+        db.cursor.execute('SELECT * from users')
 
-    query = '''
-        INSERT INTO cf_profile
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-    '''
-    db.cursor.execute(query, (str(user_id), user.handle, user.firstName, user.lastName,
-                              user.country, user.city, user.organization, user.contribution,
-                              user.rating, user.maxRating, user.lastOnlineTimeSeconds,
-                              user.registrationTimeSeconds, user.friendOfCount, user.titlePhoto))
+        res = db.cursor.fetchall()
+        return [(int(x[0]), x[1]) for x in res]
 
-    userdat.users.append(user)
-
-
-def fetchall() -> list[User]:
-    db.cursor.execute('SELECT * from cf_profile')
-
-    tmp = db.cursor.fetchall()
-    return [User(x[1], x[2], x[3], x[4], x[5], x[6], x[7], x[8],
-                 x[9], x[10], x[11], x[12], x[13]) for x in tmp]
-
-
-def fetchall_pairs() -> list[tuple[int, str]]:
-    db.cursor.execute('SELECT user_id, handle from cf_profile')
-
-    tmp = db.cursor.fetchall()
-    return [(int(x[0]), x[1]) for x in tmp]
+    @staticmethod
+    def truncate():
+        db.cursor.execute('TRUNCATE TABLE users')
 
 
 
@@ -161,13 +148,12 @@ def fetchall_pairs() -> list[tuple[int, str]]:
 # gitgud db methods #
 #-------------------#
 
-MAX_RR = 80
-AVG_DELTA = 20
-INITIAL_TRIES = 10
-GITGUD_TAGS = ["probabilities", "brute force", "geometry", "combinatorics", "graphs",
-               "interactive", "matrices", "data structures", "strings", "dp", "math"]
+INITIAL_TRIES, AVG_DELTA, MAX_RR, GITGUD_TAGS = 10, 20, 80, \
+    ["probabilities", "brute force", "interactive",
+    "combinatorics", "graphs", "geometry", "math",
+    "matrices", "data structures", "strings", "dp"]
 
-class gitgud:
+class gitguddb:
     @staticmethod
     def new_user(user_id: int, initial_rating: int):
         query = '''
@@ -279,27 +265,31 @@ class gitgud:
     
     @staticmethod
     def write_log(user_id: int, handle: str, status: str):
-        tag = gitgud.get_tag(user_id)
+        tag = gitguddb.get_tag(user_id)
         finish_time = int(time.time())
-        rating = gitgud.get_stats(user_id)[tag][0]
-        issue_time = gitgud.get_issue_time(user_id)
-        prob_name, prob_url = gitgud.get_active_prob(user_id)
-        
+        rating = gitguddb.get_stats(user_id)[tag][0]
+        issue_time = gitguddb.get_issue_time(user_id)
+        prob_name, prob_url = gitguddb.get_active_prob(user_id)
+
         query = '''
             INSERT INTO gitlog
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, NULL, %s)
         '''
-        db.cursor.execute(query, (str(user_id), prob_name, prob_url, tag,
-                                  rating, issue_time, finish_time, status))
+        db.cursor.execute(query, (str(user_id), prob_name, prob_url,
+                                  tag, rating, issue_time, status))
         
     @staticmethod
-    def change_log_status(user_id: int, status: str):
+    def change_log_status(user_id: int, issue_time: int, status: str):
         query = '''
             UPDATE gitlog
-            SET status = %s
-            WHERE user_id = %s
+            SET
+                finish_time = %s,
+                status = %s
+            WHERE user_id = %s AND issue_time = %s
         '''
-        db.cursor.execute(query, (status, user_id))
+
+        finish_time = str(int(time.time()))
+        db.cursor.execute(query, (finish_time, status, str(user_id), str(issue_time)))
         
     @staticmethod
     def reset_challenge(user_id: int):
@@ -314,8 +304,8 @@ class gitgud:
     
     @staticmethod
     def ok(user_id: int) -> tuple[int, bool]:
-        tag = gitgud.get_tag(user_id)
-        stats = gitgud.get_stats(user_id)
+        tag = gitguddb.get_tag(user_id)
+        stats = gitguddb.get_stats(user_id)
         elo, rr, tries, flawless, streak, rankup = stats[tag]
 
         double_rankup = False
@@ -351,8 +341,8 @@ class gitgud:
     
     @staticmethod
     def fail(user_id: int) -> int:
-        tag = gitgud.get_tag(user_id)
-        stats = gitgud.get_stats(user_id)
+        tag = gitguddb.get_tag(user_id)
+        stats = gitguddb.get_stats(user_id)
         elo, rr, tries, _, streak, _ = stats[tag]
 
         delta = -max(4, AVG_DELTA - 3*streak) + random.randint(-3, 3)

@@ -24,7 +24,7 @@ RATED_RANKS = (
     Rank(2600, 3000, 'International Grandmaster', 'IGM', '#FF3333', 0xff0000),
     Rank(3000, 9999, 'Legendary Grandmaster', 'LGM', '#AA0000', 0xcc0000)
 )
-UNRATED_RANK = Rank(-999, 1, 'Unrated', 'U', '#101010', 0x101010)
+UNRATED_RANK = Rank(-9999, 1, 'Unrated', 'U', '#101010', 0x101010)
 
 ALL_RANKS = list(RATED_RANKS) + [UNRATED_RANK]
 ALL_RANKS_NAME = [rank.title for rank in RATED_RANKS] + [UNRATED_RANK.title]
@@ -45,7 +45,6 @@ def time_format(seconds):
     hours, seconds = divmod(seconds, 3600)
     minutes, seconds = divmod(seconds, 60)
     return days, hours, minutes, seconds
-
 
 def pretty_time_format(seconds, *, shorten=False, only_most_significant=False, always_seconds=False):
     days, hours, minutes, seconds = time_format(seconds)
@@ -70,7 +69,7 @@ def make_from_dict(classname, json):
     field_vals = [json.get(field.name) for field in classname.__dataclass_fields__.values()]
     return classname(*field_vals) # helper function to convert a json to dictionary
 
-def is_guild_owner_predicate(inter):
+def is_guild_owner_check(inter):
     return inter.guild is not None and inter.guild.owner_id == inter.author.id
 
 def days_ago(t):

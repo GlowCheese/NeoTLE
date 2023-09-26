@@ -6,15 +6,14 @@ import disnake
 import asyncio
 
 from util import cf_api
+from util.cache import *
 from util.errors import *
 from util.embeds import *
 from disnake.ext import commands
 from util.cf_common import days_ago
 from util.wrapper import handle_check
-from util.components import User, Problem
+from util.comp import User, Problem
 from util.paginator import chunkify, paginate
-from disnake import ApplicationCommandInteraction
-from util.cache import contestdat, problemdat, userdat
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +46,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
 
     @commands.slash_command(description = "Suggest Codeforces problem")
     @handle_check()
-    async def gimme(self, inter: ApplicationCommandInteraction,
+    async def gimme(self, inter: disnake.ApplicationCommandInteraction,
                     rating: commands.Range[int, 800, 3500]=None,
                     tags: str=None):
         """
@@ -152,7 +151,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         await inter.edit_original_message(view=view)
 
     @commands.slash_command(description = "Stalk a user")
-    async def stalk(self, inter: ApplicationCommandInteraction, handle: str = None, param: str = None): # type: ignore
+    async def stalk(self, inter: disnake.ApplicationCommandInteraction, handle: str = None, param: str = None):
         """
         Parameters
         ----------
@@ -194,8 +193,11 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                 embed.description += f'[{name}]({url}) [{rating}] ({days_ago(subtime)})\n'
             pages.append(embed)
 
-        title = ('Hardest' if 'hardest' in param else 'Recently') + f' solved problems by `{handle}`'
-        await paginate(inter.author, await inter.original_message(), title, pages, self.bot)
+        title = 'Hardest' if 'hardest' in param else 'Recently'
+        await inter.edit_original_message(
+            content=f'{title} solved problems by `{handle}`'
+        )
+        await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Playground(bot))
