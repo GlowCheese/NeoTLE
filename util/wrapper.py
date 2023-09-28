@@ -59,9 +59,10 @@ def gitgud_register():
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
             user_id = inter.author.id
-            if not gitguddb.registered(user_id):
+            if not gitguddb.get_info(user_id):
                 cfuser, = userdat.get(user_id=user_id)
-                gitguddb.new_user(user_id, cfuser.effective_rating - 200)
+                rating = max(cfuser.opt_rating - 100, 800)
+                gitguddb.new_user(user_id, rating)
             await fun(self, inter, *args, **kwargs)
-        return f
+        return handle_check()(f)
     return guard

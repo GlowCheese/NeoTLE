@@ -2,10 +2,11 @@ import random
 import disnake
 import logging
 import asyncio
-import util.database as db
 
 from constants import *
 from pathlib import Path
+import util.database as db
+from util.database import users 
 from disnake.ext import commands
 from util.errors import bot_error_handler
 
@@ -49,18 +50,24 @@ for extension in cogs: bot.load_extension(f'cogs.{extension}')
 
 
 
-""" ================================================== """
-""" |                 ON_READY EVENT                 | """
-""" ================================================== """
+""" =============================================== """
+""" |                 BOT'S EVENT                 | """
+""" =============================================== """
 @bot.event
 async def on_ready():
-    user_pairs = db.users.fetchall()
+    user_pairs = users.fetchall()
     while True:
         userid, _ = random.choice(user_pairs)
         user = await bot.fetch_user(userid)
         await bot.change_presence(activity=
             disnake.Game(f"{user.name} orz"))
         await asyncio.sleep(180)
+
+@bot.event  
+async def on_message(message: disnake.Message):
+    if message.author != bot.user and message.content: logging.info(
+        f"Message from {message.author.name}: {message.content}"
+    )
 
 
 

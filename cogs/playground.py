@@ -12,7 +12,7 @@ from util.embeds import *
 from disnake.ext import commands
 from util.cf_common import days_ago
 from util.wrapper import handle_check
-from util.comp import User, Problem
+from util.components import User, Problem
 from util.paginator import chunkify, paginate
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,7 @@ async def find_problem(
     unsolved_problems: list[Problem] = [
         problem for problem in problemset
         if problem.rating == rating
+        and "*special" not in problem.tags
         and problem.tag_matches(query_tags) is not None
         and problem.tag_matches_or(excluded_tags) is None
         and problem.name not in blacklist
@@ -62,7 +63,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         cfuser, = userdat.get(user_id=inter.author.id)
         handle = cfuser.handle
 
-        if not rating: rating = cfuser.effective_rating
+        if not rating: rating = cfuser.opt_rating
         if rating % 100 != 0:
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 

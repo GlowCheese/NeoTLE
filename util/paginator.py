@@ -17,8 +17,8 @@ def maketable(matrix: list[list[str]], align: str = None) -> str:
     def makeline(line: list[str]) -> str:
         ans: str = ""
         for i, x in enumerate(line):
-            if   align[i] == '<': ans += f"{x}{' ' * (maxlen[i] - len(x))} "
-            elif align[i] == '>': ans += f"{' ' * (maxlen[i] - len(x))}{x} "
+            if   align[i] == '<': ans += f"{x}{' ' * (maxlen[i] - len(x))}  "
+            elif align[i] == '>': ans += f"{' ' * (maxlen[i] - len(x))}{x}  "
         return ans + "\n"
 
     line = ['-' * x for x in maxlen]    

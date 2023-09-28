@@ -1,8 +1,8 @@
 import logging
 import asyncio
-from util.comp import * 
+from util.components import * 
 from util import cf_api
-import util.database as db
+from util.database import users
 from util.paginator import chunkify
 
 logger = logging.getLogger(__name__)
@@ -63,7 +63,7 @@ class userdat:
     @staticmethod
     def get(*, handle: str = None, user_id: int = None) -> list[User]:
         if user_id:
-            handle = db.users.fetch_handle(user_id=user_id)
+            handle = users.fetch_handle(user_id=user_id)
         if handle:
             return [x for x in userdat.users if x.handle == handle]
         return userdat.users.copy() if not user_id else []
@@ -71,21 +71,21 @@ class userdat:
     @staticmethod
     async def set_handle(user_id: int, cfuser: User):
         await userdat.remove_handle(user_id=user_id)
-        db.users.set_handle(user_id, cfuser.handle)
+        users.set_handle(user_id, cfuser.handle)
         userdat.users.append(cfuser)
 
     @staticmethod
     async def remove_handle(*, user_id = None, handle = None):
-        if user_id: handle = db.users.fetch_handle(user_id)
+        if user_id: handle = users.fetch_handle(user_id)
         if handle:
-            db.users.remove_handle(handle)
-            cfuser, = cf_api.user.info(handles=[handle])
+            users.remove_handle(handle)
+            cfuser, = await cf_api.user.info(handles=[handle])
             userdat.users.remove(cfuser)
 
     @staticmethod
     async def self_cache():
-        user_pairs = db.users.fetchall()
-        db.users.truncate()
+        user_pairs = users.fetchall()
+        users.truncate()
         userdat.users.clear()
 
         for chunk in chunkify(user_pairs, 100):

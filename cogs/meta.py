@@ -2,11 +2,11 @@ import asyncio
 import time
 import disnake
 import logging
-import util.database as db
 
 from util.embeds import *
 from util.cf_common import *
 from util.cache import userdat
+from util.database import users
 from disnake.ext import commands
 from util.wrapper import is_admin
 
@@ -87,7 +87,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         await inter.response.defer()
 
         members: list[disnake.Member] = [
-            member for user_id, _ in db.users.fetchall()
+            member for user_id, _ in users.fetchall()
             if (member := inter.guild.get_member(user_id)) is not None
         ]
 
@@ -126,6 +126,15 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def say(self, inter: disnake.ApplicationCommandInteraction, msg: str):
         await inter.channel.send(msg)
         await inter.send("Sent!", ephemeral = True, delete_after=1)
+
+    @tle.sub_command(description = 'This is owner-only command.')
+    @commands.is_owner()
+    async def send(self, inter: disnake.ApplicationCommandInteraction, user_id: str, msg: str):
+        user = await self.bot.fetch_user(int(user_id))
+        await user.create_dm()
+        await user.send(msg)
+        await inter.send("Sent!", ephemeral = True, delete_after=1)
+        logger.info(f"Message sent to {user.name}: {msg}")
 
     @commands.message_command(description = 'This is owner-only command.')
     @commands.is_owner()
@@ -180,8 +189,25 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time) + '.')
 
     @tle.sub_command(description='Test')
-    async def test(self, inter: disnake.ApplicationCommandInteraction):
-        await inter.send(content="Hello World!")
+    async def rr(self, inter: disnake.ApplicationCommandInteraction):
+        embed = embed_success(title="Free Robux")
+        embed.description = "First Person to click this button win"\
+                            "\n5000 robux && 1e9 social credits!!!!"
+
+        button = disnake.ui.Button(label=f"Smash Me!", style=disnake.ButtonStyle.green)
+        view = disnake.ui.View()
+
+        async def button_callback(message_inter: disnake.MessageInteraction):
+            await message_inter.response.defer()
+            await message_inter.author.send(content="https://media.giphy.com/media/LXONhtCmN32YU/giphy.gif")
+            button.disabled = True
+            button.label = f"{message_inter.author.name} pressed this button 💀"
+            view.clear_items().add_item(button)
+            await inter.edit_original_message(view=view)
+        button.callback = button_callback
+
+        view.add_item(button)
+        await inter.send(embed=embed, view=view)
     
 
 

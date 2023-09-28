@@ -4,7 +4,7 @@ import aiohttp
 import functools
 
 from util.errors import *
-from util.comp import *
+from util.components import *
 from util.cf_common import make_from_dict
 
 logger = logging.getLogger(__name__)

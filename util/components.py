@@ -23,7 +23,7 @@ class User:
     titlePhoto: str
 
     @property
-    def effective_rating(self) -> int:
+    def opt_rating(self) -> int:
         if not self.rating: return 800
         return round(max(800, min(3500, self.rating)), -2)
     

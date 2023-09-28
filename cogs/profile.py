@@ -3,14 +3,14 @@ import random
 import asyncio
 import disnake
 import logging
-import util.database as db
+from util.database import users 
 
 from util import cf_api
 from util.errors import *
 from util.embeds import *
 from util.wrapper import *
 from util.paginator import *
-from util.comp import User
+from util.components import User
 from disnake.ext import commands
 from util.cache import problemdat, userdat
 from util.cf_common import pretty_time_format
@@ -29,7 +29,7 @@ class Profile(commands.Cog, description = "No description"):
     async def list(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
-        user_pairs = db.users.fetchall()
+        user_pairs = users.fetchall()
         users_info: list[tuple[str, User]] = []
 
         for userid, handle in user_pairs:
