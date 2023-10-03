@@ -61,12 +61,14 @@ class userdat:
     users: list[User] = []
 
     @staticmethod
-    def get(*, handle: str = None, user_id: int = None) -> list[User]:
+    def get(*, handle: str = None, user_id: int = None) -> Optional[User]:
         if user_id:
             handle = users.fetch_handle(user_id=user_id)
         if handle:
-            return [x for x in userdat.users if x.handle == handle]
-        return userdat.users.copy() if not user_id else []
+            for cfuser in userdat.users:
+                if cfuser.handle == handle:
+                    return cfuser
+        return None
 
     @staticmethod
     async def set_handle(user_id: int, cfuser: User):
@@ -85,12 +87,12 @@ class userdat:
     @staticmethod
     async def self_cache():
         user_pairs = users.fetchall()
-        users.truncate()
         userdat.users.clear()
 
+        new_users = []
         for chunk in chunkify(user_pairs, 100):
             handles = [x[1] for x in chunk]
-            cfusers = await cf_api.user.info(handles=handles, silent=True)
-            for i, (user_id, _) in enumerate(chunk):
-                await userdat.set_handle(user_id, cfusers[i])
+            new_users += await cf_api.user.info(handles=handles, silent=True)
             await asyncio.sleep(1)
+        
+        userdat.users = new_users

@@ -60,7 +60,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         await inter.response.defer()
 
         # process inputs
-        cfuser, = userdat.get(user_id=inter.author.id)
+        cfuser = userdat.get(user_id=inter.author.id)
         handle = cfuser.handle
 
         if not rating: rating = cfuser.opt_rating
@@ -164,10 +164,9 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         if not param: param = ""
         param: list[str] = param.split()
 
-        invoker = inter.author.mention
         if not handle:
             cfuser = userdat.get(user_id=inter.author.id)
-            if cfuser: handle = cfuser[0].handle
+            if cfuser: handle = cfuser.handle
             else: raise NoHandleSet(inter.author)
 
         submissions = await cf_api.user.status(handle=handle)

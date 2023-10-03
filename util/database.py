@@ -135,10 +135,6 @@ class users:
         res = db.cursor.fetchall()
         return [(int(x[0]), x[1]) for x in res]
 
-    @staticmethod
-    def truncate():
-        db.cursor.execute('TRUNCATE TABLE users')
-
 
 
 #-------------------#
@@ -228,6 +224,7 @@ class gitguddb:
             rr -= MAX_RR; elo += 100
             if rankup == 2 and random.random() < 0.8:
                 elo += 100
+                delta += 80
             else:
                 rankup += 1
         elif rr < 0: elo -= 100; rr += MAX_RR
@@ -277,11 +274,30 @@ class gitguddb:
 
         return [
             {
-                'prob_name': rcd[1],
-                'tag': rcd[3],
-                'rating': rcd[4],
-                'time_spent': int(rcd[6]) - int(rcd[5]) if rcd[7] == "Ok" else None,
-                'status': rcd[7]
+                'name': res[1],
+                'tag': res[3],
+                'rating': res[4],
+                'time_spent': int(res[6]) - int(res[5]) if res[7] == "Ok" else None,
+                'status': res[7]
             }
-            for rcd in db.cursor.fetchall()
+            for res in db.cursor.fetchall()
         ]
+    
+
+    @staticmethod
+    def get_last_log(user_id: int) -> dict[str]:
+        db.cursor.execute("""
+            SELECT * FROM gitlog
+            WHERE user_id = %s
+            ORDER BY issue_time DESC
+        """, (str(user_id),))
+
+        res = db.cursor.fetchone()
+
+        return {
+            'name': res[1],
+            'tag': res[3],
+            'rating': res[4],
+            'time_spent': int(res[6]) - int(res[5]) if res[7] == "Ok" else None,
+            'status': res[7]
+        }

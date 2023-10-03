@@ -30,11 +30,16 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
     @user_guard(group="gitgud", msg="You used this command twice in a row, did you? 🤨")
     async def start(self, inter: disnake.ApplicationCommandInteraction,
                     tag: commands.option_enum(db.GITGUD_TAGS) = None):
+        """
+        Parameters
+        ----------
+        tag: Genre/Tag of the challenge.
+        """
         
         await inter.response.defer()
 
         user_id = inter.author.id
-        cfuser, = userdat.get(user_id=user_id)
+        cfuser = userdat.get(user_id=user_id)
         
         if prob := gitguddb.get_active_problem(user_id):
             desc = f"You have an active challenge [{prob['name']}]({prob['url']})."
@@ -73,12 +78,16 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             style=disnake.ButtonStyle.red
         )
         async def cancel_callback(button_inter: disnake.MessageInteraction):
-            await inter.edit_original_message(
-                embed=embed_neutral("Challenge has been cancelled."),
-                view=None, content=None
-            )
-            await button_inter.response.defer()
-            cancel_button.disabled = True
+            if button_inter.author.id != inter.author.id:
+                content = "You don\'t have permission to press this button!"
+                await button_inter.send(content=content, ephemeral=True, delete_after=5)
+            else:
+                await button_inter.response.defer()
+                await inter.edit_original_message(
+                    view=None, content=None,
+                    embed=embed_neutral("Challenge has been cancelled.")
+                )
+                cancel_button.disabled = True
         async def cancelled():
             while not cancel_button.disabled:
                 await asyncio.sleep(1)
@@ -115,7 +124,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             return await inter.send(embed=embed_alert(desc))
         
         tag = gitguddb.get_info(user_id)['curr_tag']
-        cfuser, = userdat.get(user_id=user_id)
+        cfuser = userdat.get(user_id=user_id)
         submissions = await cf_api.user.status(handle=cfuser.handle)
         if all(sub.problem.long_name != prob['name'] for sub in submissions):
             desc = "You haven't solved this problem yet, have you?"
@@ -136,15 +145,15 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         embed.add_field("Query Tag", tag)
         embed.add_field("Win Streak", f"`{new_stats[3]}` in a row")
 
-        time_spent = gitguddb.get_log(user_id)['time_spent']
+        time_spent = gitguddb.get_last_log(user_id)['time_spent']
         embed.add_field("ΔRR", f"`+{delta}`")
         embed.add_field("New RR", f"`{new_stats[0]} (+{new_stats[1]})`")
-        embed.add_field("Time Spent", pretty_time_format(time_spent, shorten=True))
+        embed.add_field("Time Spent", pretty_time_format(time_spent))
         embed.description = f"RR left until rank-up: `{80-new_stats[1]}RR`\n"
         embed.description += "Well done! You have accomplished this challenge!"
 
         embeds.append(embed)
-        if new_stats[0] - old_stats[0] == 200:
+        if delta >= 80:
             desc = "💡  Double rank-up has been applied as\n"\
                    "a reward to your outstanding performance!"
             embeds.append(embed_success(desc))
@@ -170,7 +179,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         new_stats = gitguddb.get_info(user_id)['statistics'][tag]
 
         embeds = []
-        cfuser, = userdat.get(user_id=user_id)
+        cfuser = userdat.get(user_id=user_id)
 
         if rating2rank(old_stats[0]) != rating2rank(new_stats[0]):
             desc = f"You have been deranked to: **{rating2rank(new_stats[0]).title}**"
@@ -190,6 +199,11 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
     @gitgud.sub_command(description="Show gitgud history")
     async def history(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
+        """
+        Parameters
+        ----------
+        member: Show gitgud history of this member.
+        """
         await inter.response.defer()
 
         if not member: member = inter.author
@@ -198,11 +212,11 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         if not history:
             return await inter.send(f"{invoker} haven't taken any challenge.")
 
-        for x in history: x['prob_name'] = x['prob_name'].split('.')[0]
+        for x in history: x['name'] = x['name'].split('.')[0]
         def time_spent(x: dict) -> str:
             return pretty_time_format(x['time_spent'], shorten=True) if x['time_spent'] else ''
 
-        fixed = [[str(i+1), x['prob_name'], x['tag'], str(x['rating']),
+        fixed = [[str(i+1), x['name'], x['tag'], str(x['rating']),
                   x['status'], time_spent(x)] for i, x in enumerate(history)]
         
         chunks = chunkify(fixed, 15)
@@ -221,23 +235,30 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
     @gitgud.sub_command(description="Show gitgud statistics")
     @gitgud_register()
     async def stats(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
+        """
+        Parameters
+        ----------
+        member: Show gitgud statistics of this member.
+        """
         await inter.response.defer()
         
         if not member: member = inter.author
         stats = gitguddb.get_info(member.id)['statistics']
         stats = list(stats.items())
-        stats.sort(key=lambda x: -x[1][0])        
+        stats.sort(key=lambda x: -x[1][0])
+        wins = [x for x in gitguddb.get_log(member.id) if x['status'] == "Ok"]
 
-        table = [['Tag', 'Rating', 'Win Streak', 'Total']]
+        table = [['Tag', 'Rating', 'Streak', 'Total Wins']]
         for tag, x in stats:
             if x[2] == 0: continue
-            streak = f"{str(x[3])} in a row"
-            total = f"{x[2]} time{'s' if x[2] != 1 else ''}"
-            table += [[tag, f"{x[0]} (+{x[1]})", streak, total]]
+            streak = f"{x[3]} win{'s' if x[3] > 1 else ''}"
+            cnt = len([x for x in wins if x['tag'] == tag])
+            tot = f"{cnt}/{x[2]} ({int(100*cnt/x[2])}%)"
+            table += [[tag, f"{x[0]} (+{x[1]})", streak, (tot)]]
 
         await inter.send(embed=disnake.Embed(
             color=0xff8c00,
-            description='```' + maketable(table, "<<><<<") + '```'
+            description='```' + maketable(table, "<<<<<<") + '```'
         ))
 
 

@@ -36,7 +36,7 @@ class Profile(commands.Cog, description = "No description"):
             member = inter.guild.get_member(userid)
             if not member: continue
 
-            cfuser, = userdat.get(handle=handle)
+            cfuser = userdat.get(handle=handle)
             users_info.append((member.name, cfuser))
 
         if not users_info:
@@ -117,16 +117,20 @@ class Profile(commands.Cog, description = "No description"):
             style=disnake.ButtonStyle.red
         )
         async def cancel_callback(button_inter: disnake.MessageInteraction):
-            await button_inter.response.defer()
+            if button_inter.author.id != inter.author.id:
+                content = "You don\'t have permission to press this button!"
+                await button_inter.send(content=content, ephemeral=True, delete_after=5)
+            else:
+                await button_inter.response.defer()
 
-            embed.remove_field(2)
-            embed.color = disnake.Color.dark_gray()
-            embed.add_field("Status", ":no_entry: Cancelled")
-            embed.description = "Identification has been cancelled."
+                embed.remove_field(2)
+                embed.color = disnake.Color.dark_gray()
+                embed.add_field("Status", ":no_entry: Cancelled")
+                embed.description = "Identification has been cancelled."
 
-            problem_button.disabled = True
-            view.clear_items().add_item(problem_button)
-            await inter.edit_original_message(embed=embed, view=view)
+                problem_button.disabled = True
+                view.clear_items().add_item(problem_button)
+                await inter.edit_original_message(embed=embed, view=view)
         async def cancelled():
             while not cancel_button.disabled:
                 await asyncio.sleep(1)
@@ -189,10 +193,7 @@ class Profile(commands.Cog, description = "No description"):
         if not member: member = inter.author
 
         cfuser = userdat.get(user_id=member.id)
-        if not cfuser:
-            raise NoHandleSet(member)
-        else:
-            cfuser = cfuser[0]
+        if not cfuser: raise NoHandleSet(member)
         
         # user info fetched into cfuser
         await inter.send(embed = self.profile_embed(member, cfuser))

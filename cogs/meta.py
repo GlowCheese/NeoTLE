@@ -20,7 +20,7 @@ async def update_members_role(guild: disnake.Guild, members: list[disnake.Member
     for member in members:
         to_remove = [role for role in member.roles if role.name in ALL_RANKS_NAME]
         if to_remove: await member.remove_roles(*to_remove)
-        cfuser, = userdat.get(user_id=member.id)
+        cfuser = userdat.get(user_id=member.id)
         role = rank2role.get(cfuser.rank.title)
         if role is None: return cfuser.rank.title
         await member.add_roles(role)
@@ -199,7 +199,8 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
 
         async def button_callback(message_inter: disnake.MessageInteraction):
             await message_inter.response.defer()
-            await message_inter.author.send(content="https://media.giphy.com/media/LXONhtCmN32YU/giphy.gif")
+            await message_inter.author.send(content="There is no robux for u, only a cat :< Enjoy ~~")
+            await message_inter.author.send(content="https://pbs.twimg.com/media/F7Ts8elWMAANN7J?format=jpg&name=medium")
             button.disabled = True
             button.label = f"{message_inter.author.name} pressed this button 💀"
             view.clear_items().add_item(button)
