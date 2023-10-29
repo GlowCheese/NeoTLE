@@ -157,28 +157,29 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         Parameters
         ----------
         handle: handle of the user you want to stalk
-        param: (hardest)
+        param: (hardest) (tags)
         """
         await inter.response.defer()
 
         if not param: param = ""
         param: list[str] = param.split()
+        hardest = "hardest" in param
+        if hardest: param.remove("hardest")
 
         if not handle:
             cfuser = userdat.get(user_id=inter.author.id)
             if cfuser: handle = cfuser.handle
             else: raise NoHandleSet(inter.author)
 
-        submissions = await cf_api.user.status(handle=handle)
-        submissions = [sub for i, sub in enumerate(submissions) if sub.verdict == 'OK'
-                       and all(sub.problem.name != anoth.problem.name
-                               for anoth in submissions[:i] if anoth.verdict == 'OK')]
+        submissions = [sub for sub in await cf_api.user.status(handle=handle) if sub.verdict == 'OK']
+        submissions = [sub for i, sub in enumerate(submissions) if sub.problem.tag_matches(param)
+                       and all(sub.problem.name != other.problem.name for other in submissions[:i])]
+
         if not submissions:
             await inter.send(embed=embed_alert(f'User `{handle}` doesn\'t have any submission.'))
             return
 
-        if 'hardest' in param:
-            submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
+        if hardest: submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
 
         sub_chunk = chunkify(submissions[:100], 10)
         pages: list[disnake.Embed] = []
@@ -193,7 +194,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                 embed.description += f'[{name}]({url}) [{rating}] ({days_ago(subtime)})\n'
             pages.append(embed)
 
-        title = 'Hardest' if 'hardest' in param else 'Recently'
+        title = 'Hardest' if hardest else 'Recently'
         await inter.edit_original_message(
             content=f'{title} solved problems by `{handle}`'
         )

@@ -47,6 +47,7 @@ bot.add_listener(bot_error_handler, name='on_message_command_error')
 
 cogs = [file.stem for file in Path('cogs').glob('*.py')]
 for extension in cogs: bot.load_extension(f'cogs.{extension}')
+logging.info(f'Cogs loaded: {", ".join(bot.cogs)}')
 
 
 

@@ -51,6 +51,8 @@ async def bot_error_handler(inter: disnake.ApplicationCommandInteraction, except
         await inter.send(embed=embed_alert('Sorry, this is an owner-only command :face_with_raised_eyebrow:'), ephemeral = True)
     elif isinstance(exception, OrdinaryError):
         await inter.send(embed=embed_alert(exception))
+    elif isinstance(exception, disnake.errors.NotFound) and exception.code == 10062:
+        logger.warning(f"A request from {inter.author.name} was not responded to.")
     else:
         await inter.send(embed=embed_alert('Unexpected error!?'))
         

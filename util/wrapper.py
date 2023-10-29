@@ -61,7 +61,7 @@ def gitgud_register():
             user_id = inter.author.id
             if not gitguddb.get_info(user_id):
                 cfuser = userdat.get(user_id=user_id)
-                rating = max(cfuser.opt_rating - 100, 800)
+                rating = cfuser.opt_rating
                 gitguddb.new_user(user_id, rating)
             await fun(self, inter, *args, **kwargs)
         return handle_check()(f)

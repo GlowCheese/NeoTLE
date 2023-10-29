@@ -94,6 +94,19 @@ class user:
         return result
     
     @staticmethod
+    async def rating(*, handle: str):
+        params = {'handle': handle}
+        try:
+            resp = await _query_api('user.rating', params)
+        except TrueApiError as e:
+            if 'not found' in e.comment:
+                raise HandleNotFoundError(e.comment, handle)
+            if 'should contain' in e.comment:
+                raise HandleInvalidError(e.comment, handle)
+            raise
+        return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
+    
+    @staticmethod
     async def status(*, handle: str, from_=None, count=None) -> list[Submission]:
         params = {'handle': handle}
         if from_ is not None:

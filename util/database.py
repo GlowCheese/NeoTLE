@@ -41,7 +41,6 @@ class Database():
         self.cursor.execute('''
             CREATE TABLE IF NOT EXISTS gitlog (
                 user_id             TEXT,
-                handle              TEXT,
                 prob_name           TEXT,
                 prob_url            TEXT,
                 prob_tag            TEXT,
@@ -50,20 +49,6 @@ class Database():
                 finish_time         TEXT,
                 status              TEXT
             )
-        ''')
-
-        # create another users_cache database
-        # in case of old database loss
-        self.cursor.execute('''
-            CREATE TABLE IF NOT EXISTS
-            users_cache AS SELECT * FROM users
-        ''')
-        self.cursor.execute('''
-            TRUNCATE TABLE users_cache
-        ''')
-        self.cursor.execute('''
-            INSERT INTO users_cache
-            SELECT * FROM users
         ''')
 
     def __del__(self):
@@ -142,20 +127,22 @@ class users:
 #-------------------#
 
 INITIAL_TRIES, AVG_DELTA, MAX_RR, GITGUD_TAGS = 10, 20, 80, \
-    ["probabilities", "brute force", "interactive",
-    "combinatorics", "graphs", "geometry", "math",
-    "matrices", "data structures", "strings", "dp"]
+    ["probabilities", "brute force", "geometry", "dp",
+    "combinatorics", "graphs", "interactive", "math",
+    "matrices", "data structures", "strings", "games"]
 
 class gitguddb:
     @staticmethod
-    def new_user(user_id: int, initial_rating: int):
-        tag_stats = [initial_rating, 0, 0, 0, 0, 0]
-        all_stats = {tag: tag_stats for tag in GITGUD_TAGS}
+    def new_user(user_id: int, ielo: int):
+        stats = {tag: {
+            "elo": ielo, "rr": 0, "tries": 0,
+            "streak": 0, "coef": 0, "cnt": 0
+        } for tag in GITGUD_TAGS}
 
         db.cursor.execute('''
             INSERT INTO gitgud
             VALUES (%s, NULL, NULL, %s)
-        ''', (str(user_id), str(all_stats)))
+        ''', (str(user_id), str(stats)))
 
     @staticmethod
     def get_active_problem(user_id: int) -> Optional[tuple[str, str]]:
@@ -211,42 +198,57 @@ class gitguddb:
     def end(user_id: int, w: bool) -> int:
         info = gitguddb.get_info(user_id)
         tag, stats = info['curr_tag'], info['statistics']
-        elo, rr, tries, flawless, streak, rankup = stats[tag]
 
-        delta = -max(4, AVG_DELTA - 3*streak) + random.randint(-3, 3)
-        if delta + rr < 0 and (rr > 0 or elo == 800): delta = -rr
-        if w: delta = max(4, AVG_DELTA + 3*streak) + random.randint(-3, 3)
+        delta = 0
+        tag_stats = stats[tag]
 
-        rr += delta
-        if w: flawless += 1
-        else: rankup = flawless = 0
-        if rr >= MAX_RR:
-            rr -= MAX_RR; elo += 100
-            if rankup == 2 and random.random() < 0.8:
-                elo += 100
+        randnum = random.randint(-3, 3)
+        if w: delta = max(4, AVG_DELTA + 3*tag_stats['coef']) + randnum
+        elif tag_stats['elo'] > 800:
+            delta = -max(4, AVG_DELTA - 3*tag_stats['coef']) + randnum
+            if tag_stats['rr'] > 0: delta = max(delta, -tag_stats['rr'])
+
+        tag_stats['rr'] += delta
+        if w: tag_stats['streak'] += 1
+        else: tag_stats['cnt'] = tag_stats['streak'] = 0
+
+        if tag_stats['rr'] >= MAX_RR:
+            tag_stats['elo'] += 100
+            tag_stats['rr'] -= MAX_RR
+            
+            if random.random() >= 0.8: pass
+            elif tag_stats['cnt'] == 2:
                 delta += 80
+                tag_stats['elo'] += 100
             else:
-                rankup += 1
-        elif rr < 0: elo -= 100; rr += MAX_RR
+                tag_stats['cnt'] += 1
 
-        tries += 1
-        if tries < INITIAL_TRIES:
-            if w: streak += 2
-            else: streak -= 4
-            streak = max(-12, min(10, streak))
+        elif tag_stats['rr'] < 0:
+            tag_stats['elo'] -= 100
+            tag_stats['rr'] += MAX_RR
+
+        tag_stats['tries'] += 1
+        if tag_stats['tries'] < INITIAL_TRIES:
+            if w: tag_stats['coef'] += 2
+            else: tag_stats['coef'] -= 4
+            tag_stats['coef'] = min( 10, tag_stats['coef'])
+            tag_stats['coef'] = max(-12, tag_stats['coef'])
         else:
-            if w: streak += 1
-            else: streak -= 2
-            streak = max(-5, min(5, streak))
+            if w: tag_stats['coef'] += 1
+            else: tag_stats['coef'] -= 2
+            tag_stats['coef'] = min( 5, tag_stats['coef'])
+            tag_stats['coef'] = max(-5, tag_stats['coef'])
 
-        stats[tag] = [elo, rr, tries, flawless, streak, rankup]
+        gitguddb.change_stats(user_id, stats)
+        return delta
+    
+    @staticmethod
+    def change_stats(user_id: int, stats: dict):
         db.cursor.execute('''
             UPDATE gitgud
             SET statistics = %s
-            WHERE user_id = %s
+            WHERE user_id = %s                  
         ''', (str(stats), str(user_id)))
-
-        return delta
     
     @staticmethod
     def get_info(user_id: int) -> Optional[dict]:

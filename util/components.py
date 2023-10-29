@@ -161,3 +161,13 @@ class RanklistRow:
    points:int 
    penalty:int 
    problemResults:list[ProblemResult]
+
+@dataclass
+class RatingChange:
+    contestId: int
+    contestName: str
+    handle: str
+    rank: int
+    ratingUpdateTimeSeconds: int
+    oldRating: int
+    newRating: int
