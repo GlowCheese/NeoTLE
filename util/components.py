@@ -140,7 +140,7 @@ class Submission:
     id: int
     contestId: int
     problem: Problem
-    author: str
+    author: Party
     programmingLanguage: str
     verdict: str
     creationTimeSeconds: int
@@ -150,17 +150,17 @@ class Submission:
 class ProblemResult:
    points: float 
    penalty: int 
-   rejectedAttemptCount:int 
-   type:str 
-   bestSubmissionTimeSeconds:int 
+   rejectedAttemptCount: int 
+   type: str 
+   bestSubmissionTimeSeconds: int 
 
 @dataclass 
 class RanklistRow:
-   party:Party
-   rank:int
-   points:int 
-   penalty:int 
-   problemResults:list[ProblemResult]
+   party: Party
+   rank: int
+   points: int 
+   penalty: int 
+   problemResults: list[ProblemResult]
 
 @dataclass
 class RatingChange:

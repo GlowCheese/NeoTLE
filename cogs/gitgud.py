@@ -60,9 +60,8 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
         gitguddb.change_stats(inter.author.id, stats)
         await inter.send(embeds=[
-            embed_success("Difficulty has been increased."),
-            disnake.Embed(color=0xff8c00,
-            description=await self.stats_table(inter.author)
+            embed_success(description="Difficulty has been increased."),
+            embed_cheese(description=await self.stats_table(inter.author)
         )])
                 
 
@@ -84,7 +83,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         
         if prob := gitguddb.get_active_problem(user_id):
             desc = f"You have an active challenge [{prob['name']}]({prob['url']})."
-            return await inter.send(embed=embed_alert(desc))
+            return await inter.send(embed=embed_alert(description=desc))
         
         info = gitguddb.get_info(user_id)
         if not tag: tag = gitguddb.next_tag(user_id)
@@ -104,11 +103,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         problem = random.choice(unsolved_problems)
 
         # create embed
-        embed = disnake.Embed(
-            title=problem.long_name,
-            url=problem.url,
-            color=disnake.Colour(0xff8c00)
-            )
+        embed = embed_cheese(title=problem.long_name, url=problem.url)
         embed.description = contestdat.get(contest_id=problem.contestId)[0].name
         embed.add_field("Rating", f"`{rating}`")
         embed.add_field("Query Tag", tag)
@@ -126,7 +121,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
                 await button_inter.response.defer()
                 await inter.edit_original_message(
                     view=None, content=None,
-                    embed=embed_neutral("Challenge has been cancelled.")
+                    embed=embed_neutral(description="Challenge has been cancelled.")
                 )
                 cancel_button.disabled = True
         async def cancelled():
@@ -162,14 +157,14 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         prob = gitguddb.get_active_problem(user_id)
         if not prob:
             desc = "You don't have any active challenge."
-            return await inter.send(embed=embed_alert(desc))
+            return await inter.send(embed=embed_alert(description=desc))
         
         tag = gitguddb.get_info(user_id)['curr_tag']
         cfuser = userdat.get(user_id=user_id)
         submissions = await cf_api.user.status(handle=cfuser.handle)
         if all(sub.problem.long_name != prob['name'] for sub in submissions):
             desc = "You have not solved this problem."
-            return await inter.send(embed=embed_alert(desc))
+            return await inter.send(embed=embed_alert(description=desc))
 
         gitguddb.change_log_status(user_id, "Ok")
         old_stats = gitguddb.get_info(user_id)['statistics'][tag]
@@ -179,7 +174,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         embeds = []
         if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
             desc = f"You have been ranked up to: **{rating2rank(new_stats['elo']).title}**"
-            embeds.append(embed_success(desc))
+            embeds.append(embed_success(description=desc))
 
         embed = embed_success(title="Rating Changes")
         embed.set_footer(text=prob['name'], icon_url=cfuser.titlePhoto)
@@ -197,7 +192,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         if delta >= 80:
             desc = "💡  Double rank-up has been applied as\n"\
                    "a reward to your outstanding performance!"
-            embeds.append(embed_success(desc))
+            embeds.append(embed_success(description=desc))
 
         await inter.send(embeds=embeds)
 
@@ -211,7 +206,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         prob = gitguddb.get_active_problem(user_id)
         if not prob:
             desc = "You don't have any active challenge"
-            return await inter.send(embed=embed_alert(desc))
+            return await inter.send(embed=embed_alert(description=desc))
         
         tag = gitguddb.get_info(user_id)['curr_tag']
         old_stats = gitguddb.get_info(user_id)['statistics'][tag]
@@ -223,7 +218,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
         if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
             desc = f"You have been deranked to: **{rating2rank(new_stats['elo']).title}**"
-            embeds.append(embed_neutral(desc))
+            embeds.append(embed_neutral(description=desc))
 
         embed = embed_neutral(title="Rating Changes")
         embed.set_footer(text=prob['name'], icon_url=cfuser.titlePhoto)
@@ -261,12 +256,9 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
                   x['status'], time_spent(x)] for i, x in enumerate(history)]
         
         chunks = chunkify(fixed, 15)
+        titles = ['#', 'Problem', 'Tag', 'Rating', 'Status', 'Time']
         pages: list[disnake.Embed] = [
-            disnake.Embed(
-                color=0xff8c00,
-                description="```" + maketable([['#', 'Problem', 'Tag', 'Rating',
-                            'Status', 'Time']] + chunk, '><<<<<<') + "```"
-            )
+            embed_cheese(description="```" + maketable([titles] + chunk, '><<<<<<') + "```")
             for chunk in chunks
         ]
 
@@ -285,8 +277,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         
         if not member: member = inter.author
 
-        await inter.send(embed=disnake.Embed(
-            color=0xff8c00,
+        await inter.send(embed=embed_cheese(
             description=await self.stats_table(member)
         ), content=f"Gitgud statistics of `{member.name}`")
 

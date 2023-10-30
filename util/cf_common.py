@@ -1,7 +1,9 @@
 import time
 import math
 import disnake
+from datetime import datetime
 from dataclasses import dataclass
+from util.errors import OrdinaryError
 
 @dataclass
 class Rank:
@@ -79,3 +81,17 @@ def days_ago(t):
     if days < 2:
         return 'yesterday'
     return f'{math.floor(days)} days ago'
+
+def parse_date(arg):
+    try:
+        if len(arg) == 8:
+            fmt = '%d%m%Y'
+        elif len(arg) == 6:
+            fmt = '%m%Y'
+        elif len(arg) == 4:
+            fmt = '%Y'
+        else:
+            raise ValueError
+        return time.mktime(datetime.strptime(arg, fmt).timetuple())
+    except ValueError:
+        raise OrdinaryError(f'{arg} is an invalid date argument')

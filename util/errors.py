@@ -38,6 +38,11 @@ class HandleInvalidError(TrueApiError):
         super().__init__(comment, f'`{handle}` is not a valid CodeForces handle')
         self.handle = handle
 
+class HandleNotRated(OrdinaryError):
+    def __init__(self, comment, handle):
+        super().__init__(comment, f'`User {handle}` is not rated')
+        self.handle = handle
+
 class NoHandleSet(OrdinaryError):
     def __init__(self, author):
         super().__init__(f'No handle set for user {author.mention}')
@@ -48,13 +53,13 @@ async def bot_error_handler(inter: disnake.ApplicationCommandInteraction, except
         return
         
     if isinstance(exception, commands.NotOwner):
-        await inter.send(embed=embed_alert('Sorry, this is an owner-only command :face_with_raised_eyebrow:'), ephemeral = True)
+        await inter.send(embed=embed_alert(description='Sorry, this is an owner-only command :face_with_raised_eyebrow:'), ephemeral = True)
     elif isinstance(exception, OrdinaryError):
-        await inter.send(embed=embed_alert(exception))
+        await inter.send(embed=embed_alert(description=str(exception)))
     elif isinstance(exception, disnake.errors.NotFound) and exception.code == 10062:
         logger.warning(f"A request from {inter.author.name} was not responded to.")
     else:
-        await inter.send(embed=embed_alert('Unexpected error!?'))
+        await inter.send(embed=embed_alert(description='Unexpected error!?'))
         
         msg = f'Ignoring exception in command {inter.application_command.name}:'
         exc_info = type(exception), exception, exception.__traceback__

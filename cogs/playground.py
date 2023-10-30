@@ -75,7 +75,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
 
         unsolved_problems = await find_problem(handle, rating, query_tags, excluded_tags)
         if not unsolved_problems:
-            await inter.send(embed = embed_neutral(
+            await inter.send(embed = embed_neutral(description=
                 f"No unsolved problems within the parameters for user {handle}."))
             return
         
@@ -89,7 +89,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
 
             contest_id = problem.contestId
             
-            embed = disnake.Embed(title=problem.long_name, url=problem.url, color=disnake.Colour(0xff8c00))
+            embed = embed_cheese(title=problem.long_name, url=problem.url)
             embed.description = contestdat.get(contest_id=contest_id)[0].name
             embed.add_field("Rating", f"`{rating}`")
             
@@ -176,7 +176,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                        and all(sub.problem.name != other.problem.name for other in submissions[:i])]
 
         if not submissions:
-            await inter.send(embed=embed_alert(f'User `{handle}` doesn\'t have any submission.'))
+            await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))
             return
 
         if hardest: submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
@@ -184,7 +184,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         sub_chunk = chunkify(submissions[:100], 10)
         pages: list[disnake.Embed] = []
         for chunk in sub_chunk:
-            embed = disnake.Embed(description="", colour=0xff8c00)
+            embed = embed_cheese(description="")
             for sub in chunk:
                 problem = sub.problem
                 name = problem.name

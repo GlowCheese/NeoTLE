@@ -11,13 +11,9 @@ from matplotlib import pyplot as plt
 from matplotlib import rcParams
 from cycler import cycler
 
-rating_color_cycler = cycler('color', ['#5d4dff',
-                                       '#009ccc',
-                                       '#00ba6a',
-                                       '#b99d27',
-                                       '#cb2aff'])
+rating_color_cycler = cycler('color', ['#5d4dff', '#009ccc', '#00ba6a', '#b99d27', '#cb2aff'])
 
-fontprop = matplotlib.font_manager.FontProperties(fname=constants.NOTO_SANS_CJK_REGULAR_FONT_PATH)
+fontprop = matplotlib.font_manager.FontProperties(fname=constants.NOTO_SANS_REGULAR)
 
 
 # String wrapper to avoid the underscore behavior in legends
@@ -46,8 +42,4 @@ def plot_rating_bg(ranks):
     bgcolor = plt.gca().get_facecolor()
     for rank in ranks:
         plt.axhspan(rank.low, rank.high, facecolor=rank.color_graph, alpha=0.8, edgecolor=bgcolor, linewidth=0.5)
-
-    locs, labels = plt.xticks()
-    for loc in locs:
-        plt.axvline(loc, color=bgcolor, linewidth=0.5)
     plt.ylim(ymin, ymax)

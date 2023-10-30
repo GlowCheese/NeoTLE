@@ -69,9 +69,9 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
                     name=rank.title,
                     colour=disnake.Colour(rank.color_embed)
                 )
-            await inter.send(embed=embed_success("Roles created successfully."))
+            await inter.send(embed=embed_success(description="Roles created successfully."))
         except Exception as e:
-            embeds = [embed_alert(f"{e}")]
+            embeds = [embed_alert(description=str(e))]
             if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
                 msg = "**Hint:** This error usually occurs when:\n" \
                       "- The bot don\'t have `Role Manage` permission, or" \
@@ -95,14 +95,14 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
             missing_role = await update_members_role(inter.guild, members)
             if missing_role:
                 embeds: list[disnake.Embed] = []
-                embeds.append(embed_alert(f'Role `{missing_role}` is missing in this server.'))
+                embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))
                 desc = f'**Hint:** Use </tle createrole:1124243514037911633> to create missing roles.'
                 embeds.append(disnake.Embed(description=desc, color=0xffffff))
                 await inter.send(embeds=embeds)
             else:
-                await inter.send(embed=embed_success("Roles updated successfully!"))
+                await inter.send(embed=embed_success(description="Roles updated successfully!"))
         except Exception as e:
-            embeds = [embed_alert(f"{e}")]
+            embeds = [embed_alert(description=str(e))]
             if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
                 desc = "**Hint:** This error usually occurs when:\n" \
                        "- The bot don\'t have `Role Manage` permission, or\n" \
@@ -156,7 +156,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     @tle.sub_command(description='Shutdown TLE')
     @commands.is_owner()
     async def kill(self, inter: disnake.ApplicationCommandInteraction):
-        embed = disnake.Embed(description='eweeeeeeeh', color=0xff8c00)
+        embed = embed_cheese(description='eweeeeeeeh')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
         await inter.send(embed=embed)
 
@@ -171,7 +171,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     @tle.sub_command(description='Restart TLE')
     @commands.is_owner()
     async def restart(self, inter: disnake.ApplicationCommandInteraction):
-        embed = disnake.Embed(description='ご主人 様、 さようなら！', color=0xff8c00)
+        embed = embed_cheese(description='ご主人 様、 さようなら！')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
         await inter.send(embed=embed)
          

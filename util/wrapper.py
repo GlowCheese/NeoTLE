@@ -20,7 +20,7 @@ def user_guard(*, group, msg=None):
             userid = inter.author.id
             if userid in active:
                 if msg is not None:
-                    await inter.send(embed=embed_alert(msg), delete_after=7, ephemeral=True)
+                    await inter.send(embed=embed_alert(description=msg), delete_after=7, ephemeral=True)
                 return
             active.add(userid)
             try:
@@ -48,7 +48,7 @@ def is_admin(message: str = None):
             or await self.bot.is_owner(inter.author) \
             or inter.author.guild_permissions.administrator:
                 return await fun(self, inter, *args, **kwargs)
-            embeds = [embed_alert("Sorry, this is an admin-only command 🤨")]
+            embeds = [embed_alert(description="Sorry, this is an admin-only command 🤨")]
             embeds.append(disnake.Embed(description=message, color=0xffffff))
             await inter.send(embeds=embeds, ephemeral=True)
         return f

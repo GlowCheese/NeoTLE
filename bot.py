@@ -8,6 +8,7 @@ from pathlib import Path
 import util.database as db
 from util.database import users 
 from disnake.ext import commands
+from util import font_downloader
 from util.errors import bot_error_handler
 
 
@@ -38,6 +39,9 @@ bot.load_extension('util.cachesys')
 bot.add_listener(bot_error_handler, name='on_user_command_error')
 bot.add_listener(bot_error_handler, name='on_slash_command_error')
 bot.add_listener(bot_error_handler, name='on_message_command_error')
+
+# download fonts
+font_downloader.maybe_download()
 
 
 

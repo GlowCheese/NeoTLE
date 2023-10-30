@@ -40,9 +40,11 @@ class problemdat:
     problems: list[Problem] = []
 
     @staticmethod
-    def get(*, rating: int = None) -> list[Problem]:
-        if rating is None: return problemdat.problems
-        return [x for x in problemdat.problems if x.rating == rating]
+    def get(*, contest_id: int = None, rating: int = None) -> list[Problem]:
+        return [x for x in problemdat.problems
+                if  (not rating     or x.rating    == rating)
+                and (not contest_id or x.contestId == contest_id)
+                ]
     
     @staticmethod
     async def self_cache():

@@ -40,7 +40,7 @@ class Profile(commands.Cog, description = "No description"):
             users_info.append((member.name, cfuser))
 
         if not users_info:
-            await inter.send(embed=embed_alert("No handle set for any member in this server."))
+            await inter.send(embed=embed_alert(description="No handle set for any member in this server."))
             return
             
         users_info.sort(key=lambda user: user[1].rating, reverse=True)
@@ -48,11 +48,9 @@ class Profile(commands.Cog, description = "No description"):
                   x[1].ratingrank] for i, x in enumerate(users_info)]
 
         chunks: list[list[list[str]]] = chunkify(fixed, 15)
+        titles = ['#', 'Name', 'Handle', 'Rating']
         pages: list[disnake.Embed] = [
-            disnake.Embed(
-                color=0xff8c00,
-                description=f"```{maketable([['#', 'Name', 'Handle', 'Rating']] + chunk, '><<<')}```"
-            )
+            embed_cheese(description=f"```{maketable([titles] + chunk, '><<<')}```")
             for chunk in chunks
         ]
 
@@ -96,8 +94,7 @@ class Profile(commands.Cog, description = "No description"):
                     if prob.rating is not None and prob.rating <= 1200]
 
         problem = random.choice(problems)
-        embed = disnake.Embed(
-            color=0xff8c00, title="Handle Identify",
+        embed = embed_cheese(title="Handle Identify",
             description=f'{invoker}, submit a compile error '
                         f'within 60 seconds to identify your handle.'
         )
@@ -175,7 +172,7 @@ class Profile(commands.Cog, description = "No description"):
         invoker = inter.author.mention
         await userdat.remove_handle(user_id=inter.author.id)
         await inter.send(embed = embed_success(
-            f'Handle for {invoker} has been removed.'))
+            description=f'Handle for {invoker} has been removed.'))
     
     @handle.sub_command(description = "Get your handle")
     async def get(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
