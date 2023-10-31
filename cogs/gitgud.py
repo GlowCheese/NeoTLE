@@ -2,20 +2,22 @@ import asyncio
 import logging
 import random
 import disnake
-from util import cf_api
-from util.embeds import *
-from util.wrapper import *
-import util.database as db
 from disnake.ext import commands
-from util.database import gitguddb
-from util.components import Problem
-from cogs.playground import find_problem
-from util.cache import userdat, contestdat
-from util.paginator import chunkify, maketable, paginate
-from util.cf_common import rating2rank, pretty_time_format
 
+# local imports
+from util import cf_api
+from util.wrapper import *
+import database.base as db
+from util.cf_compos import *
+from database.cache import *
+from util.paginator import *
+from cogs.playground import *
+from util.embeds_etc import *
+from util.common_utils import *
+from database.base import gitguddb
 
 logger = logging.getLogger(__name__)
+
 
 class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):

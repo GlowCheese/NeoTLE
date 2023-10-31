@@ -1,11 +1,13 @@
 import logging
 import asyncio
-from util.components import * 
-from util import cf_api
-from util.database import users
-from util.paginator import chunkify
 
 logger = logging.getLogger(__name__)
+
+# local imports
+from util import cf_api
+from util.cf_compos import * 
+from database.base import users
+from util.paginator import chunkify
 
 
 #---------------#

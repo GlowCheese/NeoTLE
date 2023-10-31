@@ -1,31 +1,28 @@
 import os
 import io
-import disnake
 import time
-import matplotlib.font_manager
+import disnake
 import matplotlib
-matplotlib.use('agg') # Explicitly set the backend to avoid issues
 
-import constants
-from matplotlib import pyplot as plt
-from matplotlib import rcParams
 from cycler import cycler
+from matplotlib import pyplot as plt
 
+# local imports
+import constants
+
+
+
+matplotlib.use('agg')
+fontprop = matplotlib.font_manager.FontProperties(fname=constants.CJK_REGULAR)
 rating_color_cycler = cycler('color', ['#5d4dff', '#009ccc', '#00ba6a', '#b99d27', '#cb2aff'])
 
-fontprop = matplotlib.font_manager.FontProperties(fname=constants.NOTO_SANS_REGULAR)
 
-
-# String wrapper to avoid the underscore behavior in legends
-#
-# In legends, matplotlib ignores labels that begin with _
-# https://matplotlib.org/api/pyplot_api.html#matplotlib.pyplot.legend
-# However, this check is only done for actual string objects.
 class StrWrap:
     def __init__(self, s):
         self.string = s
     def __str__(self):
         return self.string
+
 
 def get_current_figure_as_file():
     filename = os.path.join(constants.TEMP_DIR, f'tempplot_{time.time()}.png')
@@ -36,6 +33,7 @@ def get_current_figure_as_file():
 
     os.remove(filename)
     return discord_file
+
 
 def plot_rating_bg(ranks):
     ymin, ymax = plt.gca().get_ylim()

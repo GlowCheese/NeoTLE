@@ -5,10 +5,11 @@ import psycopg2
 
 from typing import Optional
 from ast import literal_eval
-from util.components import Problem
+
+# local imports
+from util.cf_compos import Problem
 
 logger = logging.getLogger(__name__)
-
 
 
 class Database():

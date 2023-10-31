@@ -1,17 +1,18 @@
-import logging
 import os
+import logging
 import urllib.request
 
-from zipfile import ZipFile
 from io import BytesIO
+from zipfile import ZipFile
 
+# local imports
 import constants
 
-URL_BASE = 'https://noto-website-2.storage.googleapis.com/pkgs/'
-FONTS = [constants.NOTO_SANS_BOLD,
-         constants.NOTO_SANS_REGULAR]
-
 logger = logging.getLogger(__name__)
+
+URL_BASE = 'https://noto-website-2.storage.googleapis.com/pkgs/'
+FONTS = [constants.CJK_BOLD, constants.CJK_REGULAR]
+
 
 
 def _unzip(font, archive):
@@ -20,13 +21,11 @@ def _unzip(font, archive):
             raise KeyError(f'Expected font file {font} not present in downloaded zip archive.')
         zipfile.extract(font, constants.FONTS_DIR)
 
-
 def _download(font_path):
     font = os.path.basename(font_path)
     logger.info(f'Downloading font `{font}`.')
     with urllib.request.urlopen(f'{URL_BASE}{font}.zip') as resp:
         _unzip(font, BytesIO(resp.read()))
-
 
 def maybe_download():
     for font_path in FONTS:

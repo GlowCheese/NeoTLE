@@ -23,3 +23,9 @@ def random_cf_color():
 
 def cf_color_embed(**kwargs):
     return disnake.Embed(**kwargs, color=random_cf_color())
+
+def attach_image(embed: disnake.Embed, img_file: disnake.File):
+    embed.set_image(url=f'attachment://{img_file.filename}')
+
+def set_author_footer(embed: disnake.Embed, user: disnake.User):
+    embed.set_footer(text=f'Requested by {user}', icon_url=user.display_avatar)

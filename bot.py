@@ -3,13 +3,14 @@ import disnake
 import logging
 import asyncio
 
-from constants import *
 from pathlib import Path
-import util.database as db
-from util.database import users 
 from disnake.ext import commands
-from util import font_downloader
-from util.errors import bot_error_handler
+from util.error_handler import bot_error_handler
+
+# local imports
+import font_loader as font_loader
+from constants import *
+import database.base as db
 
 
 
@@ -17,8 +18,7 @@ from util.errors import bot_error_handler
 """ |                 BOT DEFINITION                 | """
 """ ================================================== """
 
-intents = disnake.Intents.default()
-intents.members = True
+intents = disnake.Intents.default(); intents.members = True
 bot = commands.AutoShardedInteractionBot(intents = intents)
 
 
@@ -28,12 +28,12 @@ bot = commands.AutoShardedInteractionBot(intents = intents)
 """ ===================================================== """
 
 # logger
-bot.load_extension('util.loggr')
+bot.load_extension('util.logger_etc')
 logging.info('The King has awoken!')
 
 # database
 db.init()
-bot.load_extension('util.cachesys')
+bot.load_extension('database.cachesys')
 
 # error handler
 bot.add_listener(bot_error_handler, name='on_user_command_error')
@@ -41,7 +41,7 @@ bot.add_listener(bot_error_handler, name='on_slash_command_error')
 bot.add_listener(bot_error_handler, name='on_message_command_error')
 
 # download fonts
-font_downloader.maybe_download()
+font_loader.maybe_download()
 
 
 
@@ -60,7 +60,7 @@ logging.info(f'Cogs loaded: {", ".join(bot.cogs)}')
 """ =============================================== """
 @bot.event
 async def on_ready():
-    user_pairs = users.fetchall()
+    user_pairs = db.users.fetchall()
     while True:
         userid, _ = random.choice(user_pairs)
         user = await bot.fetch_user(userid)

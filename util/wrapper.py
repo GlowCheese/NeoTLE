@@ -1,14 +1,20 @@
 import logging
 import functools
-from util.embeds import *
-from util.cache import userdat
-from util.database import gitguddb
 from disnake.ext import commands
-from util.errors import NoHandleSet
 from collections import defaultdict
-from util.cf_common import is_guild_owner_check
+
+# local imports
+from util.embeds_etc import *
+from database.cache import userdat
+from database.base import gitguddb
+from util.error_handler import NoHandleSet
 
 logger = logging.getLogger(__name__)
+
+
+#------------------#
+#    USER GUARD    #
+#------------------#
 
 active_groups = defaultdict(set)
 
@@ -30,6 +36,11 @@ def user_guard(*, group, msg=None):
         return f
     return guard
 
+
+#--------------------#
+#    HANDLE CHECK    #
+#--------------------#
+
 def handle_check():
     def guard(fun):
         @functools.wraps(fun)
@@ -40,19 +51,34 @@ def handle_check():
         return f
     return guard
 
+
+#-------------------#
+#    ADMIN CHECK    #
+#-------------------#
+
 def is_admin(message: str = None):
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            if is_guild_owner_check(inter=inter) \
-            or await self.bot.is_owner(inter.author) \
-            or inter.author.guild_permissions.administrator:
+            if (
+                (
+                    inter.guild is not None
+                    and inter.guild.owner_id == inter.autor.id
+                )
+                or await self.bot.is_owner(inter.author)
+                or inter.author.guild_permissions.administrator
+            ):
                 return await fun(self, inter, *args, **kwargs)
             embeds = [embed_alert(description="Sorry, this is an admin-only command 🤨")]
             embeds.append(disnake.Embed(description=message, color=0xffffff))
             await inter.send(embeds=embeds, ephemeral=True)
         return f
     return guard
+
+
+#--------------------#
+#    GITGUD CHECK    #
+#--------------------#
 
 def gitgud_register():
     def guard(fun):

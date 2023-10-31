@@ -3,19 +3,22 @@ import random
 import asyncio
 import disnake
 import logging
-from util.database import users 
-
-from util import cf_api
-from util.errors import *
-from util.embeds import *
-from util.wrapper import *
-from util.paginator import *
-from util.components import User
 from disnake.ext import commands
-from util.cache import problemdat, userdat
-from util.cf_common import pretty_time_format
+
+# local imports
+from util import cf_api
+from util.wrapper import *
+from database.cache import *
+from util.paginator import *
+from util.embeds_etc import *
+from database.base import users 
+from util.cf_compos import User
+from util.common_utils import *
+from util.error_handler import *
 
 logger = logging.getLogger(__name__)
+
+
 
 class Profile(commands.Cog, description = "No description"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):

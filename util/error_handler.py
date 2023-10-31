@@ -1,6 +1,8 @@
 import logging
-from util.embeds import *
 from disnake.ext import commands
+
+# local imports
+from util.embeds_etc import *
 
 logger = logging.getLogger(__name__)
 

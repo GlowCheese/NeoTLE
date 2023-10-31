@@ -1,24 +1,24 @@
-import asyncio
 import time
 import disnake
 import logging
-
-from util.embeds import *
-from util.cf_common import *
-from util.cache import userdat
-from util.database import users
 from disnake.ext import commands
+
+# local import
+from util.embeds_etc import *
+from util.common_utils import *
+from database.base import users
 from util.wrapper import is_admin
+from database.cache import userdat
 
 logger = logging.getLogger(__name__)    
 
 
 
 async def update_members_role(guild: disnake.Guild, members: list[disnake.Member]) -> str:
-    rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_NAME}
+    rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_TITLE}
 
     for member in members:
-        to_remove = [role for role in member.roles if role.name in ALL_RANKS_NAME]
+        to_remove = [role for role in member.roles if role.name in ALL_RANKS_TITLE]
         if to_remove: await member.remove_roles(*to_remove)
         cfuser = userdat.get(user_id=member.id)
         role = rank2role.get(cfuser.rank.title)

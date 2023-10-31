@@ -3,7 +3,14 @@ import logging
 from constants import *
 from disnake.ext import commands
 
-logging.basicConfig(format='\033[1;32m{asctime} \033[1;37m| \033[1;34m{levelname} \033[1;37m| \033[1;31m{name} \033[1;37m| \033[1;37m{message}', style='{', datefmt='%d.%m %H:%M', level=logging.INFO)
+logging.basicConfig(
+    format='\033[1;32m{asctime} \033[1;37m| '
+           '\033[1;34m{levelname} \033[1;37m| '
+           '\033[1;31m{name} \033[1;37m| '
+           '\033[1;37m{message}',
+    level=logging.INFO,
+    style='{', datefmt='%d.%m %H:%M'
+)
 logger = logging.getLogger(__name__)
 
 class Logging(commands.Cog, logging.Handler):

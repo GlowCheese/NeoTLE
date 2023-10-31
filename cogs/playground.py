@@ -1,19 +1,18 @@
-import time
-import math
 import random
 import logging
 import disnake
 import asyncio
-
-from util import cf_api
-from util.cache import *
-from util.errors import *
-from util.embeds import *
 from disnake.ext import commands
-from util.cf_common import days_ago
-from util.wrapper import handle_check
-from util.components import User, Problem
-from util.paginator import chunkify, paginate
+
+# local imports
+from util import cf_api
+from util.wrapper import *
+from database.cache import *
+from util.paginator import *
+from util.cf_compos import *
+from util.embeds_etc import *
+from util.common_utils import *
+from util.error_handler import *
 
 logger = logging.getLogger(__name__)
 

@@ -1,18 +1,22 @@
 import disnake
 import logging
 import datetime as dt
-from util import cf_common
-import util.graph_common as gc
 
-from util import cf_api
-from util.embeds import *
 from disnake.ext import commands
 from matplotlib import pyplot as plt
 from matplotlib import lines as mlines
-from util.cache import *
-from util.errors import NoHandleSet, HandleNotRated
+
+# local imports
+from util import cf_api
+from database.cache import *
+from util.embeds_etc import *
+from util import common_utils
+import util.graph_common as gc
+from util.error_handler import *
 
 logger = logging.getLogger(__name__)
+
+
 
 def _plot_rating(handles, changes, mark='o') -> disnake.File:
     plt.clf()
@@ -28,7 +32,7 @@ def _plot_rating(handles, changes, mark='o') -> disnake.File:
                  linestyle='-', marker=mark, markersize=2,
                  markerfacecolor='white', markeredgewidth=0.5)
 
-    gc.plot_rating_bg(cf_common.RATED_RANKS)
+    gc.plot_rating_bg(common_utils.RATED_RANKS)
     plt.gcf().autofmt_xdate()
 
     current_ratings = [rating_changes[-1].newRating for rating_changes in changes]
@@ -41,16 +45,11 @@ def _plot_extreme(
     handle: str, rating: int,
     data: list[tuple[dt.datetime, Optional[int], Optional[int]]]
 ) -> disnake.File:
-    regular = []
-    fullsolves = []
-    nosolves = []
+    regular = fullsolves = nosolves = []
     for t, mn, mx in data:
-        if mn and mx:
-            regular.append((t, mn, mx))
-        elif mx:
-            fullsolves.append((t, mx))
-        elif mn:
-            nosolves.append((t, mn))
+        if mn and mx: regular.append((t, mn, mx))
+        elif mx: fullsolves.append((t, mx))
+        elif mn: nosolves.append((t, mn))
 
     solvedcolor = 'tab:orange'
     unsolvedcolor = 'tab:blue'
@@ -61,45 +60,27 @@ def _plot_extreme(
         plt.scatter(*args, **kwargs)
         kwargs['zorder'] -= 1
         kwargs['color'] = outlinecolor
-        if kwargs['marker'] == '*':
-            kwargs['s'] *= 3
-        elif kwargs['marker'] == 's':
-            kwargs['s'] *= 1.5
-        else:
-            kwargs['s'] *= 2
-        if 'alpha' in kwargs:
-            del kwargs['alpha']
-        if 'label' in kwargs:
-            del kwargs['label']
+        if kwargs['marker'] == '*': kwargs['s'] *= 3
+        elif kwargs['marker'] == 's': kwargs['s'] *= 1.5
+        else: kwargs['s'] *= 2
+        if 'alpha' in kwargs: del kwargs['alpha']
+        if 'label' in kwargs: del kwargs['label']
         plt.scatter(*args, **kwargs)
 
     plt.clf()
     time_scatter, plot_min, plot_max = zip(*regular)
-    scatter_outline(time_scatter, plot_min, zorder=10,
-                    s=14, marker='o', color=unsolvedcolor,
-                    label='Easiest unsolved')
-    scatter_outline(time_scatter, plot_max, zorder=10,
-                    s=14, marker='o', color=solvedcolor,
-                    label='Hardest solved')
+    scatter_outline(time_scatter, plot_min, zorder=10, s=14, marker='o', color=unsolvedcolor, label='Easiest unsolved')
+    scatter_outline(time_scatter, plot_max, zorder=10, s=14, marker='o', color=solvedcolor, label='Hardest solved')
 
     ax = plt.gca()
-    for t, mn, mx in regular:
-        ax.add_line(mlines.Line2D((t, t), (mn, mx), color=linecolor))
+    for t, mn, mx in regular: ax.add_line(mlines.Line2D((t, t), (mn, mx), color=linecolor)) 
+    if fullsolves: scatter_outline(*zip(*fullsolves), zorder=15, s=42, marker='*', color=solvedcolor)
+    if nosolves: scatter_outline(*zip(*nosolves), zorder=15, s=32, marker='X', color=unsolvedcolor)
 
-    if fullsolves:
-        scatter_outline(*zip(*fullsolves), zorder=15,
-                        s=42, marker='*',
-                        color=solvedcolor)
-    if nosolves:
-        scatter_outline(*zip(*nosolves), zorder=15,
-                        s=32, marker='X',
-                        color=unsolvedcolor)
+    plt.legend(title=f'{handle}: {rating}', title_fontsize=plt.rcParams['legend.fontsize'], loc='upper left').set_zorder(20)
+    gc.plot_rating_bg(common_utils.RATED_RANKS)
 
-    plt.legend(title=f'{handle}: {rating}', title_fontsize=plt.rcParams['legend.fontsize'],
-                loc='upper left').set_zorder(20)
-    gc.plot_rating_bg(cf_common.RATED_RANKS)
     plt.gcf().autofmt_xdate()
-
     return gc.get_current_figure_as_file()
 
 class Plot(commands.Cog, description = "I plot graphs"):
@@ -152,8 +133,8 @@ class Plot(commands.Cog, description = "I plot graphs"):
         graph_image = _plot_rating(handles, changes)
 
         embed = cf_color_embed()
-        embed.set_image(url=f'attachment://{graph_image.filename}')
-        embed.set_footer(text=f'Requested by {inter.author}', icon_url=inter.author.display_avatar)
+        attach_image(embed, graph_image)
+        set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=graph_image)
 
     @plot.sub_command(description='Plot Codeforces extremes graph')
@@ -193,21 +174,23 @@ class Plot(commands.Cog, description = "I plot graphs"):
 
         data: list[tuple[dt.datetime, Optional[int], Optional[int]]] = []
         for change in changes:
-            if change.ratingUpdateTimeSeconds >= since:
-                contest_id = change.contestId
-                if subs_by_contest_id[contest_id]:
-                    problemset = problemdat.get(contest_id=contest_id)
-                    solved = [sub.problem.index for sub in subs_by_contest_id[contest_id] if sub.verdict == 'OK']
-                    contest_date = dt.datetime.fromtimestamp(contestdat.get(contest_id=contest_id)[0].end_time)
-                    min_unsolved = min((prob.rating for prob in problemset if prob.index not in solved), default=None)
-                    max_solved   = max((prob.rating for prob in problemset if prob.index     in solved), default=None)
-                    data.append((contest_date, min_unsolved, max_solved))
+            if change.ratingUpdateTimeSeconds < since: continue
+
+            contest_id = change.contestId
+            if not subs_by_contest_id[contest_id]: continue
+
+            problemset = problemdat.get(contest_id=contest_id)
+            contest_date = dt.datetime.fromtimestamp(contestdat.get(contest_id=contest_id)[0].end_time)
+            solved = [sub.problem.index for sub in subs_by_contest_id[contest_id] if sub.verdict == 'OK']
+            min_unsolved = min((prob.rating for prob in problemset if prob.index not in solved), default=None)
+            max_solved   = max((prob.rating for prob in problemset if prob.index     in solved), default=None)
+            data.append((contest_date, min_unsolved, max_solved))
                     
         graph_image = _plot_extreme(handle, rating, data)
 
         embed = cf_color_embed()
-        embed.set_image(url=f'attachment://{graph_image.filename}')
-        embed.set_footer(text=f'Requested by {inter.author}', icon_url=inter.author.display_avatar)
+        attach_image(embed, graph_image)
+        set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=graph_image)
 
 

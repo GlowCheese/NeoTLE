@@ -1,10 +1,14 @@
 import logging
 
 from typing import Optional
-from util.cf_common import *
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
+
+# local imports
+from util.common_utils import *
+
+
 
 @dataclass
 class User:

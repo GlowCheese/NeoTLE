@@ -3,11 +3,12 @@ import logging
 import aiohttp
 import functools
 
-from util.errors import *
-from util.components import *
-from util.cf_common import make_from_dict
-
 logger = logging.getLogger(__name__)
+
+# local imports
+from util.cf_compos import *
+from util.error_handler import *
+from util.common_utils import make_from_dict
 
 
 

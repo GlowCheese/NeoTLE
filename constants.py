@@ -10,5 +10,5 @@ TEMP_DIR   = 'data/temp'
 ASSETS_DIR = 'data/assets'
 FONTS_DIR = os.path.join(ASSETS_DIR, 'fonts')
 
-NOTO_SANS_BOLD    = os.path.join(FONTS_DIR, 'NotoSansCJK-Bold.ttc')
-NOTO_SANS_REGULAR = os.path.join(FONTS_DIR, 'NotoSansCJK-Regular.ttc')
+CJK_BOLD    = os.path.join(FONTS_DIR, 'NotoSansCJK-Bold.ttc')
+CJK_REGULAR = os.path.join(FONTS_DIR, 'NotoSansCJK-Regular.ttc')
