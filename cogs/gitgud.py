@@ -7,14 +7,14 @@ from disnake.ext import commands
 # local imports
 from util import cf_api
 from util.wrapper import *
-import database.base as db
+import database.firebase as db
 from util.cf_compos import *
 from database.cache import *
 from util.paginator import *
 from cogs.playground import *
 from util.embeds_etc import *
 from util.common_utils import *
-from database.base import gitguddb
+from database.firebase import gitguddb
 
 logger = logging.getLogger(__name__)
 
@@ -163,7 +163,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         
         tag = gitguddb.get_info(user_id)['curr_tag']
         cfuser = userdat.get(user_id=user_id)
-        submissions = await cf_api.user.status(handle=cfuser.handle)
+        submissions = await cf_api.user.status(handle=cfuser.handle, silent=True)
         if all(sub.problem.long_name != prob['name'] for sub in submissions):
             desc = "You have not solved this problem."
             return await inter.send(embed=embed_alert(description=desc))

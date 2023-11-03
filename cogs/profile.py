@@ -11,7 +11,7 @@ from util.wrapper import *
 from database.cache import *
 from util.paginator import *
 from util.embeds_etc import *
-from database.base import users 
+from database.firebase import users 
 from util.cf_compos import User
 from util.common_utils import *
 from util.error_handler import *
@@ -60,8 +60,14 @@ class Profile(commands.Cog, description = "No description"):
         await inter.edit_original_message(content="List of server members\' handle")
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
+    def check_handle_availability(self, author_id: int, handle: str):
+        user_id = users.retrieve_userid(handle=handle)
+        if user_id and user_id != author_id:
+            username = self.bot.get_user(user_id).name
+            raise HandleAlreadyTaken(username)
+
     @handle.sub_command(description="Set a handle for someone")
-    @is_admin(message="**Hint:** Try using </handle identify:1122947470578692126> command instead!")
+    @is_owner("**Hint:** Try using </handle identify:1122947470578692126> command instead!")
     async def set(self, inter: disnake.ApplicationCommandInteraction, handle: str, member: disnake.Member = None):
         """
         Link a codeforces account to discord account.
@@ -75,7 +81,8 @@ class Profile(commands.Cog, description = "No description"):
 
         # fetch user info
         if not member: member = inter.author
-        cfuser, = await cf_api.user.info(handles=[handle])
+        self.check_handle_availability(member.id, handle)
+        cfuser, = await cf_api.user.info(handles=[handle], silent=True)
 
         await userdat.set_handle(member.id, cfuser)
         await inter.send(embed = self.profile_embed(member, cfuser))
@@ -91,8 +98,9 @@ class Profile(commands.Cog, description = "No description"):
 
         await inter.response.defer()
         invoker = inter.author.mention
+        self.check_handle_availability(inter.author.id, handle)
 
-        cfuser, = await cf_api.user.info(handles=[handle])
+        cfuser, = await cf_api.user.info(handles=[handle], silent=True)
         problems = [prob for prob in problemdat.problems
                     if prob.rating is not None and prob.rating <= 1200]
 
@@ -147,7 +155,7 @@ class Profile(commands.Cog, description = "No description"):
             if cancel_wait in done: return
             cancel_wait.cancel()
 
-            subs = await cf_api.user.status(handle=handle, count=5)
+            subs = await cf_api.user.status(handle=handle, count=5, silent=True)
             if any(sub.problem.name == problem.name and sub.verdict == 'COMPILATION_ERROR'
                 and time.time() - sub.creationTimeSeconds < 60 for sub in subs):
                 await userdat.set_handle(inter.author.id, cfuser)

@@ -41,9 +41,13 @@ class HandleInvalidError(TrueApiError):
         self.handle = handle
 
 class HandleNotRated(OrdinaryError):
-    def __init__(self, comment, handle):
-        super().__init__(comment, f'`User {handle}` is not rated')
+    def __init__(self, handle):
+        super().__init__(f'User `{handle}` is not a rated user on Codeforces')
         self.handle = handle
+
+class HandleAlreadyTaken(OrdinaryError):
+    def __init__(self, username):
+        super().__init__(f'This handle is already taken by `{username}`')
 
 class NoHandleSet(OrdinaryError):
     def __init__(self, author):

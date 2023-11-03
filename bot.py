@@ -10,7 +10,7 @@ from util.error_handler import bot_error_handler
 # local imports
 import font_loader as font_loader
 from constants import *
-import database.base as db
+import database.firebase as db
 
 
 

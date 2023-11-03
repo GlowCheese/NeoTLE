@@ -6,7 +6,7 @@ from collections import defaultdict
 # local imports
 from util.embeds_etc import *
 from database.cache import userdat
-from database.base import gitguddb
+from database.firebase import gitguddb
 from util.error_handler import NoHandleSet
 
 logger = logging.getLogger(__name__)
@@ -63,14 +63,32 @@ def is_admin(message: str = None):
             if (
                 (
                     inter.guild is not None
-                    and inter.guild.owner_id == inter.autor.id
+                    and inter.guild.owner_id == inter.author.id
                 )
                 or await self.bot.is_owner(inter.author)
                 or inter.author.guild_permissions.administrator
             ):
                 return await fun(self, inter, *args, **kwargs)
             embeds = [embed_alert(description="Sorry, this is an admin-only command 🤨")]
-            embeds.append(disnake.Embed(description=message, color=0xffffff))
+            if message: embeds.append(embed_white(description=message))
+            await inter.send(embeds=embeds, ephemeral=True)
+        return f
+    return guard
+
+
+#-------------------#
+#    OWNER CHECK    #
+#-------------------#
+
+def is_owner(message: str = None):
+    def guard(fun):
+        @functools.wraps(fun)
+        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+            if await self.bot.is_owner(inter.author):
+                return await fun(self, inter, *args, **kwargs)
+            desc = 'Sorry, this is an owner-only command 🤨'
+            embeds = [embed_alert(description=desc)]
+            if message: embeds.append(embed_white(description=message))
             await inter.send(embeds=embeds, ephemeral=True)
         return f
     return guard

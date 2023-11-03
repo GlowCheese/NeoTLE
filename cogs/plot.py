@@ -118,8 +118,8 @@ class Plot(commands.Cog, description = "I plot graphs"):
 
         changes: list[RatingChange] = []
         for handle in handles:
-            change = await cf_api.user.rating(handle=handle)
-            if not change: raise HandleNotRated(handle=handle)
+            change = await cf_api.user.rating(handle=handle, silent=True)
+            if not change: raise HandleNotRated(handle)
             changes.append(change)
 
         if '+peak' in args:
@@ -155,8 +155,8 @@ class Plot(commands.Cog, description = "I plot graphs"):
             if not cfuser: raise NoHandleSet(inter.author)
             handle = cfuser.handle
 
-        changes = await cf_api.user.rating(handle=handle)
-        if not changes: raise HandleNotRated(handle=handle)
+        changes = await cf_api.user.rating(handle=handle, silent=True)
+        if not changes: raise HandleNotRated(handle)
         rating = max(changes,
                      key=lambda change: change.ratingUpdateTimeSeconds).newRating
 
@@ -166,7 +166,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
                        if change.ratingUpdateTimeSeconds >= since]
         
         subs_by_contest_id: dict[int, list[Submission]] = {contest_id: [] for contest_id in contest_ids}
-        for sub in await cf_api.user.status(handle=handle):
+        for sub in await cf_api.user.status(handle=handle, silent=True):
             if sub.problem.rating is not None \
             and sub.contestId in subs_by_contest_id \
             and sub.author.participantType == 'CONTESTANT':

@@ -4,10 +4,10 @@ import logging
 from disnake.ext import commands
 
 # local import
+from util.wrapper import *
 from util.embeds_etc import *
 from util.common_utils import *
-from database.base import users
-from util.wrapper import is_admin
+from database.firebase import users
 from database.cache import userdat
 
 logger = logging.getLogger(__name__)    
@@ -74,11 +74,9 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
             embeds = [embed_alert(description=str(e))]
             if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
                 msg = "**Hint:** This error usually occurs when:\n" \
-                      "- The bot don\'t have `Role Manage` permission, or" \
-                      "- A Codeforces rank has a higer role than the bot." \
-                      "Please go the Server Settings and check " \
-                      "if the conditions are met, then try again."
-                embeds.append(disnake.Embed(description=msg, color=0xffffff))
+                      "- The bot doesn\'t have `Manage Roles` permission, or\n" \
+                      "- Some Codeforces rank has a higher role than the bot."
+                embeds.append(embed_white(description=msg))
             await inter.send(embeds=embeds)
 
     @tle.sub_command(description='Update roles for Codeforces handles')
@@ -88,7 +86,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
 
         members: list[disnake.Member] = [
             member for user_id, _ in users.fetchall()
-            if (member := inter.guild.get_member(user_id)) is not None
+            if (member := inter.guild.get_member(user_id))
         ]
 
         try:
@@ -96,20 +94,18 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
             if missing_role:
                 embeds: list[disnake.Embed] = []
                 embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))
-                desc = f'**Hint:** Use </tle createrole:1124243514037911633> to create missing roles.'
-                embeds.append(disnake.Embed(description=desc, color=0xffffff))
-                await inter.send(embeds=embeds)
+                desc = f'**Hint:** Use </tle createrole:1124243514037911633> to create missing roles!'
+                embeds.append(embed_white(description=desc))
+                await inter.send(embeds=embeds, ephemeral=True)
             else:
                 await inter.send(embed=embed_success(description="Roles updated successfully!"))
         except Exception as e:
             embeds = [embed_alert(description=str(e))]
             if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
                 desc = "**Hint:** This error usually occurs when:\n" \
-                       "- The bot don\'t have `Role Manage` permission, or\n" \
-                       "- A Codeforces rank has a higer role than the bot.\n" \
-                       "Please go the Server Settings and check " \
-                       "if the conditions are met, then try again."
-                embeds.append(disnake.Embed(description=desc, color=0xffffff))
+                       "- The bot doesn\'t have `Manage Roles` permission, or\n" \
+                       "- Some Codeforces rank has a higher role than the bot."
+                embeds.append(embed_white(description=desc))
             await inter.send(embeds=embeds)
 
 
@@ -122,13 +118,13 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         await inter.edit_original_message(content=f'REST API latency: {int(duration)}ms\nGateway API latency: {int(self.bot.latency * 1000)}ms')
 
     @tle.sub_command(description = 'This is owner-only command.')
-    @commands.is_owner()
+    @is_owner()
     async def say(self, inter: disnake.ApplicationCommandInteraction, msg: str):
         await inter.channel.send(msg)
         await inter.send("Sent!", ephemeral = True, delete_after=1)
 
     @tle.sub_command(description = 'This is owner-only command.')
-    @commands.is_owner()
+    @is_owner()
     async def send(self, inter: disnake.ApplicationCommandInteraction, user_id: str, msg: str):
         user = await self.bot.fetch_user(int(user_id))
         await user.create_dm()
@@ -137,24 +133,24 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         logger.info(f"Message sent to {user.name}: {msg}")
 
     @commands.message_command(description = 'This is owner-only command.')
-    @commands.is_owner()
+    @is_owner()
     async def reply(self, inter: disnake.ApplicationCommandInteraction, msg: disnake.Message):
         await inter.response.send_modal(ReplyModal(msg))
 
     @tle.sub_command(description='Print bot guilds')
-    @commands.is_owner()
+    @is_owner()
     async def guilds(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with info on the bot's guilds"""
         await inter.send(f'I\'m in {len(self.bot.guilds)} server!')
 
     @tle.sub_command(description='Print bot users')
-    @commands.is_owner()
+    @is_owner()
     async def users(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with info on the bot's guilds"""
         await inter.send(f'I\'m have {sum(guild.member_count for guild in self.bot.guilds)} users!')
 
     @tle.sub_command(description='Shutdown TLE')
-    @commands.is_owner()
+    @is_owner()
     async def kill(self, inter: disnake.ApplicationCommandInteraction):
         embed = embed_cheese(description='eweeeeeeeh')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
@@ -169,7 +165,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         exit()
 
     @tle.sub_command(description='Restart TLE')
-    @commands.is_owner()
+    @is_owner()
     async def restart(self, inter: disnake.ApplicationCommandInteraction):
         embed = embed_cheese(description='ご主人 様、 さようなら！')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
@@ -188,28 +184,6 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         """Replies with how long TLE has been up."""
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time) + '.')
 
-    @tle.sub_command(description='Test')
-    async def rr(self, inter: disnake.ApplicationCommandInteraction):
-        embed = embed_success(title="Free Robux")
-        embed.description = "First Person to click this button win"\
-                            "\n5000 robux && 1e9 social credits!!!!"
-
-        button = disnake.ui.Button(label=f"Smash Me!", style=disnake.ButtonStyle.green)
-        view = disnake.ui.View()
-
-        async def button_callback(message_inter: disnake.MessageInteraction):
-            await message_inter.response.defer()
-            await message_inter.author.send(content="There is no robux for u, only a cat :< Enjoy ~~")
-            await message_inter.author.send(content="https://pbs.twimg.com/media/F7Ts8elWMAANN7J?format=jpg&name=medium")
-            button.disabled = True
-            button.label = f"{message_inter.author.name} pressed this button 💀"
-            view.clear_items().add_item(button)
-            await inter.edit_original_message(view=view)
-        button.callback = button_callback
-
-        view.add_item(button)
-        await inter.send(embed=embed, view=view)
-    
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

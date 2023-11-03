@@ -6,7 +6,7 @@ logger = logging.getLogger(__name__)
 # local imports
 from util import cf_api
 from util.cf_compos import * 
-from database.base import users
+from database.firebase import users
 from util.paginator import chunkify
 
 
@@ -85,7 +85,7 @@ class userdat:
         if user_id: handle = users.fetch_handle(user_id)
         if handle:
             users.remove_handle(handle)
-            cfuser, = await cf_api.user.info(handles=[handle])
+            cfuser, = await cf_api.user.info(handles=[handle], silent=True)
             userdat.users.remove(cfuser)
 
     @staticmethod
@@ -94,7 +94,7 @@ class userdat:
         userdat.users.clear()
 
         new_users = []
-        for chunk in chunkify(user_pairs, 100):
+        for chunk in chunkify(user_pairs, 50):
             handles = [x[1] for x in chunk]
             new_users += await cf_api.user.info(handles=handles, silent=True)
             await asyncio.sleep(1)

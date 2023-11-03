@@ -1,6 +1,7 @@
 import os
 import time
 import random
+import warnings
 import firebase_admin
 
 from typing import Optional
@@ -11,6 +12,11 @@ from google.cloud.firestore_v1.query import Query
 
 # local imports
 from util.cf_compos import Problem
+
+# suppress warnings
+warnings.filterwarnings("ignore", category=UserWarning,
+message="Detected filter using positional arguments. "
+"Prefer using the 'filter' keyword argument instead.")
 
 
 
@@ -47,6 +53,14 @@ class users:
         table = db.collection('users')
         doc = table.document(str(user_id)).get()
         return doc.to_dict()['handle'] if doc.exists else ""
+    
+    @staticmethod
+    def retrieve_userid(handle: str):
+        table = db.collection('users')
+        query = table.where('handle', '==', handle).get()
+        for doc in query:
+            return int(doc.id)
+        return None
 
     @staticmethod
     def set_handle(user_id: int, handle: str):
@@ -89,13 +103,14 @@ class gitguddb:
     @staticmethod
     def get_active_problem(user_id: int) -> Optional[tuple[str, str]]:
         table = db.collection('gitlog')
-        query = table.filter()
-        # where('user_id', '==', str(user_id)) \
-        #              .where('status', '==', 'Ongoing').get()
+        query = table.where('user_id', '==', str(user_id)) \
+                     .where('status', '==', 'Ongoing').get()
     
         for doc in query:
             data = doc.to_dict()
             return {'name': data['prob_name'], 'url': data['prob_url']}
+    
+        return None
 
     @staticmethod
     def next_tag(user_id: int) -> str:

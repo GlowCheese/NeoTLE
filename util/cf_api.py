@@ -95,7 +95,7 @@ class user:
         return result
     
     @staticmethod
-    async def rating(*, handle: str):
+    async def rating(*, handle: str, silent: bool = False) -> list[RatingChange]:
         params = {'handle': handle}
         try:
             resp = await _query_api('user.rating', params)
@@ -108,14 +108,14 @@ class user:
         return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
     
     @staticmethod
-    async def status(*, handle: str, from_=None, count=None) -> list[Submission]:
+    async def status(*, handle: str, from_=None, count=None, silent=False) -> list[Submission]:
         params = {'handle': handle}
         if from_ is not None:
             params['from'] = from_
         if count is not None:
             params['count'] = count
         try:
-            resp = await _query_api('user.status', params)
+            resp = await _query_api('user.status', params, silent)
         except TrueApiError as e:
             if 'not found' in e.comment:
                 raise HandleNotFoundError(e.comment, handle)
@@ -138,7 +138,7 @@ class contest:
 
     @staticmethod
     async def standings(*, contest_id, from_=None, count=None, handles=None, room=None,
-                        show_unofficial=None):
+                        show_unofficial=None) -> tuple[Contest, list[Problem], list[RanklistRow]]:
         params = {'contestId': contest_id}
         if from_ is not None:
             params['from'] = from_
