@@ -6,6 +6,7 @@ import functools
 logger = logging.getLogger(__name__)
 
 # local imports
+from typing import List
 from util.cf_compos import *
 from util.error_handler import *
 from util.common_utils import make_from_dict
@@ -65,7 +66,7 @@ async def _query_api(path, data=None, silent=False):
 
 class problemset:
     @staticmethod
-    async def problems(*, tags=None, silent=False) -> tuple[list[Problem], list[ProblemStatistics]]:
+    async def problems(*, tags=None, silent=False) -> tuple[List[Problem], List[ProblemStatistics]]:
         params = {}
         if tags is not None:
             params['tags'] = ';'.join(tags)
@@ -77,7 +78,7 @@ class problemset:
     
 class user:
     @staticmethod
-    async def info(*, handles: list[str], silent: bool = False) -> list[User]:
+    async def info(*, handles: List[str], silent: bool = False) -> List[User]:
         params = {'handles': ';'.join(handles)}
         try:
             resp = await _query_api('user.info', params, silent)
@@ -95,7 +96,7 @@ class user:
         return result
     
     @staticmethod
-    async def rating(*, handle: str, silent: bool = False) -> list[RatingChange]:
+    async def rating(*, handle: str, silent: bool = False) -> List[RatingChange]:
         params = {'handle': handle}
         try:
             resp = await _query_api('user.rating', params)
@@ -108,7 +109,7 @@ class user:
         return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
     
     @staticmethod
-    async def status(*, handle: str, from_=None, count=None, silent=False) -> list[Submission]:
+    async def status(*, handle: str, from_=None, count=None, silent=False) -> List[Submission]:
         params = {'handle': handle}
         if from_ is not None:
             params['from'] = from_
@@ -131,14 +132,14 @@ class user:
 
 class contest:
     @staticmethod
-    async def list(*, gym=None, silent=False) -> list[Contest]:
+    async def list(*, gym=None, silent=False) -> List[Contest]:
         params = {}
         resp = await _query_api('contest.list', params, silent=silent)
         return [make_from_dict(Contest, contest_dict) for contest_dict in resp]
 
     @staticmethod
     async def standings(*, contest_id, from_=None, count=None, handles=None, room=None,
-                        show_unofficial=None) -> tuple[Contest, list[Problem], list[RanklistRow]]:
+                        show_unofficial=None) -> tuple[Contest, List[Problem], List[RanklistRow]]:
         params = {'contestId': contest_id}
         if from_ is not None:
             params['from'] = from_

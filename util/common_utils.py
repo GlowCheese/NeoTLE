@@ -1,6 +1,8 @@
 import time
 import math
 import disnake
+
+from typing import List
 from datetime import datetime
 from dataclasses import dataclass
 
@@ -142,7 +144,7 @@ CF_ALL_TAGS = [
     "two pointers",
 ]
 
-def translate_tags(arr: list[str]) -> list[str]:
+def translate_tags(arr: List[str]) -> List[str]:
     result = []
     for tag in CF_ALL_TAGS:
         tmp = tag.split(' ')

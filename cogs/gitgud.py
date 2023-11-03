@@ -5,14 +5,15 @@ import disnake
 from disnake.ext import commands
 
 # local imports
+from typing import List
 from util import cf_api
 from util.wrapper import *
-import database.firebase as db
 from util.cf_compos import *
 from database.cache import *
 from util.paginator import *
 from cogs.playground import *
 from util.embeds_etc import *
+import database.firebase as db
 from util.common_utils import *
 from database.firebase import gitguddb
 
@@ -92,7 +93,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         tag_stats = info['statistics'][tag]
         rating = max(800, min(3500, tag_stats['elo']))
 
-        unsolved_problems: list[Problem] = []
+        unsolved_problems: List[Problem] = []
         while rating <= 3500:
             unsolved_problems = await find_problem(cfuser.handle, rating, [tag], strict=True)
             if unsolved_problems: break
@@ -259,7 +260,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         
         chunks = chunkify(fixed, 15)
         titles = ['#', 'Problem', 'Tag', 'Rating', 'Status', 'Time']
-        pages: list[disnake.Embed] = [
+        pages: List[disnake.Embed] = [
             embed_cheese(description="```" + maketable([titles] + chunk, '><<<<<<') + "```")
             for chunk in chunks
         ]

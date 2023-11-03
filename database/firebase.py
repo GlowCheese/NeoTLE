@@ -4,8 +4,8 @@ import random
 import warnings
 import firebase_admin
 
-from typing import Optional
 from ast import literal_eval
+from typing import List, Optional
 from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1 import Client
 from google.cloud.firestore_v1.query import Query
@@ -70,7 +70,7 @@ class users:
         doc_ref.set({'handle': handle})
 
     @staticmethod
-    def fetchall() -> list[tuple[int, str]]:
+    def fetchall() -> List[tuple[int, str]]:
         query = db.collection('users').get()
         return [(int(doc.id), doc.to_dict()['handle']) for doc in query]
 
@@ -222,7 +222,7 @@ class gitguddb:
         }
 
     @staticmethod
-    def get_log(user_id: int) -> list[dict]:
+    def get_log(user_id: int) -> List[dict]:
         table = db.collection('gitlog')
         query = table.where('user_id', '==', str(user_id)) \
                      .order_by('issue_time', direction=Query.DESCENDING).get()

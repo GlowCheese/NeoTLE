@@ -6,15 +6,16 @@ import logging
 from disnake.ext import commands
 
 # local imports
+from typing import List
 from util import cf_api
 from util.wrapper import *
 from database.cache import *
 from util.paginator import *
 from util.embeds_etc import *
-from database.firebase import users 
 from util.cf_compos import User
 from util.common_utils import *
 from util.error_handler import *
+from database.firebase import users 
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ class Profile(commands.Cog, description = "No description"):
         await inter.response.defer()
         
         user_pairs = users.fetchall()
-        users_info: list[tuple[str, User]] = []
+        users_info: List[tuple[str, User]] = []
 
         for userid, handle in user_pairs:
             member = inter.guild.get_member(userid)
@@ -50,9 +51,9 @@ class Profile(commands.Cog, description = "No description"):
         fixed = [[str(i+1), x[0], x[1].handle,
                   x[1].ratingrank] for i, x in enumerate(users_info)]
 
-        chunks: list[list[list[str]]] = chunkify(fixed, 15)
+        chunks: List[List[List[str]]] = chunkify(fixed, 15)
         titles = ['#', 'Name', 'Handle', 'Rating']
-        pages: list[disnake.Embed] = [
+        pages: List[disnake.Embed] = [
             embed_cheese(description=f"```{maketable([titles] + chunk, '><<<')}```")
             for chunk in chunks
         ]

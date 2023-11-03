@@ -5,6 +5,7 @@ import asyncio
 from disnake.ext import commands
 
 # local imports
+from typing import List
 from util import cf_api
 from util.wrapper import *
 from database.cache import *
@@ -19,10 +20,10 @@ logger = logging.getLogger(__name__)
 async def find_problem(
     handle: str,
     rating: int,
-    query_tags: list[str] = [],
-    excluded_tags: list[str] = [],
+    query_tags: List[str] = [],
+    excluded_tags: List[str] = [],
     strict: bool = False
-) -> list[Problem]:
+) -> List[Problem]:
     if rating % 100 != 0: return []
 
     # fetching problemset
@@ -30,7 +31,7 @@ async def find_problem(
     submissions = await cf_api.user.status(handle=handle, silent=True)
     blacklist = list(set(sub.problem.name for sub in submissions if sub.verdict == 'OK'))
 
-    unsolved_problems: list[Problem] = [
+    unsolved_problems: List[Problem] = [
         problem for problem in problemset
         if problem.rating == rating
         and "*special" not in problem.tags
@@ -76,7 +77,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         if rating % 100 != 0:
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
-        query_tags: list[str] = []
+        query_tags: List[str] = []
         if tags: query_tags = [tag.lower().strip() for tag in tags.split(' ')]
 
         excluded_tags = [tag[1:] for tag in query_tags if tag[0] == '~']
@@ -173,7 +174,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         await inter.response.defer()
 
         if not param: param = ""
-        param: list[str] = param.split()
+        param: List[str] = param.split()
         hardest = "hardest" in param
         if hardest: param.remove("hardest")
 
@@ -183,7 +184,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             else: raise NoHandleSet(inter.author)
 
         param = translate_tags(param)
-        submissions: list[Submission] = [
+        submissions: List[Submission] = [
             sub for i, sub
             in enumerate(await cf_api.user.status(handle=handle, silent=True))
             if sub.verdict == 'OK' and sub.problem.all_tag_matched(param)
@@ -197,7 +198,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         if hardest: submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
 
         sub_chunk = chunkify(submissions[:100], 10)
-        pages: list[disnake.Embed] = []
+        pages: List[disnake.Embed] = []
         for chunk in sub_chunk:
             embed = embed_cheese(description="")
             for sub in chunk:

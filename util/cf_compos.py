@@ -1,6 +1,6 @@
 import logging
 
-from typing import Optional
+from typing import List, Optional
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ class Problem:
     type: str
     points: float
     rating: int
-    tags: list[str]
+    tags: List[str]
 
     @property
     def alias(self) -> str:
@@ -74,14 +74,14 @@ class Problem:
     def url(self) -> str:
         return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
 
-    def matching_tags(self, query_tags) -> Optional[list[str]]:
+    def matching_tags(self, query_tags) -> Optional[List[str]]:
         matches = set()
         for query_tag in query_tags:
             if query_tag in self.tags:
                 matches.add(query_tag)
         return list(matches)
 
-    def all_tag_matched(self, query_tags) -> Optional[list[str]]:
+    def all_tag_matched(self, query_tags) -> Optional[List[str]]:
         return len(query_tags) == len(self.matching_tags(query_tags))
     
 @dataclass
@@ -93,7 +93,7 @@ class ProblemStatistics:
 @dataclass
 class Party:
     contestId: int
-    members: list[Member]
+    members: List[Member]
     participantType: str
     teamId: int
     teamName: str
@@ -152,7 +152,7 @@ class RanklistRow:
    rank: int
    points: int 
    penalty: int 
-   problemResults: list[ProblemResult]
+   problemResults: List[ProblemResult]
 
 @dataclass
 class RatingChange:

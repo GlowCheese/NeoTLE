@@ -7,6 +7,7 @@ from matplotlib import pyplot as plt
 from matplotlib import lines as mlines
 
 # local imports
+from typing import List
 from util import cf_api
 from database.cache import *
 from util.embeds_etc import *
@@ -43,7 +44,7 @@ def _plot_rating(handles, changes, mark='o') -> disnake.File:
 
 def _plot_extreme(
     handle: str, rating: int,
-    data: list[tuple[dt.datetime, Optional[int], Optional[int]]]
+    data: List[tuple[dt.datetime, Optional[int], Optional[int]]]
 ) -> disnake.File:
     regular, fullsolves, nosolves = [], [], []
     for t, mn, mx in data:
@@ -116,7 +117,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
         args = args.split(' ')
         peak = '+peak' in args
 
-        changes: list[RatingChange] = []
+        changes: List[RatingChange] = []
         for handle in handles:
             change = await cf_api.user.rating(handle=handle, silent=True)
             if not change: raise HandleNotRated(handle)
@@ -165,14 +166,14 @@ class Plot(commands.Cog, description = "I plot graphs"):
         contest_ids = [change.contestId for change in changes
                        if change.ratingUpdateTimeSeconds >= since]
         
-        subs_by_contest_id: dict[int, list[Submission]] = {contest_id: [] for contest_id in contest_ids}
+        subs_by_contest_id: dict[int, List[Submission]] = {contest_id: [] for contest_id in contest_ids}
         for sub in await cf_api.user.status(handle=handle, silent=True):
             if sub.problem.rating is not None \
             and sub.contestId in subs_by_contest_id \
             and sub.author.participantType == 'CONTESTANT':
                 subs_by_contest_id[sub.contestId].append(sub)
 
-        data: list[tuple[dt.datetime, Optional[int], Optional[int]]] = []
+        data: List[tuple[dt.datetime, Optional[int], Optional[int]]] = []
         for change in changes:
             if change.ratingUpdateTimeSeconds < since: continue
 

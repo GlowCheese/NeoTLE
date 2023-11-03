@@ -4,6 +4,7 @@ import asyncio
 logger = logging.getLogger(__name__)
 
 # local imports
+from typing import List
 from util import cf_api
 from util.cf_compos import * 
 from database.firebase import users
@@ -14,10 +15,10 @@ from util.paginator import chunkify
 # contest cache #
 #---------------#
 class contestdat:
-    contests: list[Contest] = []
+    contests: List[Contest] = []
 
     @staticmethod
-    def get(contest_id: int = None, phase: str = None) -> list[Contest]:
+    def get(contest_id: int = None, phase: str = None) -> List[Contest]:
         if contest_id:
             return [x for x in contestdat.contests if x.id == contest_id]
         elif phase:
@@ -39,10 +40,10 @@ class contestdat:
 # problem cache #
 #---------------#
 class problemdat:
-    problems: list[Problem] = []
+    problems: List[Problem] = []
 
     @staticmethod
-    def get(*, contest_id: int = None, rating: int = None) -> list[Problem]:
+    def get(*, contest_id: int = None, rating: int = None) -> List[Problem]:
         return [x for x in problemdat.problems
                 if  (not rating     or x.rating    == rating)
                 and (not contest_id or x.contestId == contest_id)
@@ -62,7 +63,7 @@ class problemdat:
 # cf user cache #
 #---------------#
 class userdat:
-    users: list[User] = []
+    users: List[User] = []
 
     @staticmethod
     def get(*, handle: str = None, user_id: int = None) -> Optional[User]:

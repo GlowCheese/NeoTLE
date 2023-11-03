@@ -4,17 +4,18 @@ import logging
 from disnake.ext import commands
 
 # local import
+from typing import List
 from util.wrapper import *
 from util.embeds_etc import *
 from util.common_utils import *
-from database.firebase import users
 from database.cache import userdat
+from database.firebase import users
 
 logger = logging.getLogger(__name__)    
 
 
 
-async def update_members_role(guild: disnake.Guild, members: list[disnake.Member]) -> str:
+async def update_members_role(guild: disnake.Guild, members: List[disnake.Member]) -> str:
     rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_TITLE}
 
     for member in members:
@@ -84,7 +85,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        members: list[disnake.Member] = [
+        members: List[disnake.Member] = [
             member for user_id, _ in users.fetchall()
             if (member := inter.guild.get_member(user_id))
         ]
@@ -92,7 +93,7 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         try:
             missing_role = await update_members_role(inter.guild, members)
             if missing_role:
-                embeds: list[disnake.Embed] = []
+                embeds: List[disnake.Embed] = []
                 embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))
                 desc = f'**Hint:** Use </tle createrole:1124243514037911633> to create missing roles!'
                 embeds.append(embed_white(description=desc))
