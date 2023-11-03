@@ -20,7 +20,8 @@ async def find_problem(
     handle: str,
     rating: int,
     query_tags: list[str] = [],
-    excluded_tags: list[str] = []
+    excluded_tags: list[str] = [],
+    strict: bool = False
 ) -> list[Problem]:
     if rating % 100 != 0: return []
 
@@ -33,10 +34,19 @@ async def find_problem(
         problem for problem in problemset
         if problem.rating == rating
         and "*special" not in problem.tags
-        and problem.tag_matches(query_tags) is not None
-        and problem.tag_matches_or(excluded_tags) is None
+        and (
+            not query_tags
+            or problem.matching_tags(query_tags)
+        )
+        and not problem.matching_tags(excluded_tags)
         and problem.name not in blacklist
     ]
+
+    if strict:
+        unsolved_problems = [
+            problem for problem in unsolved_problems
+            if problem.all_tag_matched(query_tags)
+        ]
 
     return unsolved_problems
 
@@ -53,7 +63,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         Parameters
         ----------
         rating: Rating of the problem to be suggested
-        tags: Tags for the problem (separated by commas)
+        tags: Problem's tags (separated by spaces)
         """
 
         await inter.response.defer()
@@ -67,10 +77,13 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
         query_tags: list[str] = []
-        if tags: query_tags = [tag.lower().strip() for tag in tags.split(',')]
+        if tags: query_tags = [tag.lower().strip() for tag in tags.split(' ')]
 
         excluded_tags = [tag[1:] for tag in query_tags if tag[0] == '~']
         query_tags = [tag for tag in query_tags if tag[0] != '~']
+
+        query_tags = translate_tags(query_tags)
+        excluded_tags = translate_tags(excluded_tags)
 
         unsolved_problems = await find_problem(handle, rating, query_tags, excluded_tags)
         if not unsolved_problems:
@@ -92,9 +105,8 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             embed.description = contestdat.get(contest_id=contest_id)[0].name
             embed.add_field("Rating", f"`{rating}`")
             
-            tag_matched = problem.tag_matches_or(query_tags=query_tags)
-            if tag_matched:
-                tags = ', '.join(tag_matched)
+            if query_tags:
+                tags = ', '.join(problem.matching_tags(query_tags))
                 embed.add_field("Matched tags", tags)
             if excluded_tags:
                 tags = ', '.join(excluded_tags)
@@ -170,8 +182,9 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             if cfuser: handle = cfuser.handle
             else: raise NoHandleSet(inter.author)
 
+        param = translate_tags(param)
         submissions = [sub for sub in await cf_api.user.status(handle=handle) if sub.verdict == 'OK']
-        submissions = [sub for i, sub in enumerate(submissions) if sub.problem.tag_matches(param)
+        submissions = [sub for i, sub in enumerate(submissions) if sub.problem.all_tag_matched(param)
                        and all(sub.problem.name != other.problem.name for other in submissions[:i])]
 
         if not submissions:

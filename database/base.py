@@ -1,85 +1,31 @@
+import os
 import time
 import random
-import logging
-import psycopg2
+import firebase_admin
 
 from typing import Optional
 from ast import literal_eval
+from firebase_admin import credentials, firestore
+from google.cloud.firestore_v1 import Client
+from google.cloud.firestore_v1.query import Query
 
 # local imports
 from util.cf_compos import Problem
 
-logger = logging.getLogger(__name__)
 
 
-class Database():
-    def __init__(self) -> None:
-        self.conn = psycopg2.connect(
-            database="userdb",
-            user="postgres",
-            password = "13022004"
-        )
-        self.conn.autocommit = True
-        self.cursor = self.conn.cursor()
+db: Client = None
 
-        #------------------#
-        # initialize table #
-        #------------------#
-        self.cursor.execute('''
-            CREATE TABLE IF NOT EXISTS users (
-                user_id             TEXT,
-                handle              TEXT
-            )
-        ''')
-        self.cursor.execute('''
-            CREATE TABLE IF NOT EXISTS gitgud (
-                user_id             TEXT,
-                prev_tag            TEXT,
-                curr_tag            TEXT,
-                statistics          TEXT
-            )
-        ''')
-        self.cursor.execute('''
-            CREATE TABLE IF NOT EXISTS gitlog (
-                user_id             TEXT,
-                prob_name           TEXT,
-                prob_url            TEXT,
-                prob_tag            TEXT,
-                prob_rating         INTEGER,
-                issue_time          TEXT,
-                finish_time         TEXT,
-                status              TEXT
-            )
-        ''')
-
-    def __del__(self):
-        self.conn.close()
-
-
-
-db: Database
-def init():
-    conn = psycopg2.connect(
-        database="postgres",
-        user="postgres",
-        password="13022004"
-    )
-    conn.autocommit = True
-    cursor = conn.cursor()
-
-    #------------------------#
-    # create database userdb #
-    #------------------------#
-    cursor.execute("SELECT 1 FROM pg_catalog.pg_database WHERE datname = 'userdb'")
-    exists = cursor.fetchone()
-    if exists:
-        logger.info("Creating userdb: skipped.")
-    else:
-        cursor.execute("CREATE DATABASE userdb")
-        logger.info("Creating userdb: success!")
-
+def firebase_init():
     global db
-    db = Database()
+    if not os.path.exists('firebase-credentials.json'):
+        raise FileNotFoundError("The 'firebase-credentials.json' file does not exist.")
+
+    cred = credentials.Certificate('firebase-credentials.json')
+    if not firebase_admin._apps:
+        firebase_admin.initialize_app(cred)
+    
+    db = firestore.client()
 
     
 
@@ -90,36 +36,29 @@ def init():
 class users:
     @staticmethod
     def remove_handle(handle: str):
-        db.cursor.execute('''
-            DELETE FROM users
-            WHERE handle = %s
-        ''', (handle,))
+        table = db.collection('users')
+        query = table.where('handle', '==', handle).get()
+
+        for doc in query:
+            doc.reference.delete()
 
     @staticmethod
     def fetch_handle(user_id: int) -> str:
-        db.cursor.execute('''
-            SELECT handle FROM users
-            WHERE user_id = %s
-        ''', (str(user_id),))
-
-        handle = db.cursor.fetchone()
-        return handle[0] if handle else ""
+        table = db.collection('users')
+        doc = table.document(str(user_id)).get()
+        return doc.to_dict()['handle'] if doc.exists else ""
 
     @staticmethod
     def set_handle(user_id: int, handle: str):
         users.remove_handle(handle)
 
-        db.cursor.execute('''
-            INSERT INTO users
-            VALUES (%s, %s)
-        ''', (str(user_id), handle))
+        doc_ref = db.collection('users').document(str(user_id))
+        doc_ref.set({'handle': handle})
 
     @staticmethod
     def fetchall() -> list[tuple[int, str]]:
-        db.cursor.execute('SELECT * from users')
-
-        res = db.cursor.fetchall()
-        return [(int(x[0]), x[1]) for x in res]
+        query = db.collection('users').get()
+        return [(int(doc.id), doc.to_dict()['handle']) for doc in query]
 
 
 
@@ -140,28 +79,30 @@ class gitguddb:
             "streak": 0, "coef": 0, "cnt": 0
         } for tag in GITGUD_TAGS}
 
-        db.cursor.execute('''
-            INSERT INTO gitgud
-            VALUES (%s, NULL, NULL, %s)
-        ''', (str(user_id), str(stats)))
+        table = db.collection('gitgud')
+        table.document(str(user_id)).set({
+            'prev_tag': None,
+            'curr_tag': None,
+            'statistics': str(stats)
+        })
 
     @staticmethod
     def get_active_problem(user_id: int) -> Optional[tuple[str, str]]:
-        db.cursor.execute('''
-            SELECT prob_name, prob_url FROM gitlog
-            WHERE user_id = %s AND status = 'Ongoing'
-        ''', (str(user_id),))
-
-        res = db.cursor.fetchone()
-        if not res: return None
-        return {'name': res[0], 'url': res[1]}
+        table = db.collection('gitlog')
+        query = table.filter()
+        # where('user_id', '==', str(user_id)) \
+        #              .where('status', '==', 'Ongoing').get()
     
+        for doc in query:
+            data = doc.to_dict()
+            return {'name': data['prob_name'], 'url': data['prob_url']}
+
     @staticmethod
     def next_tag(user_id: int) -> str:
-        info = gitguddb.get_info(user_id)
+        doc = db.collection('gitgud').document(str(user_id)).get()
         
-        prev_tag = info['prev_tag']
-        curr_tag = info['curr_tag']
+        prev_tag = doc.to_dict()['curr_tag']
+        curr_tag = doc.to_dict()['prev_tag']
         if curr_tag != prev_tag: return curr_tag
 
         while True:
@@ -170,31 +111,36 @@ class gitguddb:
             
     @staticmethod
     def set_active_prob(user_id: int, prob: Problem, tag: str):
-        prev_tag = gitguddb.get_info(user_id)['curr_tag']
+        doc = db.collection('gitgud').document(str(user_id)).get()
+        prev_tag = doc.to_dict()['curr_tag']
         issue_time = str(int(time.time()))
 
-        db.cursor.execute('''
-            UPDATE gitgud
-            SET
-                prev_tag = %s,
-                curr_tag = %s
-            WHERE user_id = %s
-        ''', (prev_tag, tag, str(user_id)))
+        doc.reference.update({
+            'prev_tag': prev_tag,
+            'curr_tag': tag
+        })
 
-        db.cursor.execute('''
-            INSERT INTO gitlog
-            VALUES (%s, %s, %s, %s, %s, %s, NULL, %s)
-        ''', (str(user_id), prob.long_name, prob.url,
-              tag, prob.rating, issue_time, 'Ongoing'))
+        db.collection('gitlog').document().set({
+            'user_id': str(user_id),
+            'prob_name': prob.long_name,
+            'prob_url': prob.url,
+            'prob_tag': tag,
+            'prob_rating': prob.rating,
+            'issue_time': issue_time,
+            'status': 'Ongoing'
+        })
         
     @staticmethod
     def change_log_status(user_id: int, status: str):
-        db.cursor.execute('''
-            UPDATE gitlog
-            SET status = %s, finish_time = %s
-            WHERE user_id = %s AND status = 'Ongoing'
-        ''', (status, str(int(time.time())), str(user_id)))
-        
+        table = db.collection('gitlog')
+        query = table.where('user_id', '==', str(user_id)) \
+                     .where('status', '==', 'Ongoing').get()
+        for doc in query:
+            doc.reference.update({
+                'status': status,
+                'finish_time': str(int(time.time()))
+            })
+
     @staticmethod
     def end(user_id: int, w: bool) -> int:
         info = gitguddb.get_info(user_id)
@@ -245,62 +191,51 @@ class gitguddb:
     
     @staticmethod
     def change_stats(user_id: int, stats: dict):
-        db.cursor.execute('''
-            UPDATE gitgud
-            SET statistics = %s
-            WHERE user_id = %s                  
-        ''', (str(stats), str(user_id)))
+        db.collection('gitgud').document(str(user_id)).update({
+            'statistics': str(stats)
+        })
     
     @staticmethod
     def get_info(user_id: int) -> Optional[dict]:
-        db.cursor.execute('''
-            SELECT * FROM gitgud
-            WHERE user_id = %s
-        ''', (str(user_id),))
-
-        res = db.cursor.fetchone()
-        if not res: return None
+        doc = db.collection('gitgud').document(str(user_id)).get()
+        data = doc.to_dict()
+        if not data: return None
         return {
-            'prev_tag': res[1],
-            'curr_tag': res[2],
-            'statistics': literal_eval(res[3])
+            'prev_tag': data['prev_tag'],
+            'curr_tag': data['curr_tag'],
+            'statistics': literal_eval(data['statistics'])
         }
-        
 
     @staticmethod
-    def get_log(user_id: int) -> list[dict[str]]:
-        db.cursor.execute("""
-            SELECT * FROM gitlog
-            WHERE user_id = %s
-            ORDER BY issue_time DESC
-        """, (str(user_id),))
+    def get_log(user_id: int) -> list[dict]:
+        table = db.collection('gitlog')
+        query = table.where('user_id', '==', str(user_id)) \
+                     .order_by('issue_time', direction=Query.DESCENDING).get()
 
         return [
             {
-                'name': res[1],
-                'tag': res[3],
-                'rating': res[4],
-                'time_spent': int(res[6]) - int(res[5]) if res[7] == "Ok" else None,
-                'status': res[7]
+                'name': doc.to_dict()['prob_name'],
+                'tag': doc.to_dict()['prob_tag'],
+                'rating': int(doc.to_dict()['prob_rating']),
+                'time_spent': int(doc.to_dict()['finish_time']) - int(doc.to_dict()['issue_time']) \
+                    if doc.to_dict()['status'] == "Ok" else None,
+                'status': doc.to_dict()['status']
             }
-            for res in db.cursor.fetchall()
+            for doc in query
         ]
-    
 
     @staticmethod
     def get_last_log(user_id: int) -> dict[str]:
-        db.cursor.execute("""
-            SELECT * FROM gitlog
-            WHERE user_id = %s
-            ORDER BY issue_time DESC
-        """, (str(user_id),))
-
-        res = db.cursor.fetchone()
-
-        return {
-            'name': res[1],
-            'tag': res[3],
-            'rating': res[4],
-            'time_spent': int(res[6]) - int(res[5]) if res[7] == "Ok" else None,
-            'status': res[7]
-        }
+        table = db.collection('gitlog')
+        query = table.where('user_id', '==', str(user_id)) \
+                     .order_by('issue_time', direction=Query.DESCENDING).get()
+        for doc in query:
+            data = doc.to_dict()
+            return {
+                'name': data['prob_name'],
+                'tag': data['prob_tag'],
+                'rating': int(data['prob_rating']),
+                'time_spent': int(data['finish_time']) - int(data['issue_time']) \
+                    if data['status'] == "Ok" else None,
+                'status': data['status']
+            }

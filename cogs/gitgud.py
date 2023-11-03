@@ -94,7 +94,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
         unsolved_problems: list[Problem] = []
         while rating <= 3500:
-            unsolved_problems = await find_problem(cfuser.handle, rating, [tag])
+            unsolved_problems = await find_problem(cfuser.handle, rating, [tag], strict=True)
             if unsolved_problems: break
             rating += 100
 

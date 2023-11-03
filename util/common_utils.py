@@ -99,10 +99,59 @@ def parse_date(arg):
         raise OrdinaryError(f'{arg} is an invalid date argument')
     
 
-#-------------------#
-#    MYSLANCIOUS    #
-#-------------------#
-    
+#---------------------#
+#    MISCELLANEOUS    #
+#---------------------#
+
+CF_ALL_TAGS = [
+    "2-sat",
+    "binary search",
+    "bitmasks",
+    "brute force",
+    "chinese remainder theorem",
+    "combinatorics",
+    "constructive algorithms",
+    "data structures",
+    "dfs and similar",
+    "divide and conquer",
+    "dp",
+    "dsu",
+    "expression parsing",
+    "fft",
+    "flows",
+    "games",
+    "geometry",
+    "graph matchings",
+    "graphs",
+    "greedy",
+    "hashing",
+    "implementation",
+    "interactive",
+    "math",
+    "matrices",
+    "meet-in-the-middle",
+    "number theory",
+    "probabilities",
+    "schedules",
+    "shortest paths",
+    "sortings",
+    "string suffix structures",
+    "strings",
+    "ternary search",
+    "trees",
+    "two pointers",
+]
+
+def translate_tags(arr: list[str]) -> list[str]:
+    result = []
+    for tag in CF_ALL_TAGS:
+        tmp = tag.split(' ')
+        for tag2 in arr:
+            if any(t.startswith(tag2) for t in tmp):
+                result.append(tag)
+                break
+    return result
+
 def make_from_dict(classname, json):
     field_vals = [json.get(field.name) for field in classname.__dataclass_fields__.values()]
     return classname(*field_vals) # helper function to convert a json to dictionary

@@ -74,27 +74,15 @@ class Problem:
     def url(self) -> str:
         return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
 
-    def tag_matches_or(self, query_tags) -> Optional[list[str]]:
-        """If any query tag is a substring of any problem tag, returns a list of matched tags."""
+    def matching_tags(self, query_tags) -> Optional[list[str]]:
         matches = set()
         for query_tag in query_tags:
-            curmatch = [tag for tag in self.tags if query_tag in tag]
-            if not curmatch: 
-                continue
-            matches.update(curmatch)
-        if len(matches) == 0:
-            return None
+            if query_tag in self.tags:
+                matches.add(query_tag)
         return list(matches)
 
-    def tag_matches(self, query_tags) -> Optional[list[str]]:
-        """If every query tag is a substring of any problem tag, returns a list of matched tags."""
-        matches = set()
-        for query_tag in query_tags:
-            curmatch = [tag for tag in self.tags if query_tag in tag]
-            if not curmatch:
-                return None
-            matches.update(curmatch)
-        return list(matches)
+    def all_tag_matched(self, query_tags) -> Optional[list[str]]:
+        return len(query_tags) == len(self.matching_tags(query_tags))
     
 @dataclass
 class ProblemStatistics:

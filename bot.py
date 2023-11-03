@@ -32,7 +32,7 @@ bot.load_extension('util.logger_etc')
 logging.info('The King has awoken!')
 
 # database
-db.init()
+db.firebase_init()
 bot.load_extension('database.cachesys')
 
 # error handler

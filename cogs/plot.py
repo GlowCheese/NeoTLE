@@ -45,7 +45,7 @@ def _plot_extreme(
     handle: str, rating: int,
     data: list[tuple[dt.datetime, Optional[int], Optional[int]]]
 ) -> disnake.File:
-    regular = fullsolves = nosolves = []
+    regular, fullsolves, nosolves = [], [], []
     for t, mn, mx in data:
         if mn and mx: regular.append((t, mn, mx))
         elif mx: fullsolves.append((t, mx))
