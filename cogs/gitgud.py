@@ -11,11 +11,11 @@ from util.wrapper import *
 from util.cf_compos import *
 from database.cache import *
 from util.paginator import *
-from cogs.playground import *
 from util.embeds_etc import *
 import database.firebase as db
 from util.common_utils import *
 from database.firebase import gitguddb
+from cogs.playground import find_problem
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +95,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
         unsolved_problems: List[Problem] = []
         while rating <= 3500:
-            unsolved_problems = await find_problem(cfuser.handle, rating, [tag], strict=True)
+            unsolved_problems = await find_problem(cfuser.handle, rating, rating, [tag], strict=True)
             if unsolved_problems: break
             rating += 100
 
@@ -116,17 +116,15 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             label=f"Cancel Challenge",
             style=disnake.ButtonStyle.red
         )
+
+        @interaction_check(inter, "Hey, don't press this button!")
         async def cancel_callback(button_inter: disnake.MessageInteraction):
-            if button_inter.author.id != inter.author.id:
-                content = "You don\'t have permission to press this button!"
-                await button_inter.send(content=content, ephemeral=True, delete_after=5)
-            else:
-                await button_inter.response.defer()
-                await inter.edit_original_message(
-                    view=None, content=None,
-                    embed=embed_neutral(description="Challenge has been cancelled.")
-                )
-                cancel_button.disabled = True
+            await button_inter.response.defer()
+            await inter.edit_original_message(
+                view=None, content=None,
+                embed=embed_neutral(description="Challenge has been cancelled.")
+            )
+            cancel_button.disabled = True
         async def cancelled():
             while not cancel_button.disabled:
                 await asyncio.sleep(1)

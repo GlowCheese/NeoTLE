@@ -1,8 +1,6 @@
 import logging
 import asyncio
 
-logger = logging.getLogger(__name__)
-
 # local imports
 from typing import List
 from util import cf_api
@@ -10,10 +8,13 @@ from util.cf_compos import *
 from database.firebase import users
 from util.paginator import chunkify
 
+logger = logging.getLogger(__name__)
+
 
 #---------------#
 # contest cache #
 #---------------#
+
 class contestdat:
     contests: List[Contest] = []
 
@@ -35,19 +36,32 @@ class contestdat:
             raise
 
 
-
 #---------------#
 # problem cache #
 #---------------#
+
 class problemdat:
     problems: List[Problem] = []
 
     @staticmethod
-    def get(*, contest_id: int = None, rating: int = None) -> List[Problem]:
-        return [x for x in problemdat.problems
-                if  (not rating     or x.rating    == rating)
-                and (not contest_id or x.contestId == contest_id)
-                ]
+    def get(
+        *, contest_id: int = None,
+        minRating: int = None, maxRating: int = None
+    ) -> List[Problem]:
+        res = [
+            x for x in problemdat.problems
+            if not contest_id or x.contestId == contest_id
+            and (
+                (not minRating or not maxRating)
+                or (
+                    x.rating
+                    and x.rating >= minRating
+                    and x.rating <= maxRating
+                )
+            )
+        ]
+
+        return res
     
     @staticmethod
     async def self_cache():
@@ -58,10 +72,10 @@ class problemdat:
             raise
 
 
-
 #---------------#
 # cf user cache #
 #---------------#
+
 class userdat:
     users: List[User] = []
 

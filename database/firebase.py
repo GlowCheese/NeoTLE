@@ -6,8 +6,8 @@ import firebase_admin
 
 from ast import literal_eval
 from typing import List, Optional
-from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1 import Client
+from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.query import Query
 
 # local imports
@@ -19,22 +19,17 @@ message="Detected filter using positional arguments. "
 "Prefer using the 'filter' keyword argument instead.")
 
 
-
 db: Client = None
 
 def firebase_init():
-    global db
-    if not os.path.exists('firebase-credentials.json'):
-        raise FileNotFoundError("The 'firebase-credentials.json' file does not exist.")
-
-    cred = credentials.Certificate('firebase-credentials.json')
+    cred = credentials.Certificate('credentials.json')
     if not firebase_admin._apps:
         firebase_admin.initialize_app(cred)
     
+    global db
     db = firestore.client()
 
     
-
 #--------------------#
 # profile db methods #
 #--------------------#
@@ -73,7 +68,6 @@ class users:
     def fetchall() -> List[tuple[int, str]]:
         query = db.collection('users').get()
         return [(int(doc.id), doc.to_dict()['handle']) for doc in query]
-
 
 
 #-------------------#

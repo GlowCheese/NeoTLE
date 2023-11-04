@@ -2,12 +2,11 @@ import asyncio
 import logging
 from disnake.ext import commands
 
-logger = logging.getLogger(__name__)
-
 # local imports
 from database.cache import *
 from util.error_handler import *
 
+logger = logging.getLogger(__name__)
 
 
 """ ================================================== """
@@ -38,7 +37,6 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
                 exit(0)
 
             await asyncio.sleep(2 * 60 * 60)
-
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

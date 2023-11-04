@@ -15,10 +15,10 @@ from util.embeds_etc import *
 from util.cf_compos import User
 from util.common_utils import *
 from util.error_handler import *
-from database.firebase import users 
+from database.firebase import users
+from cogs.playground import find_problem
 
 logger = logging.getLogger(__name__)
-
 
 
 class Profile(commands.Cog, description = "No description"):
@@ -102,10 +102,13 @@ class Profile(commands.Cog, description = "No description"):
         self.check_handle_availability(inter.author.id, handle)
 
         cfuser, = await cf_api.user.info(handles=[handle], silent=True)
-        problems = [prob for prob in problemdat.problems
-                    if prob.rating is not None and prob.rating <= 1200]
+        
+        problem: Problem = None
+        if problems := await find_problem(handle, maxRating=1200):
+            problem = problems[0]
+        else:
+            raise OrdinaryError("Sorry. Could you please try again?")
 
-        problem = random.choice(problems)
         embed = embed_cheese(title="Handle Identify",
             description=f'{invoker}, submit a compile error '
                         f'within 60 seconds to identify your handle.'
@@ -125,23 +128,22 @@ class Profile(commands.Cog, description = "No description"):
             emoji="⛔", label="Cancel",
             style=disnake.ButtonStyle.red
         )
+
+        @interaction_check(inter, "Hey, don't press this button!")
         async def cancel_callback(button_inter: disnake.MessageInteraction):
-            if button_inter.author.id != inter.author.id:
-                content = "You don\'t have permission to press this button!"
-                await button_inter.send(content=content, ephemeral=True, delete_after=5)
-            else:
-                await button_inter.response.defer()
+            await button_inter.response.defer()
 
-                embed.remove_field(2)
-                embed.color = disnake.Color.dark_gray()
-                embed.add_field("Status", ":no_entry: Cancelled")
-                embed.description = "Identification has been cancelled."
+            embed.remove_field(2)
+            embed.color = disnake.Color.dark_gray()
+            embed.add_field("Status", ":no_entry: Cancelled")
+            embed.description = "Identification has been cancelled."
 
-                problem_button.disabled = True
-                view.clear_items().add_item(problem_button)
-                await inter.edit_original_message(embed=embed, view=view)
+            problem_button.disabled = True
+            view.clear_items().add_item(problem_button)
+            await inter.edit_original_message(embed=embed, view=view)
+            
         async def cancelled():
-            while not cancel_button.disabled:
+            while not problem_button.disabled:
                 await asyncio.sleep(1)
 
         cancel_button.callback = cancel_callback
@@ -154,11 +156,15 @@ class Profile(commands.Cog, description = "No description"):
 
             done, _ = await asyncio.wait([cancel_wait, timer_task], return_when=asyncio.FIRST_COMPLETED)
             if cancel_wait in done: return
-            cancel_wait.cancel()
 
+            cancel_wait.cancel()
             subs = await cf_api.user.status(handle=handle, count=5, silent=True)
-            if any(sub.problem.name == problem.name and sub.verdict == 'COMPILATION_ERROR'
-                and time.time() - sub.creationTimeSeconds < 60 for sub in subs):
+            
+            if any(
+                sub.verdict == 'COMPILATION_ERROR'
+                and time.time() - sub.creationTimeSeconds < 60
+                and sub.problem.name == problem.name for sub in subs
+            ):
                 await userdat.set_handle(inter.author.id, cfuser)
 
                 embed.remove_field(2)
@@ -168,10 +174,9 @@ class Profile(commands.Cog, description = "No description"):
 
                 problem_button.disabled = True
                 view.clear_items().add_item(problem_button)
+                return await inter.edit_original_message(embed=embed, view=view)
 
-                await inter.edit_original_message(embed=embed, view=view)
-                return
-
+        # identification timeout
         embed.remove_field(2)
         embed.color = disnake.Color.dark_gray()
         embed.add_field("Status", ":hourglass: Timeout")
@@ -222,9 +227,7 @@ class Profile(commands.Cog, description = "No description"):
         if last_active < 3600: last_active = "Online now"
         else: last_active = pretty_time_format(last_active, only_most_significant=True)
 
-        embed.set_footer(text=f"Last active: {last_active}", icon_url=member.display_avatar)
-
-        return embed
+        return embed.set_footer(text=f"Last active: {last_active}", icon_url=member.display_avatar)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))

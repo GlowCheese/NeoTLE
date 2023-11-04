@@ -17,30 +17,33 @@ from util.error_handler import *
 
 logger = logging.getLogger(__name__)
 
+
 async def find_problem(
     handle: str,
-    rating: int,
+    minRating: int = 800,
+    maxRating: int = 3500,
     query_tags: List[str] = [],
     excluded_tags: List[str] = [],
     strict: bool = False
 ) -> List[Problem]:
-    if rating % 100 != 0: return []
+    # input validation
+    if minRating % 100 != 0: return []
+    if maxRating % 100 != 0: return []
 
     # fetching problemset
-    problemset = problemdat.get(rating=rating)
     submissions = await cf_api.user.status(handle=handle, silent=True)
+    problemset = problemdat.get(minRating=minRating, maxRating=maxRating)
     blacklist = list(set(sub.problem.name for sub in submissions if sub.verdict == 'OK'))
 
     unsolved_problems: List[Problem] = [
         problem for problem in problemset
-        if problem.rating == rating
-        and "*special" not in problem.tags
+        if "*special" not in problem.tags
         and (
             not query_tags
             or problem.matching_tags(query_tags)
         )
-        and not problem.matching_tags(excluded_tags)
         and problem.name not in blacklist
+        and not problem.matching_tags(excluded_tags)
     ]
 
     if strict:
@@ -86,7 +89,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         query_tags = translate_tags(query_tags)
         excluded_tags = translate_tags(excluded_tags)
 
-        unsolved_problems = await find_problem(handle, rating, query_tags, excluded_tags)
+        unsolved_problems = await find_problem(handle, rating, rating, query_tags, excluded_tags)
         if not unsolved_problems:
             await inter.send(embed = embed_neutral(description=
                 f"No unsolved problems within the parameters for user {handle}."))
@@ -131,23 +134,20 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         )
         view = disnake.ui.View(timeout=None)
 
+        @interaction_check(inter, "Hey, don't press this button!")
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             nonlocal current_index
             await button_inter.response.defer()
 
-            if button_inter.author.id != inter.author.id:
-                content = "You don\'t have permission to press this button!"
-                await button_inter.send(content=content, ephemeral=True, delete_after=5)
-            else:
-                current_index += 1
-                next_problem.label = f"Next Problem ({current_index + 1}/{total})"
-                if current_index + 1 == total: next_problem.disabled = True
-                view.clear_items().add_item(next_problem)
+            current_index += 1
+            next_problem.label = f"Next Problem ({current_index + 1}/{total})"
+            if current_index + 1 == total: next_problem.disabled = True
+            view.clear_items().add_item(next_problem)
 
-                await inter.edit_original_message(
-                    content=f"Recommended problem for `{handle}`",
-                    embed=await create_problem_embed(), view=view
-                )
+            await inter.edit_original_message(
+                content=f"Recommended problem for `{handle}`",
+                embed=await create_problem_embed(), view=view
+            )
 
         next_problem.callback = button_pressed_callback
         view.add_item(next_problem)

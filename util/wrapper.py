@@ -5,9 +5,9 @@ from collections import defaultdict
 
 # local imports
 from util.embeds_etc import *
+from util.error_handler import *
 from database.cache import userdat
 from database.firebase import gitguddb
-from util.error_handler import NoHandleSet
 
 logger = logging.getLogger(__name__)
 
@@ -109,4 +109,22 @@ def gitgud_register():
                 gitguddb.new_user(user_id, rating)
             await fun(self, inter, *args, **kwargs)
         return handle_check()(f)
+    return guard
+
+
+#-------------------------#
+#    INTERACTION CHECK    #
+#-------------------------#
+
+# IMPORTANT: it is not recommended to use this
+# decorator for any functions besides callback ones
+def interaction_check(old_inter: disnake.Interaction, message: str):
+    def guard(fun):
+        @functools.wraps(fun)
+        async def f(new_inter: disnake.Interaction, *args, **kwargs):
+            if old_inter.author.id != new_inter.author.id:
+                e = UnauthorizedInteraction(message)
+                await bot_error_handler(new_inter, e)
+            await fun(new_inter, *args, **kwargs)
+        return f
     return guard

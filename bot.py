@@ -1,3 +1,4 @@
+import sys
 import random
 import disnake
 import logging
@@ -5,13 +6,12 @@ import asyncio
 
 from pathlib import Path
 from disnake.ext import commands
-from util.error_handler import bot_error_handler
 
 # local imports
-import font_loader as font_loader
 from constants import *
 import database.firebase as db
-
+from util.error_handler import *
+import font_loader as font_loader
 
 
 """ ================================================== """
@@ -20,7 +20,6 @@ import database.firebase as db
 
 intents = disnake.Intents.default(); intents.members = True
 bot = commands.AutoShardedInteractionBot(intents = intents)
-
 
 
 """ ===================================================== """
@@ -44,7 +43,6 @@ bot.add_listener(bot_error_handler, name='on_message_command_error')
 font_loader.maybe_download()
 
 
-
 """ =================================================== """
 """ |                 LOAD EXTENSIONS                 | """
 """ =================================================== """
@@ -54,10 +52,10 @@ for extension in cogs: bot.load_extension(f'cogs.{extension}')
 logging.info(f'Cogs loaded: {", ".join(bot.cogs)}')
 
 
-
 """ =============================================== """
 """ |                 BOT'S EVENT                 | """
 """ =============================================== """
+
 @bot.event
 async def on_ready():
     user_pairs = db.users.fetchall()
@@ -73,7 +71,6 @@ async def on_message(message: disnake.Message):
     if message.author != bot.user and message.content: logging.info(
         f"Message from {message.author.name}: {message.content}"
     )
-
 
 
 """ ========================================== """

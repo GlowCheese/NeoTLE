@@ -14,7 +14,6 @@ from database.firebase import users
 logger = logging.getLogger(__name__)    
 
 
-
 async def update_members_role(guild: disnake.Guild, members: List[disnake.Member]) -> str:
     rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_TITLE}
 

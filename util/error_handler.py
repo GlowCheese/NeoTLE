@@ -53,13 +53,20 @@ class NoHandleSet(OrdinaryError):
     def __init__(self, author):
         super().__init__(f'No handle set for user {author.mention}')
 
-async def bot_error_handler(inter: disnake.ApplicationCommandInteraction, exception: Exception):
+class UnauthorizedInteraction(OrdinaryError):
+    def __init__(self, message=None):
+        if message: super().__init__(message)
+        else: super().__init__('Sorry, but you are not authorized to do this')
+
+async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     if getattr(exception, 'handled', False):
         # Errors already handled in cogs should have .handled = True
         return
         
     if isinstance(exception, commands.NotOwner):
-        await inter.send(embed=embed_alert(description='Sorry, this is an owner-only command :face_with_raised_eyebrow:'), ephemeral = True)
+        await inter.send(embed=embed_alert(description='You must be my owner to use this command 🤨'), ephemeral = True)
+    elif isinstance(exception, UnauthorizedInteraction):
+        await inter.send(embed=embed_alert(description=str(exception)), ephemeral = True, delete_after=5)
     elif isinstance(exception, OrdinaryError):
         await inter.send(embed=embed_alert(description=str(exception)))
     elif isinstance(exception, disnake.errors.NotFound) and exception.code == 10062:
