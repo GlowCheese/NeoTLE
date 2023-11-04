@@ -50,14 +50,11 @@ class problemdat:
     ) -> List[Problem]:
         res = [
             x for x in problemdat.problems
-            if not contest_id or x.contestId == contest_id
+            if (not contest_id or x.contestId == contest_id)
             and (
-                (not minRating or not maxRating)
-                or (
-                    x.rating
-                    and x.rating >= minRating
-                    and x.rating <= maxRating
-                )
+                not minRating and not maxRating or x.rating
+                and (not minRating or x.rating >= minRating)
+                and (not maxRating or x.rating <= maxRating)
             )
         ]
 

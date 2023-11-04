@@ -69,7 +69,7 @@ def is_admin(message: str = None):
                 or inter.author.guild_permissions.administrator
             ):
                 return await fun(self, inter, *args, **kwargs)
-            embeds = [embed_alert(description="Sorry, this is an admin-only command 🤨")]
+            embeds = [embed_alert(description="Administrator permission is required to use this command")]
             if message: embeds.append(embed_white(description=message))
             await inter.send(embeds=embeds, ephemeral=True)
         return f
@@ -86,7 +86,7 @@ def is_owner(message: str = None):
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
             if await self.bot.is_owner(inter.author):
                 return await fun(self, inter, *args, **kwargs)
-            desc = 'Sorry, this is an owner-only command 🤨'
+            desc = "You must be my owner to use this command 🤨"
             embeds = [embed_alert(description=desc)]
             if message: embeds.append(embed_white(description=message))
             await inter.send(embeds=embeds, ephemeral=True)
@@ -125,6 +125,7 @@ def interaction_check(old_inter: disnake.Interaction, message: str):
             if old_inter.author.id != new_inter.author.id:
                 e = UnauthorizedInteraction(message)
                 await bot_error_handler(new_inter, e)
-            await fun(new_inter, *args, **kwargs)
+            else:
+                await fun(new_inter, *args, **kwargs)
         return f
     return guard

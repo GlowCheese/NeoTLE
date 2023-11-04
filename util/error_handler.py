@@ -63,9 +63,7 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         # Errors already handled in cogs should have .handled = True
         return
         
-    if isinstance(exception, commands.NotOwner):
-        await inter.send(embed=embed_alert(description='You must be my owner to use this command 🤨'), ephemeral = True)
-    elif isinstance(exception, UnauthorizedInteraction):
+    if isinstance(exception, UnauthorizedInteraction):
         await inter.send(embed=embed_alert(description=str(exception)), ephemeral = True, delete_after=5)
     elif isinstance(exception, OrdinaryError):
         await inter.send(embed=embed_alert(description=str(exception)))
