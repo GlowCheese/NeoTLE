@@ -1,5 +1,7 @@
 #!/bin/bash
 
+pip install -r requirements.txt
+
 while true; do
     python3 bot.py
     exit_code=$?

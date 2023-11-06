@@ -155,13 +155,6 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         embed = embed_cheese(description='eweeeeeeeh')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
         await inter.send(embed=embed)
-
-        print()
-        logger.info('************************************************************')
-        logger.info(f'***{f"Bot dying...":^{60 - 6}}***')
-        logger.info('************************************************************')
-        print()
-        
         exit()
 
     @tle.sub_command(description='Restart TLE')
@@ -170,13 +163,6 @@ class Meta(commands.Cog, description = "Control the bot with cool commands and a
         embed = embed_cheese(description='ご主人 様、 さようなら！')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
         await inter.send(embed=embed)
-         
-        print()
-        logger.info('************************************************************')
-        logger.info(f'***{f"Bot restarting...":^{60 - 6}}***')
-        logger.info('************************************************************')
-        print()
-
         exit(17)
 
     @tle.sub_command(description='Prints bot uptime')

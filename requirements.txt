@@ -1,0 +1,5 @@
+aiohttp==3.9.0b0
+python-dotenv==1.0.0
+disnake==2.9.1
+firebase-admin==6.2.0
+matplotlib==3.8.1
