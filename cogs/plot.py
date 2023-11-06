@@ -1,6 +1,7 @@
 import io
 import disnake
 import logging
+import collections
 import datetime as dt
 
 from typing import List
@@ -8,6 +9,7 @@ from disnake.ext import commands
 from matplotlib import pyplot as plt
 from matplotlib import lines as mlines
 from PIL import Image, ImageFont, ImageDraw
+from matplotlib.ticker import MultipleLocator
 
 # local imports
 import constants
@@ -183,7 +185,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
 
     @plot.sub_command(description='Plot rating graph')
     async def rating(self, inter: disnake.ApplicationCommandInteraction,
-                     handles: str = "", args: str = ""):
+                     handles: str = "", args: str = "", since: str = None):
         """
         Plots rating graph for the handles provided.
 
@@ -191,6 +193,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
         ----------
         handles: List of handles separated by spaces
         args: (+peak)
+        since: format: ddmmyyyy | mmyyyy | yyyy
         """
 
         await inter.response.defer()
@@ -202,23 +205,24 @@ class Plot(commands.Cog, description = "I plot graphs"):
             if not cfuser: raise NoHandleSet(inter.author)
             handles = [cfuser.handle]
 
-        logger.info(handles)
         args = args.split(' ')
-        peak = '+peak' in args
+        since = 0 if not since else parse_date(since)
 
         changes: List[RatingChange] = []
         for handle in handles:
             change = await cf_api.user.rating(handle=handle, silent=True)
+            RatingChange.filter(change, since=since)
             if not change: raise HandleNotRated(handle)
-            changes.append(change)
 
-        if '+peak' in args:
-            max_rate, res = 0, []
-            for change in changes:
-                if change.newRating >= max_rate:
-                    max_rate = change.newRating
-                    res.append(change)
-            changes = res
+            if '+peak' in args:
+                max_rate, res = 0, []
+                for change in change:
+                    if change.newRating >= max_rate:
+                        max_rate = change.newRating
+                        res.append(change)
+                change = res
+            
+            changes.append(change)
 
         graph_image = _plot_rating(handles, changes)
 
@@ -264,8 +268,6 @@ class Plot(commands.Cog, description = "I plot graphs"):
 
         data: List[tuple[dt.datetime, Optional[int], Optional[int]]] = []
         for change in changes:
-            if change.ratingUpdateTimeSeconds < since: continue
-
             contest_id = change.contestId
             if not subs_by_contest_id[contest_id]: continue
 
@@ -282,6 +284,98 @@ class Plot(commands.Cog, description = "I plot graphs"):
         attach_image(embed, graph_image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=graph_image)
+
+    @plot.sub_command(description='Show speed of solving problems by rating')
+    async def speed(self, inter: disnake.ApplicationCommandInteraction,
+                    handles: str = None, args: str = "", since: str = None):
+        """
+        Plot average time spent on problems of particular rating during contest.
+
+        Parameters
+        ----------
+        handles: CodeForces handles (separated by spaces)
+        args: (+contest) (+virtual)
+        since: format: ddmmyyyy | mmyyyy | yyyy
+        """
+        await inter.response.defer()
+
+        if handles:
+            handles = handles.split(' ')
+        else:
+            cfuser = userdat.get(user_id=inter.author.id)
+            if not cfuser: raise NoHandleSet(inter.author)
+            handles = [cfuser.handle]
+        
+        args = args.split(' ')
+        partyInclude = []
+        if '+contest' in args: partyInclude.append('CONTESTANT')
+        if '+virtual' in args: partyInclude.append('VIRTUAL')
+        since = 0 if not since else parse_date(since)
+
+        resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
+        for x in resp: Submission.filter(x, since=since, rated=True, verdict='OK', unique=True,
+                                         partyInclude=partyInclude, partyExclude=["PRACTICE"])
+
+        plt.clf()
+        plt.xlabel('Rating')
+        plt.ylabel('Minutes spent')
+
+        max_time = 0  # for ylim
+
+        for submissions in resp:
+            scatter_points = []  # only matters if +scatter
+
+            solved_by_contest = collections.defaultdict(lambda: [])
+            for submission in submissions:
+                # [solve_time, problem rating, problem index] for each solved problem
+                solved_by_contest[submission.contestId].append([
+                    submission.relativeTimeSeconds,
+                    submission.problem.rating,
+                    submission.problem.index
+                ])
+
+            time_by_rating = collections.defaultdict(lambda: [])
+            for events in solved_by_contest.values():
+                events.sort()
+                solved_subproblems = dict()
+                last_ac_time = 0
+
+                for (current_ac_time, rating, problem_index) in events:
+                    time_to_solve = current_ac_time - last_ac_time
+                    last_ac_time = current_ac_time
+
+                    # if there are subproblems, add total time for previous subproblems to current one
+                    if len(problem_index) == 2 and problem_index[1].isdigit():
+                        time_to_solve += solved_subproblems.get(problem_index[0], 0)
+                        solved_subproblems[problem_index[0]] = time_to_solve
+
+                    time_by_rating[rating].append(time_to_solve / 60)  # in minutes
+
+            for rating in time_by_rating.keys():
+                times = time_by_rating[rating]
+                time_by_rating[rating] = sum(times) / len(times)
+
+            xs = sorted(time_by_rating.keys())
+            ys = [time_by_rating[rating] for rating in xs]
+
+            max_time = max(max_time, max(ys, default=0))
+            plt.plot(xs, ys)
+
+        labels = [gc.StrWrap(handle) for handle in handles]
+        plt.legend(labels)
+        plt.ylim(0, max_time + 5)
+
+        # make xticks divisible by 100
+        ticks = plt.gca().get_xticks()
+        base = ticks[1] - ticks[0]
+        plt.gca().get_xaxis().set_major_locator(MultipleLocator(base = max(base // 100 * 100, 100)))
+
+        discord_file = gc.get_current_figure_as_file()
+        embed = cf_color_embed(title='Plot of average time spent on a problem')
+        attach_image(embed, discord_file)
+        set_author_footer(embed, inter.author)
+
+        await inter.edit_original_message(embed=embed, file=discord_file)
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

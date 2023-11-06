@@ -146,6 +146,8 @@ class Submission:
         verdict: str = None,
         unique: bool = False,
         tags: List[str] = [],
+        partyInclude: List[str] = None,
+        partyExclude: List[str] = None,
     ):
         clone, vis = submissions.copy(), set()
         submissions.clear()  
@@ -157,6 +159,8 @@ class Submission:
             if unique and s.problem.alias in vis: continue
             if since and s.creationTimeSeconds < since: continue
             if tags and not s.problem.all_tag_matched(tags): continue
+            if partyExclude and s.author.participantType in partyExclude: continue
+            if partyInclude and s.author.participantType not in partyInclude: continue
             if unique: vis.add(s.problem.alias)
             submissions.append(s)
 
@@ -185,3 +189,16 @@ class RatingChange:
     ratingUpdateTimeSeconds: int
     oldRating: int
     newRating: int
+
+    @staticmethod
+    def filter(
+        changes: List, *,
+        since: int
+    ):
+        clone = changes.copy()
+        changes.clear()
+
+        for change in clone:
+            assert isinstance(change, RatingChange)
+            if change.ratingUpdateTimeSeconds < since: continue
+            changes.append(change)

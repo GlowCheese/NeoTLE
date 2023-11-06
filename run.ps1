@@ -94,7 +94,7 @@ Remove-Item -Path "get-pip.py" -ErrorAction SilentlyContinue
 
 Start-Sleep -s 0.5
 Write-Host ""
-Write-Host "Installing requirements..."
+Write-Host "Installing dependencies..."
 Write-Host "-------------------------------------------"
 
 
