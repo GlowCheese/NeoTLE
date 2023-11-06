@@ -149,7 +149,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
         await inter.response.defer()
 
         cfusers = userdat.fetch_guild_cfusers(guild=inter.guild)
-        since = dt.datetime.now() - dt.timedelta(days=7)
+        since = (dt.datetime.now() - dt.timedelta(days=7)).timestamp()
 
         CHUNK_SIZE = 100
         result: List[dict] = []
@@ -157,14 +157,11 @@ class Plot(commands.Cog, description = "I plot graphs"):
             count = points = average = 0
 
             for start in range(1, 9999, CHUNK_SIZE):
-                chunk = await cf_api.user.status(handle=cfuser.handle, from_=start, count=CHUNK_SIZE)
-
-                chunk = [
-                    sub for sub in chunk
-                    if sub.verdict == 'OK' and sub.problem.rating
-                    and sub.creationTimeSeconds >= since.timestamp()
-                ]
+                chunk = await cf_api.user.status(handle=cfuser.handle, from_=start, count=CHUNK_SIZE, silent=True)
+                Submission.filter(chunk, verdict='OK', unique=True, rated=True, since=since)
                 if not chunk: break
+
+                logger.info(chunk)
 
                 count += len(chunk)
                 average += sum(sub.problem.rating for sub in chunk)

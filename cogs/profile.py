@@ -1,8 +1,8 @@
 import time
-import random
 import asyncio
 import disnake
 import logging
+import datetime as dt
 from disnake.ext import commands
 
 # local imports
@@ -158,13 +158,11 @@ class Profile(commands.Cog, description = "No description"):
             if cancel_wait in done: return
 
             cancel_wait.cancel()
-            subs = await cf_api.user.status(handle=handle, count=5, silent=True)
+            since = (dt.datetime.now() - dt.timedelta(seconds=60)).timestamp()
+            submissions = await cf_api.user.status(handle=handle, count=5, silent=True)
+            Submission.filter(submissions, since=since, verdict='COMPILATION_ERROR')
             
-            if any(
-                sub.verdict == 'COMPILATION_ERROR'
-                and time.time() - sub.creationTimeSeconds < 60
-                and sub.problem.name == problem.name for sub in subs
-            ):
+            if any(sub.problem.alias == problem.alias for sub in submissions):
                 userdat.set_handle(inter.author.id, cfuser)
 
                 embed.remove_field(2)

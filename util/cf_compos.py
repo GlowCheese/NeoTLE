@@ -138,6 +138,28 @@ class Submission:
     creationTimeSeconds: int
     relativeTimeSeconds: int
 
+    @staticmethod
+    def filter(
+        submissions: List, *,
+        since: int = None,
+        rated: bool = False,
+        verdict: str = None,
+        unique: bool = False,
+        tags: List[str] = [],
+    ):
+        clone, vis = submissions.copy(), set()
+        submissions.clear()  
+
+        for s in clone:
+            assert isinstance(s, Submission)
+            if rated and not s.problem.rating: continue
+            if verdict and s.verdict != verdict: continue
+            if unique and s.problem.alias in vis: continue
+            if since and s.creationTimeSeconds < since: continue
+            if tags and not s.problem.all_tag_matched(tags): continue
+            if unique: vis.add(s.problem.alias)
+            submissions.append(s)
+
 @dataclass
 class ProblemResult:
    points: float 

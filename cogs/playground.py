@@ -32,8 +32,9 @@ async def find_problem(
 
     # fetching problemset
     submissions = await cf_api.user.status(handle=handle, silent=True)
+    Submission.filter(submissions, verdict='OK', unique=True)
     problemset = problemdat.get(minRating=minRating, maxRating=maxRating)
-    blacklist = list(set(sub.problem.name for sub in submissions if sub.verdict == 'OK'))
+    blacklist = [sub.problem.alias for sub in submissions]
 
     unsolved_problems: List[Problem] = [
         problem for problem in problemset
@@ -42,7 +43,7 @@ async def find_problem(
             not query_tags
             or problem.matching_tags(query_tags)
         )
-        and problem.name not in blacklist
+        and problem.alias not in blacklist
         and not problem.matching_tags(excluded_tags)
     ]
 
@@ -184,12 +185,8 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             else: raise NoHandleSet(inter.author)
 
         param = translate_tags(param)
-        submissions: List[Submission] = [
-            sub for i, sub
-            in enumerate(await cf_api.user.status(handle=handle, silent=True))
-            if sub.verdict == 'OK' and sub.problem.all_tag_matched(param)
-            and all(sub.problem.name != o.problem.name for o in submissions[:i])
-        ]
+        submissions = await cf_api.user.status(handle=handle, silent=True)
+        Submission.filter(submissions, verdict='OK', unique=True)
 
         if not submissions:
             await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))

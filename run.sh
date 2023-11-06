@@ -1,7 +1,6 @@
 #!/bin/bash
 
-echo ""
-echo "Installing requirements..."
+echo "Installing dependencies..."
 echo "-------------------------------------------"
 
 
