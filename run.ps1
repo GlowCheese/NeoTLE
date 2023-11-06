@@ -121,6 +121,13 @@ foreach ($module in $requirements) {
 }
 
 
+if (-not (Test-Path -Path "credentials.json")) {
+    Write-Host ""
+    Write-Host -ForegroundColor Red "credentials.json not found... Exiting."
+    exit 1
+}
+
+
 Start-Sleep -s 0.5
 Write-Host ""
 Write-Host "Starting bot..."
