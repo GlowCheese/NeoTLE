@@ -85,7 +85,7 @@ class Profile(commands.Cog, description = "No description"):
         self.check_handle_availability(member.id, handle)
         cfuser, = await cf_api.user.info(handles=[handle], silent=True)
 
-        await userdat.set_handle(member.id, cfuser)
+        userdat.set_handle(member.id, cfuser)
         await inter.send(embed = self.profile_embed(member, cfuser))
 
     @handle.sub_command(description="Identify yourself")
@@ -165,7 +165,7 @@ class Profile(commands.Cog, description = "No description"):
                 and time.time() - sub.creationTimeSeconds < 60
                 and sub.problem.name == problem.name for sub in subs
             ):
-                await userdat.set_handle(inter.author.id, cfuser)
+                userdat.set_handle(inter.author.id, cfuser)
 
                 embed.remove_field(2)
                 embed.color = disnake.Color.green()
@@ -185,11 +185,19 @@ class Profile(commands.Cog, description = "No description"):
 
     @handle.sub_command(description = "Remove your handle")
     @handle_check()
-    async def remove(self, inter: disnake.ApplicationCommandInteraction):
-        invoker = inter.author.mention
-        await userdat.remove_handle(user_id=inter.author.id)
-        await inter.send(embed = embed_success(
-            description=f'Handle for {invoker} has been removed.'))
+    async def remove(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
+        if member is None:
+            invoker = inter.author.mention
+            userdat.remove_handle(user_id=inter.author.id)
+            await inter.send(embed = embed_success(
+                description=f'Handle for {invoker} has been removed.'))
+        elif await self.bot.is_owner(inter.author):
+            if not userdat.get(user_id=member.id): raise NoHandleSet(member)
+            userdat.remove_handle(user_id=member.id)
+            await inter.send(embed = embed_success(
+                description=f'Handle for {member.mention} has been removed.'))
+        else:
+            raise commands.NotOwner()
     
     @handle.sub_command(description = "Get your handle")
     async def get(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):

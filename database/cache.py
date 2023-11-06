@@ -5,8 +5,8 @@ import asyncio
 from typing import List
 from util import cf_api
 from util.cf_compos import * 
-from database.firebase import users
 from util.paginator import chunkify
+from database.firebase import users
 
 logger = logging.getLogger(__name__)
 
@@ -87,18 +87,27 @@ class userdat:
         return None
 
     @staticmethod
-    async def set_handle(user_id: int, cfuser: User):
-        await userdat.remove_handle(user_id=user_id)
+    def set_handle(user_id: int, cfuser: User):
+        userdat.remove_handle(user_id=user_id)
         users.set_handle(user_id, cfuser.handle)
         userdat.users.append(cfuser)
 
     @staticmethod
-    async def remove_handle(*, user_id = None, handle = None):
+    def remove_handle(*, user_id = None, handle = None):
         if user_id: handle = users.fetch_handle(user_id)
         if handle:
             users.remove_handle(handle)
-            cfuser, = await cf_api.user.info(handles=[handle], silent=True)
-            userdat.users.remove(cfuser)
+            for user in userdat.users:
+                if user.handle == handle:
+                    userdat.users.remove(user)
+
+    @staticmethod
+    def fetch_guild_cfusers(*, guild: disnake.Guild) -> list[User]:
+        return [
+            userdat.get(user_id=user_id)
+            for user_id, _ in users.fetchall()
+            if guild.get_member(user_id)
+        ]
 
     @staticmethod
     async def self_cache():

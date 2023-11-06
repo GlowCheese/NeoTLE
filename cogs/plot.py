@@ -1,13 +1,16 @@
+import io
 import disnake
 import logging
 import datetime as dt
 
+from typing import List
 from disnake.ext import commands
 from matplotlib import pyplot as plt
 from matplotlib import lines as mlines
+from PIL import Image, ImageFont, ImageDraw
 
 # local imports
-from typing import List
+import constants
 from util import cf_api
 from database.cache import *
 from util.embeds_etc import *
@@ -84,13 +87,102 @@ def _plot_extreme(
     plt.gcf().autofmt_xdate()
     return gc.get_current_figure_as_file()
 
+def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Image.Image:
+    SMOKE_WHITE = (250, 250, 250)
+    BLACK = (0, 0, 0)
+    img = Image.new('RGB', (900, 450), color=SMOKE_WHITE)
+    draw = ImageDraw.Draw(img)
+
+    START_X, START_Y = 20, 20
+    Y_INC = 32
+    WIDTH_RANK = 64
+    WIDTH_NAME = 340
+
+    def draw_row(pos, handle, rating, points, color, y):
+        x = START_X
+        draw.text((x, y), pos, fill=color, font=font)
+        x += WIDTH_RANK
+        draw.text((x, y), handle, fill=color, font=font)
+        x += WIDTH_NAME
+        draw.text((x, y), rating, fill=color, font=font)
+        x += WIDTH_NAME
+        draw.text((x, y), points, fill=color, font=font)
+
+    y = START_Y
+    # draw header
+    draw_row('#', 'Username', 'Problems (Rating)', 'Points', BLACK, y)
+    y += int(Y_INC * 1.5)
+
+    # trim name to fit in the column width
+    def _trim(name):
+        width = WIDTH_NAME - 10
+        while font.getsize(name)[0] > width:
+            name = name[:-4] + '...'  # "…" is printed as floating dots
+        return name
+
+    for i, (handle, count, average, points) in enumerate(rows):
+        handle = _trim(handle)
+        color = common_utils.get_rating_color(average).value
+        count = f"{count} ({average})"
+        
+        draw_row(str(i + 1), handle, count, str(points), color, y)
+        if average and average >= 3000:  # nutella
+            nutella_x = START_X + WIDTH_RANK
+            draw.text((nutella_x, y), handle[0], fill=BLACK, font=font)
+
+        y += Y_INC
+
+    return img
+
 class Plot(commands.Cog, description = "I plot graphs"):
     def __init__(self, bot: commands.AutoShardedInteractionBot) -> None:
         self.bot = bot
+        self.font = ImageFont.truetype(constants.CJK_BOLD, size=26)
 
     @commands.slash_command(description="Plot group")
     async def plot(self, inter):
         pass
+
+    @commands.cooldown(1, 120, commands.BucketType.guild)
+    @commands.slash_command(description='Show weekly leaderboard')
+    async def leaderboard(self, inter):
+        await inter.response.defer()
+
+        cfusers = userdat.fetch_guild_cfusers(guild=inter.guild)
+        since = dt.datetime.now() - dt.timedelta(days=7)
+
+        CHUNK_SIZE = 100
+        result: List[dict] = []
+        for cfuser in cfusers:
+            count = points = average = 0
+
+            for start in range(1, 9999, CHUNK_SIZE):
+                chunk = await cf_api.user.status(handle=cfuser.handle, from_=start, count=CHUNK_SIZE)
+
+                chunk = [
+                    sub for sub in chunk
+                    if sub.verdict == 'OK' and sub.problem.rating
+                    and sub.creationTimeSeconds >= since.timestamp()
+                ]
+                if not chunk: break
+
+                count += len(chunk)
+                average += sum(sub.problem.rating for sub in chunk)
+                points += sum(sub.problem.rating//100-7 for sub in chunk)
+                
+            if count == 0: continue
+            average = average // count // 100 * 100
+            result.append((cfuser.handle, count, average, points))
+        
+        result.sort(key=lambda row: row[3], reverse=True)
+        result = result[: min(10, len(result))]
+
+        img = get_leaderboard_image(result, self.font)
+        buffer = io.BytesIO()
+        img.save(buffer, 'png')
+        buffer.seek(0)
+        msg = "Weekly Leaderboard"
+        await inter.edit_original_message(msg, file=disnake.File(buffer, 'leaderboard_p1.png'))
 
     @plot.sub_command(description='Plot rating graph')
     async def rating(self, inter: disnake.ApplicationCommandInteraction,
