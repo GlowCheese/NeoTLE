@@ -7,11 +7,14 @@ logging.basicConfig(
     format='\033[1;32m{asctime} \033[1;37m| '
            '\033[1;34m{levelname} \033[1;37m| '
            '\033[1;31m{name} \033[1;37m| '
-           '\033[1;37m{message}',
+           '\033[43G\033[1;37m{message}',
     level=logging.INFO,
     style='{', datefmt='%d.%m %H:%M'
 )
 logger = logging.getLogger(__name__)
+logging.getLogger('disnake.client').setLevel(logging.WARNING)
+logging.getLogger('disnake.gateway').setLevel(logging.WARNING)
+
 
 class Logging(commands.Cog, logging.Handler):
     def __init__(self, bot: commands.AutoShardedInteractionBot):

@@ -27,11 +27,12 @@ bot = commands.AutoShardedInteractionBot(intents = intents)
 
 # logger
 bot.load_extension('util.logger_etc')
-logging.info('The King has awoken!')
+logging.info("TLE. Power. Unleashed.")
 
 # database
 db.firebase_init()
 bot.load_extension('database.cachesys')
+logging.info('Successfully connected to Google Firebase')
 
 # error handler
 bot.add_listener(bot_error_handler, name='on_user_command_error')

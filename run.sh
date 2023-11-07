@@ -1,5 +1,10 @@
 #!/bin/bash
 
+sudo echo ""
+if [ $? -ne 0 ]; then
+    exit 1
+fi
+
 
 function custom_echo() {
     tabstop=$1
@@ -8,7 +13,7 @@ function custom_echo() {
 }
 
 
-sudo echo "Checking for required tools..."
+echo "Checking for required tools..."
 echo "-------------------------------------------"
 
 echo "Python"
