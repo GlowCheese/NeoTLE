@@ -14,12 +14,11 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 class Logging(commands.Cog, logging.Handler):
-    def __init__(self, bot: commands.AutoShardedInteractionBot, owner_id: int):
+    def __init__(self, bot: commands.AutoShardedInteractionBot):
         logging.Handler.__init__(self)
         self.bot = bot
-        self.owner_id = owner_id
-        self.queue = asyncio.Queue()
         self.task = None
+        self.queue = asyncio.Queue()
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -34,7 +33,7 @@ class Logging(commands.Cog, logging.Handler):
     async def _log_task(self):
         while True:
             record = await self.queue.get()
-            owner = await self.bot.fetch_user(self.owner_id)
+            owner = await self.bot.fetch_user(self.bot.owner_id)
             if owner is not None:
                 try:
                     msg = self.format(record)
@@ -53,11 +52,7 @@ class Logging(commands.Cog, logging.Handler):
             self.task.cancel()
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    if OWNER_ID is None:
-        logger.warning('Skipping installation of logging cog as owner ID is not provided.')
-        return
-    
-    logging_cog = Logging(bot, int(OWNER_ID))
+    logging_cog = Logging(bot)
     logging_cog.setLevel(logging.WARNING)    
     logging_cog.setFormatter(logging.Formatter(fmt='{levelname} | {name} | {message}', style='{'))
     logging.getLogger().addHandler(logging_cog)

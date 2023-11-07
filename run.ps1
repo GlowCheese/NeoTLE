@@ -63,28 +63,12 @@ if ($pip -eq $null) {
         Write-Host -ForegroundColor Red "Failed to install pip... Exiting."
         exit $LASTEXITCODE
     }
-}
-
-
-$pip_latest_version = Invoke-WebRequest -Uri "https://pypi.org/pypi/pip/json" | ConvertFrom-Json
-$pip_latest_version = $pip_latest_version.info.version
-$pip_current_version = pip --version
-$pip_current_version = $pip_current_version.Split(" ")[1]
-
-if ($pip_latest_version -ne $pip_current_version) {
-    Write-Host -NoNewLine -ForegroundColor Blue "Upgrading..."
+} else {
     python -m pip install --upgrade pip > $null
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host ""
-        Write-Host -ForegroundColor Red "Failed to install pip... Exiting."
-        exit $LASTEXITCODE
-    }
+    $pip_current_version = pip --version
+    $pip_current_version = $pip_current_version.Split(" ")[1]
+    Write-Host -ForegroundColor Green $pip_latest_version
 }
-
-[Console]::SetCursorPosition(30, [Console]::CursorTop)
-Write-Host -NoNewLine "                  "
-[Console]::SetCursorPosition(30, [Console]::CursorTop)
-Write-Host -ForegroundColor Green $pip_latest_version
 
 
 Remove-Item -Path "vs_buildtools.exe" -ErrorAction SilentlyContinue

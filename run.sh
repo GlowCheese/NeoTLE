@@ -1,8 +1,5 @@
 #!/bin/bash
 
-echo "Installing dependencies..."
-echo "-------------------------------------------"
-
 
 function custom_echo() {
     tabstop=$1
@@ -10,6 +7,57 @@ function custom_echo() {
     paste <(echo -e "$2" | fold -sw$((tabstop-1))) <(echo -e "$3" | fold -sw$((cols-tabstop-1))) | expand -t$tabstop
 }
 
+sudo echo "Checking for required tools..."
+echo "-------------------------------------------"
+
+
+# Check if Python3 is installed
+echo "Python"
+tput cuu1
+if ! command -v python3 &> /dev/null; then
+    sudo apt-get install software-properties-common -y > /dev/null 2>&1
+    sudo add-apt-repository ppa:deadsnakes/ppa -y > /dev/null 2>&1
+    sudo apt-get update -y > /dev/null 2>&1
+    sudo apt-get install python3.13 -y > /dev/null 2>&1
+
+    code=$?
+    if [ $code -ne 0 ]; then
+        custom_echo 30 "Python" "\033[1;31mFAILURE\033[0m"
+        echo ""
+        echo "-------------------------------------------"
+        custom_echo 20 "\033[1;31mERROR\033[0m:" "Failed to install Python!"
+        echo "Please try to install it manually and run this script again."
+        echo "-------------------------------------------"
+        exit $code
+    fi
+fi
+
+custom_echo 30 "Python" "\033[1;32m$(python3 --version | cut -d ' ' -f 2)\033[0m"
+
+# Check if pip is installed
+echo "pip"
+tput cuu1
+if ! command -v pip &> /dev/null; then
+    sudo apt update -y > /dev/null 2>&1
+    sudo apt install python3-venv python3-pip -y > /dev/null 2>&1
+
+    code=$?
+    if [ $code -ne 0 ]; then
+        custom_echo 30 "pip" "\033[1;31mFAILURE\033[0m"
+        echo ""
+        echo "-------------------------------------------"
+        custom_echo 20 "\033[1;31mERROR\033[0m:" "Failed to install pip!"
+        echo "Please try to install it manually and run this script again."
+        echo "-------------------------------------------"
+        exit $code
+    fi
+fi
+python3 -m pip install --upgrade pip > /dev/null 2>&1
+custom_echo 30 "pip" "\033[1;32m$(pip --version | cut -d ' ' -f 2)\033[0m"
+
+echo ""
+echo "Installing dependencies..."
+echo "-------------------------------------------"
 
 sleep 0.5
 installed=$(pip freeze)
@@ -20,23 +68,19 @@ for module in $requirements; do
     echo $module_name
     tput cuu1
 
-    success=true
     if [[ $installed != *"$module"* ]]; then
         pip install $module > /dev/null 2>&1
-        if [ $? -ne 0 ]; then
+        code=$?
+        if [ $code -ne 0 ]; then
             custom_echo 30 "$module_name" "\033[1;31mFAILURE\033[0m"
-            success=false
+            echo ""
+            echo "-------------------------------------------"
+            custom_echo 20 "\033[1;31mERROR\033[0m:" "Failed to install requirements!"
+            echo "-------------------------------------------"
+            exit $code
         fi
     fi
 
-    # if not success
-    if ! $success; then
-        echo ""
-        echo "-------------------------------------------"
-        custom_echo 20 "\033[1;31mERROR\033[0m:" "Failed to install requirements!"
-        echo "-------------------------------------------"
-        exit 1
-    fi
     custom_echo 30 "$module_name" "\033[1;32m$version\033[0m"
 done
 
@@ -55,7 +99,6 @@ sleep 0.5
 echo ""
 echo "Starting bot..."
 echo "-------------------------------------------"
-
 
 restart=false
 while true; do
