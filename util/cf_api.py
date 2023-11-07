@@ -70,7 +70,7 @@ class problemset:
         params = {}
         if tags is not None:
             params['tags'] = ';'.join(tags)
-        resp = await _query_api('problemset.problems', params, silent=silent)
+        resp = await _query_api('problemset.problems', params, silent)
         problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
         problemstats = [make_from_dict(ProblemStatistics, problemstat_dict) for problemstat_dict in
                         resp['problemStatistics']]
@@ -99,7 +99,7 @@ class user:
     async def rating(*, handle: str, silent: bool = False) -> List[RatingChange]:
         params = {'handle': handle}
         try:
-            resp = await _query_api('user.rating', params)
+            resp = await _query_api('user.rating', params, silent)
         except TrueApiError as e:
             if 'not found' in e.comment:
                 raise HandleNotFoundError(e.comment, handle)

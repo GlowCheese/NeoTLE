@@ -27,7 +27,7 @@ bot = commands.AutoShardedInteractionBot(intents = intents)
 
 # logger
 bot.load_extension('util.logger_etc')
-logging.info("TLE. Power. Unleashed.")
+logging.info("NeoTLE. Power. Unleashed.")
 
 # database
 db.firebase_init()

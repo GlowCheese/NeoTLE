@@ -89,6 +89,36 @@ def _plot_extreme(
     plt.gcf().autofmt_xdate()
     return gc.get_current_figure_as_file()
 
+def correct_rating_changes(resp: List[List[RatingChange]]):
+    adaptO = [1400, 900, 550, 300, 150, 100, 50]
+    adaptN = [900, 550, 300, 150, 100, 50, 0]
+    for r in resp:
+        if (r[0].newRating < 1000):
+            for ind in range(0,(min(7, len(r)))):
+                r[ind] = RatingChange(r[ind].contestId, r[ind].contestName, r[ind].handle, r[ind].rank, r[ind].ratingUpdateTimeSeconds, r[ind].oldRating+adaptO[ind], r[ind].newRating+adaptN[ind])
+        else:
+            r[0] = RatingChange(r[0].contestId, r[0].contestName, r[0].handle, r[0].rank, r[0].ratingUpdateTimeSeconds, r[0].oldRating+1500, r[0].newRating)
+    for r in resp:
+        for ind in range(0,len(r)):
+            r[ind] = RatingChange(r[ind].contestId, r[ind].contestName, r[ind].handle, r[ind].rank, r[ind].ratingUpdateTimeSeconds, r[ind].oldRating + 4*(r[ind].newRating-r[ind].oldRating), r[ind].newRating)
+
+def _plot_perf(resp, mark='o'):
+    for rating_changes in resp:
+        ratings, times = [], []
+        for rating_change in rating_changes:
+            ratings.append(rating_change.oldRating)
+            times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
+
+        plt.plot(times,
+                 ratings,
+                 linestyle='-',
+                 marker=mark,
+                 markersize=3,
+                 markerfacecolor='white',
+                 markeredgewidth=0.5)
+    gc.plot_rating_bg(RATED_RANKS)
+    plt.gcf().autofmt_xdate()    
+
 def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Image.Image:
     SMOKE_WHITE = (250, 250, 250)
     BLACK = (0, 0, 0)
@@ -192,7 +222,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
         Parameters
         ----------
         handles: List of handles separated by spaces
-        args: (+peak)
+        args: (+zoom) (+peak)
         since: format: ddmmyyyy | mmyyyy | yyyy
         """
 
@@ -208,23 +238,32 @@ class Plot(commands.Cog, description = "I plot graphs"):
         args = args.split(' ')
         since = 0 if not since else parse_date(since)
 
-        changes: List[RatingChange] = []
+        resp: List[List[RatingChange]] = []
         for handle in handles:
-            change = await cf_api.user.rating(handle=handle, silent=True)
-            RatingChange.filter(change, since=since)
-            if not change: raise HandleNotRated(handle)
+            changes = await cf_api.user.rating(handle=handle, silent=True)
+            RatingChange.filter(changes, since=since)
+            if not changes: raise HandleNotRated(handle)
 
             if '+peak' in args:
                 max_rate, res = 0, []
-                for change in change:
+                for change in changes:
                     if change.newRating >= max_rate:
                         max_rate = change.newRating
                         res.append(change)
                 change = res
             
-            changes.append(change)
+            resp.append(changes)
 
-        graph_image = _plot_rating(handles, changes)
+        if '+zoom' not in args:
+            min_rating = 9999
+            max_rating = 0
+            for rating_changes in resp:
+                for rating in rating_changes:
+                    min_rating = min(min_rating, rating.newRating)
+                    max_rating = max(max_rating, rating.newRating)
+            plt.ylim(min_rating - 100, max_rating + 200)
+
+        graph_image = _plot_rating(handles, resp)
 
         embed = cf_color_embed()
         attach_image(embed, graph_image)
@@ -375,6 +414,62 @@ class Plot(commands.Cog, description = "I plot graphs"):
         attach_image(embed, discord_file)
         set_author_footer(embed, inter.author)
 
+        await inter.edit_original_message(embed=embed, file=discord_file)
+
+    @plot.sub_command(description='Plot performance graph')
+    async def performance(self, inter: disnake.ApplicationCommandInteraction,
+                          handles: str = None, args: str = "", since: str = None):
+        """
+        Plots performance graph for the handles provided.
+
+        Parameters
+        ----------
+        handles: List of handles separated by spaces
+        args: (+zoom)
+        since: format: ddmmyyyy | mmyyyy | yyyy
+        """
+        await inter.response.defer()
+
+        if handles:
+            handles = handles.split(' ')
+        else:
+            cfuser = userdat.get(user_id=inter.author.id)
+            if not cfuser: raise NoHandleSet(inter.author)
+            handles = [cfuser.handle]
+    
+        args = args.split(' ')
+        since = 0 if not since else parse_date(since)
+
+        resp: List[List[RatingChange]] = []
+        for handle in handles:
+            changes = await cf_api.user.rating(handle=handle, silent=True)
+            RatingChange.filter(changes, since=since)
+            if not changes: raise HandleNotRated(handle)
+            resp.append(changes)
+
+        # extract last rating before corrections
+        current_ratings = [rating_changes[-1].newRating for rating_changes in resp]
+        correct_rating_changes(resp)
+        
+        plt.clf()
+        plt.axes().set_prop_cycle(gc.rating_color_cycler)
+        _plot_perf(resp)
+        labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
+        plt.legend(labels, loc='upper left')
+
+        if '+zoom' not in args:
+            min_rating = 9999
+            max_rating = 0
+            for rating_changes in resp:
+                for rating in rating_changes:
+                    min_rating = min(min_rating, rating.oldRating)
+                    max_rating = max(max_rating, rating.oldRating)
+            plt.ylim(min_rating - 100, max_rating + 200)
+
+        discord_file = gc.get_current_figure_as_file()
+        embed = cf_color_embed()
+        attach_image(embed, discord_file)
+        set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=discord_file)
 
 
