@@ -56,6 +56,7 @@ Write-Host -NoNewLine "pip"
 $pip = Get-Command -Name "pip" -ErrorAction SilentlyContinue
 if ($pip -eq $null) {
     Write-Host -NoNewLine -ForegroundColor Blue "Installing..."
+    [Console]::SetCursorPosition(30, [Console]::CursorTop)
     Invoke-WebRequest -Uri "https://bootstrap.pypa.io/get-pip.py" -OutFile "get-pip.py"
     python get-pip.py
     if ($LASTEXITCODE -ne 0) {
@@ -63,12 +64,12 @@ if ($pip -eq $null) {
         Write-Host -ForegroundColor Red "Failed to install pip... Exiting."
         exit $LASTEXITCODE
     }
-} else {
-    python -m pip install --upgrade pip > $null
-    $pip_current_version = pip --version
-    $pip_current_version = $pip_current_version.Split(" ")[1]
-    Write-Host -ForegroundColor Green $pip_latest_version
 }
+
+python -m pip install --upgrade pip > $null
+$pip_version = pip --version
+$pip_version = $pip_version.Split(" ")[1]
+Write-Host -ForegroundColor Green $pip_version
 
 
 Remove-Item -Path "vs_buildtools.exe" -ErrorAction SilentlyContinue

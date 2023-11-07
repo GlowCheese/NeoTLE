@@ -7,11 +7,10 @@ function custom_echo() {
     paste <(echo -e "$2" | fold -sw$((tabstop-1))) <(echo -e "$3" | fold -sw$((cols-tabstop-1))) | expand -t$tabstop
 }
 
+
 sudo echo "Checking for required tools..."
 echo "-------------------------------------------"
 
-
-# Check if Python3 is installed
 echo "Python"
 tput cuu1
 if ! command -v python3 &> /dev/null; then
@@ -31,10 +30,8 @@ if ! command -v python3 &> /dev/null; then
         exit $code
     fi
 fi
-
 custom_echo 30 "Python" "\033[1;32m$(python3 --version | cut -d ' ' -f 2)\033[0m"
 
-# Check if pip is installed
 echo "pip"
 tput cuu1
 if ! command -v pip &> /dev/null; then
@@ -54,6 +51,7 @@ if ! command -v pip &> /dev/null; then
 fi
 python3 -m pip install --upgrade pip > /dev/null 2>&1
 custom_echo 30 "pip" "\033[1;32m$(pip --version | cut -d ' ' -f 2)\033[0m"
+
 
 echo ""
 echo "Installing dependencies..."
