@@ -3,3 +3,4 @@ python-dotenv==1.0.0
 disnake==2.9.1
 firebase-admin==6.2.0
 matplotlib==3.8.1
+seaborn==0.13.0

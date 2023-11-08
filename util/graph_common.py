@@ -3,6 +3,7 @@ import io
 import time
 import disnake
 import matplotlib
+import seaborn as sns
 
 from cycler import cycler
 from matplotlib import pyplot as plt
@@ -13,6 +14,14 @@ import constants
 
 
 matplotlib.use('agg')
+plt.rcParams['figure.figsize'] = 7.0, 3.5
+sns.set()
+options = {
+    'axes.edgecolor': '#A0A0C5',
+    'axes.spines.top': False,
+    'axes.spines.right': False,
+}
+sns.set_style('darkgrid', options)
 fontprop = matplotlib.font_manager.FontProperties(fname=constants.CJK_REGULAR)
 rating_color_cycler = cycler('color', ['#5d4dff', '#009ccc', '#00ba6a', '#b99d27', '#cb2aff'])
 
@@ -40,4 +49,8 @@ def plot_rating_bg(ranks):
     bgcolor = plt.gca().get_facecolor()
     for rank in ranks:
         plt.axhspan(rank.low, rank.high, facecolor=rank.color_graph, alpha=0.8, edgecolor=bgcolor, linewidth=0.5)
+    
+    locs, labels = plt.xticks()
+    for loc in locs:
+        plt.axvline(loc, color=bgcolor, linewidth=0.5)
     plt.ylim(ymin, ymax)

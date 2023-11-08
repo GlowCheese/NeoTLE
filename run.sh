@@ -107,11 +107,11 @@ restart=false
 while true; do
     if $restart; then
         echo ""
-        echo "Restarting bot..."
+        echo -e "\033[0mRestarting bot..."
         echo "-------------------------------------------"
     fi
-    python3 bot.py
     restart=true
+    python3 bot.py
     if [ $? -ne 17 ]; then
         break
     fi

@@ -24,70 +24,10 @@ logger = logging.getLogger(__name__)
 
 
 
-def _plot_rating(handles, changes, mark='o') -> disnake.File:
-    plt.clf()
-    plt.axes().set_prop_cycle(gc.rating_color_cycler)
-
-    for rating_changes in changes:
-        ratings, times = [], []
-        for rating_change in rating_changes:
-            ratings.append(rating_change.newRating)
-            times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
-
-        plt.plot(times, ratings,
-                 linestyle='-', marker=mark, markersize=2,
-                 markerfacecolor='white', markeredgewidth=0.5)
-
-    gc.plot_rating_bg(common_utils.RATED_RANKS)
-    plt.gcf().autofmt_xdate()
-
-    current_ratings = [rating_changes[-1].newRating for rating_changes in changes]
-    labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
-    plt.legend(labels, bbox_to_anchor=(0, 1, 1, 0), loc='lower left', mode='expand', ncol=2)
-
-    return gc.get_current_figure_as_file()
-
-def _plot_extreme(
-    handle: str, rating: int,
-    data: List[tuple[dt.datetime, Optional[int], Optional[int]]]
-) -> disnake.File:
-    regular, fullsolves, nosolves = [], [], []
-    for t, mn, mx in data:
-        if mn and mx: regular.append((t, mn, mx))
-        elif mx: fullsolves.append((t, mx))
-        elif mn: nosolves.append((t, mn))
-
-    solvedcolor = 'tab:orange'
-    unsolvedcolor = 'tab:blue'
-    linecolor = '#00000022'
-    outlinecolor = '#00000022'
-
-    def scatter_outline(*args, **kwargs):
-        plt.scatter(*args, **kwargs)
-        kwargs['zorder'] -= 1
-        kwargs['color'] = outlinecolor
-        if kwargs['marker'] == '*': kwargs['s'] *= 3
-        elif kwargs['marker'] == 's': kwargs['s'] *= 1.5
-        else: kwargs['s'] *= 2
-        if 'alpha' in kwargs: del kwargs['alpha']
-        if 'label' in kwargs: del kwargs['label']
-        plt.scatter(*args, **kwargs)
-
-    plt.clf()
-    time_scatter, plot_min, plot_max = zip(*regular)
-    scatter_outline(time_scatter, plot_min, zorder=10, s=14, marker='o', color=unsolvedcolor, label='Easiest unsolved')
-    scatter_outline(time_scatter, plot_max, zorder=10, s=14, marker='o', color=solvedcolor, label='Hardest solved')
-
-    ax = plt.gca()
-    for t, mn, mx in regular: ax.add_line(mlines.Line2D((t, t), (mn, mx), color=linecolor)) 
-    if fullsolves: scatter_outline(*zip(*fullsolves), zorder=15, s=42, marker='*', color=solvedcolor)
-    if nosolves: scatter_outline(*zip(*nosolves), zorder=15, s=32, marker='X', color=unsolvedcolor)
-
-    plt.legend(title=f'{handle}: {rating}', title_fontsize=plt.rcParams['legend.fontsize'], loc='upper left').set_zorder(20)
-    gc.plot_rating_bg(common_utils.RATED_RANKS)
-
-    plt.gcf().autofmt_xdate()
-    return gc.get_current_figure_as_file()
+def draw_line_graph(*, horz: list, vert: list, mark='o'):
+    plt.plot(horz, vert,
+             linestyle='-', marker=mark, markersize=3,
+             markerfacecolor='white', markeredgewidth=0.5)
 
 def correct_rating_changes(resp: List[List[RatingChange]]):
     adaptO = [1400, 900, 550, 300, 150, 100, 50]
@@ -101,23 +41,6 @@ def correct_rating_changes(resp: List[List[RatingChange]]):
     for r in resp:
         for ind in range(0,len(r)):
             r[ind] = RatingChange(r[ind].contestId, r[ind].contestName, r[ind].handle, r[ind].rank, r[ind].ratingUpdateTimeSeconds, r[ind].oldRating + 4*(r[ind].newRating-r[ind].oldRating), r[ind].newRating)
-
-def _plot_perf(resp, mark='o'):
-    for rating_changes in resp:
-        ratings, times = [], []
-        for rating_change in rating_changes:
-            ratings.append(rating_change.oldRating)
-            times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
-
-        plt.plot(times,
-                 ratings,
-                 linestyle='-',
-                 marker=mark,
-                 markersize=3,
-                 markerfacecolor='white',
-                 markeredgewidth=0.5)
-    gc.plot_rating_bg(RATED_RANKS)
-    plt.gcf().autofmt_xdate()    
 
 def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Image.Image:
     SMOKE_WHITE = (250, 250, 250)
@@ -165,6 +88,20 @@ def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Im
         y += Y_INC
 
     return img
+
+def nice_sub_type(types):
+    nice_map = {'CONTESTANT':'Contest: {}',
+                'OUT_OF_COMPETITION':'Unofficial: {}',
+                'VIRTUAL':'Virtual: {}',
+                'PRACTICE':'Practice: {}'}
+    return [nice_map[t] for t in types]
+
+def get_party_types(args: List[str]):
+    partyTypes = []
+    if '+contest' in args: args.remove('+contest'); partyTypes.append('CONTESTANT')
+    if '+virtual' in args: args.remove('+virtual'); partyTypes.append('VIRTUAL')
+    if '+practice' in args: args.remove('+practice'); partyTypes.append('PRACTICE')
+    return partyTypes or ['CONTESTANT', 'OUT_OF_COMPETITION', 'VIRTUAL', 'PRACTICE']
 
 class Plot(commands.Cog, description = "I plot graphs"):
     def __init__(self, bot: commands.AutoShardedInteractionBot) -> None:
@@ -223,7 +160,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
         ----------
         handles: List of handles separated by spaces
         args: (+zoom) (+peak)
-        since: format: ddmmyyyy | mmyyyy | yyyy
+        since: [[[dd]mm]yyyy]
         """
 
         await inter.response.defer()
@@ -238,37 +175,56 @@ class Plot(commands.Cog, description = "I plot graphs"):
         args = args.split(' ')
         since = 0 if not since else parse_date(since)
 
-        resp: List[List[RatingChange]] = []
+        changes: List[List[RatingChange]] = []
         for handle in handles:
-            changes = await cf_api.user.rating(handle=handle, silent=True)
-            RatingChange.filter(changes, since=since)
-            if not changes: raise HandleNotRated(handle)
+            rating_changes = await cf_api.user.rating(handle=handle, silent=True)
+            RatingChange.filter(rating_changes, since=since)
+            if not rating_changes: raise HandleNotRated(handle)
 
             if '+peak' in args:
                 max_rate, res = 0, []
-                for change in changes:
+                for change in rating_changes:
                     if change.newRating >= max_rate:
                         max_rate = change.newRating
                         res.append(change)
                 change = res
             
-            resp.append(changes)
+            changes.append(rating_changes)
+
+        # plot
+        plt.clf()
+        plt.axes().set_prop_cycle(gc.rating_color_cycler)
+
+        for rating_changes in changes:
+            ratings, times = [], []
+            for rating_change in rating_changes:
+                ratings.append(rating_change.newRating)
+                times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
+
+            draw_line_graph(horz=times, vert=ratings, mark='o')
+
+        gc.plot_rating_bg(common_utils.RATED_RANKS)
+        plt.gcf().autofmt_xdate()
 
         if '+zoom' not in args:
             min_rating = 9999
             max_rating = 0
-            for rating_changes in resp:
+            for rating_changes in changes:
                 for rating in rating_changes:
                     min_rating = min(min_rating, rating.newRating)
                     max_rating = max(max_rating, rating.newRating)
             plt.ylim(min_rating - 100, max_rating + 200)
 
-        graph_image = _plot_rating(handles, resp)
+        current_ratings = [rating_changes[-1].newRating for rating_changes in changes]
+        labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
+        plt.legend(labels, bbox_to_anchor=(0, 1, 1, 0), loc='lower left', mode='expand', ncol=2)
+
+        image = gc.get_current_figure_as_file()
 
         embed = cf_color_embed()
-        attach_image(embed, graph_image)
+        attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=graph_image)
+        await inter.edit_original_message(embed=embed, file=image)
 
     @plot.sub_command(description='Plot Codeforces extremes graph')
     async def extreme(self, inter: disnake.ApplicationCommandInteraction,
@@ -278,8 +234,8 @@ class Plot(commands.Cog, description = "I plot graphs"):
 
         Parameters
         ----------
-        handles: Codechef handles (separated by spaces)
-        since: format: ddmmyyyy | mmyyyy | yyyy
+        handle: Handle of the user
+        since: [[[dd]mm]yyyy]
         """
         await inter.response.defer()
 
@@ -290,13 +246,12 @@ class Plot(commands.Cog, description = "I plot graphs"):
 
         changes = await cf_api.user.rating(handle=handle, silent=True)
         if not changes: raise HandleNotRated(handle)
-        rating = max(changes,
-                     key=lambda change: change.ratingUpdateTimeSeconds).newRating
+        rating = max(changes, key=lambda change: change.ratingUpdateTimeSeconds).newRating
 
         since = 0 if not since else parse_date(since)
 
-        contest_ids = [change.contestId for change in changes
-                       if change.ratingUpdateTimeSeconds >= since]
+        RatingChange.filter(changes, since=since)
+        contest_ids = [change.contestId for change in changes]
         
         subs_by_contest_id: dict[int, List[Submission]] = {contest_id: [] for contest_id in contest_ids}
         for sub in await cf_api.user.status(handle=handle, silent=True):
@@ -317,12 +272,49 @@ class Plot(commands.Cog, description = "I plot graphs"):
             max_solved   = max((prob.rating for prob in problemset if prob.index     in solved), default=None)
             data.append((contest_date, min_unsolved, max_solved))
                     
-        graph_image = _plot_extreme(handle, rating, data)
+        regular, fullsolves, nosolves = [], [], []
+        for t, mn, mx in data:
+            if mn and mx: regular.append((t, mn, mx))
+            elif mx: fullsolves.append((t, mx))
+            elif mn: nosolves.append((t, mn))
+
+        solvedcolor = 'tab:orange'
+        unsolvedcolor = 'tab:blue'
+        linecolor = '#00000022'
+        outlinecolor = '#00000022'
+
+        # plot
+        def scatter_outline(*args, **kwargs):
+            plt.scatter(*args, **kwargs)
+            kwargs['zorder'] -= 1
+            kwargs['color'] = outlinecolor
+            if kwargs['marker'] == '*': kwargs['s'] *= 3
+            elif kwargs['marker'] == 's': kwargs['s'] *= 1.5
+            else: kwargs['s'] *= 2
+            if 'alpha' in kwargs: del kwargs['alpha']
+            if 'label' in kwargs: del kwargs['label']
+            plt.scatter(*args, **kwargs)
+
+        plt.clf()
+        time_scatter, plot_min, plot_max = zip(*regular)
+        scatter_outline(time_scatter, plot_min, zorder=10, s=14, marker='o', color=unsolvedcolor, label='Easiest unsolved')
+        scatter_outline(time_scatter, plot_max, zorder=10, s=14, marker='o', color=solvedcolor, label='Hardest solved')
+
+        ax = plt.gca()
+        for t, mn, mx in regular: ax.add_line(mlines.Line2D((t, t), (mn, mx), color=linecolor)) 
+        if fullsolves: scatter_outline(*zip(*fullsolves), zorder=15, s=42, marker='*', color=solvedcolor)
+        if nosolves: scatter_outline(*zip(*nosolves), zorder=15, s=32, marker='X', color=unsolvedcolor)
+
+        plt.legend(title=f'{handle}: {rating}', title_fontsize=plt.rcParams['legend.fontsize'], loc='upper left').set_zorder(20)
+        gc.plot_rating_bg(common_utils.RATED_RANKS)
+
+        plt.gcf().autofmt_xdate()
+        image = gc.get_current_figure_as_file()
 
         embed = cf_color_embed()
-        attach_image(embed, graph_image)
+        attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=graph_image)
+        await inter.edit_original_message(embed=embed, file=image)
 
     @plot.sub_command(description='Show speed of solving problems by rating')
     async def speed(self, inter: disnake.ApplicationCommandInteraction,
@@ -334,7 +326,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
         ----------
         handles: CodeForces handles (separated by spaces)
         args: (+contest) (+virtual)
-        since: format: ddmmyyyy | mmyyyy | yyyy
+        since: [[[dd]mm]yyyy]
         """
         await inter.response.defer()
 
@@ -409,12 +401,12 @@ class Plot(commands.Cog, description = "I plot graphs"):
         base = ticks[1] - ticks[0]
         plt.gca().get_xaxis().set_major_locator(MultipleLocator(base = max(base // 100 * 100, 100)))
 
-        discord_file = gc.get_current_figure_as_file()
+        image = gc.get_current_figure_as_file()
         embed = cf_color_embed(title='Plot of average time spent on a problem')
-        attach_image(embed, discord_file)
+        attach_image(embed, image)
         set_author_footer(embed, inter.author)
 
-        await inter.edit_original_message(embed=embed, file=discord_file)
+        await inter.edit_original_message(embed=embed, file=image)
 
     @plot.sub_command(description='Plot performance graph')
     async def performance(self, inter: disnake.ApplicationCommandInteraction,
@@ -426,7 +418,7 @@ class Plot(commands.Cog, description = "I plot graphs"):
         ----------
         handles: List of handles separated by spaces
         args: (+zoom)
-        since: format: ddmmyyyy | mmyyyy | yyyy
+        since: [[[dd]mm]yyyy]
         """
         await inter.response.defer()
 
@@ -450,13 +442,18 @@ class Plot(commands.Cog, description = "I plot graphs"):
         # extract last rating before corrections
         current_ratings = [rating_changes[-1].newRating for rating_changes in resp]
         correct_rating_changes(resp)
-        
+
+        # plot
         plt.clf()
         plt.axes().set_prop_cycle(gc.rating_color_cycler)
-        _plot_perf(resp)
-        labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
-        plt.legend(labels, loc='upper left')
+        for rating_changes in resp:
+            ratings, times = [], []
+            for rating_change in rating_changes:
+                ratings.append(rating_change.oldRating)
+                times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
 
+            draw_line_graph(horz=times, vert=ratings, mark='o')
+            
         if '+zoom' not in args:
             min_rating = 9999
             max_rating = 0
@@ -466,12 +463,96 @@ class Plot(commands.Cog, description = "I plot graphs"):
                     max_rating = max(max_rating, rating.oldRating)
             plt.ylim(min_rating - 100, max_rating + 200)
 
-        discord_file = gc.get_current_figure_as_file()
-        embed = cf_color_embed()
-        attach_image(embed, discord_file)
-        set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=discord_file)
+        gc.plot_rating_bg(RATED_RANKS)
+        plt.gcf().autofmt_xdate()
+        labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
+        plt.legend(labels, loc='upper left') 
 
+        image = gc.get_current_figure_as_file()
+        
+        embed = cf_color_embed()
+        attach_image(embed, image)
+        set_author_footer(embed, inter.author)
+        await inter.edit_original_message(embed=embed, file=image)
+
+    @plot.sub_command(description="Show histogram of solved problems' rating on CF")
+    async def solved(self, inter: disnake.ApplicationCommandInteraction,
+                     handles: str = None, args: str = "", since: str = None,
+                     min_rating: commands.Range[int, 800, 3500] = 800,
+                     max_rating: commands.Range[int, 800, 3500] = 3500):
+        """
+        Shows a histogram of solved problems' rating on Codeforces for the handles provided.
+
+        Parameters
+        ----------
+        handles: List of handles separated by spaces
+        args: (+practice) (+contest) (+virtual) (+tags...)
+        since: [[[dd]mm]yyyy]
+        min_rating: Minimum rating of solved problems
+        max_rating: Maximum rating of solved problems 
+        """
+        await inter.response.defer()
+
+        if handles:
+            handles = handles.split(' ')
+        else:
+            cfuser = userdat.get(user_id=inter.author.id)
+            if not cfuser: raise NoHandleSet(inter.author)
+            handles = [cfuser.handle]
+
+        args = args.split(' ')
+        partyTypes = get_party_types(args)
+        since = 0 if not since else parse_date(since)
+        tags = translate_tags([arg[1:] for arg in args])
+
+        all_solved_subs: List[List[Submission]] = []
+        for handle in handles:
+            submissions = await cf_api.user.status(handle=handle, silent=True)
+            Submission.filter(submissions,
+                              since=since, verdict='OK', unique=True,
+                              min_rating=min_rating, max_rating=max_rating,
+                              rated=True, partyInclude=partyTypes, tags=tags)
+            if not submissions: raise OrdinaryError(f'No problems solved by `{handle}`')
+
+            all_solved_subs.append(submissions)
+
+        # plot
+        plt.clf()
+        plt.xlabel('Problem rating')
+        plt.ylabel('Number solved')
+        if len(handles) == 1:
+            # Display solved problem separately by type for a single user.
+            handle, solved_by_type = handles[0], Submission.classify(all_solved_subs[0])
+            all_ratings = [[sub.problem.rating for sub in solved_by_type[sub_type]]
+                           for sub_type in partyTypes]
+
+            nice_names = nice_sub_type(partyTypes)
+            labels = [name.format(len(ratings)) for name, ratings in zip(nice_names, all_ratings)]
+
+            step = 100
+            # shift the range to center the text
+            hist_bins = list(range(min_rating - step // 2, max_rating + step // 2 + 1, step))
+            plt.hist(all_ratings, stacked=True, bins=hist_bins, label=labels)
+            total = sum(map(len, all_ratings))
+            plt.legend(title=f'{handle}: {total}', title_fontsize=plt.rcParams['legend.fontsize'],
+                       loc='upper right')
+
+        else:
+            all_ratings = [[sub.problem.rating for sub in solved_subs]
+                           for solved_subs in all_solved_subs]
+            labels = [gc.StrWrap(f'{handle}: {len(ratings)}')
+                      for handle, ratings in zip(handles, all_ratings)]
+
+            step = 200 if max_rating - min_rating > 3000 // len(handles) else 100
+            hist_bins = list(range(min_rating - step // 2, max_rating + step // 2 + 1, step))
+            plt.hist(all_ratings, bins=hist_bins)
+            plt.legend(labels, loc='upper right')
+
+        image = gc.get_current_figure_as_file()
+        embed = cf_color_embed(title='Histogram of problems solved on Codeforces')
+        attach_image(embed, image)
+        set_author_footer(embed, inter.author)
+        await inter.edit_original_message(embed=embed, file=image)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Plot(bot))

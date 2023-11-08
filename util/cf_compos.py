@@ -146,6 +146,8 @@ class Submission:
         verdict: str = None,
         unique: bool = False,
         tags: List[str] = [],
+        min_rating: int = 800,
+        max_rating: int = 3500,
         partyInclude: List[str] = None,
         partyExclude: List[str] = None,
     ):
@@ -158,11 +160,22 @@ class Submission:
             if verdict and s.verdict != verdict: continue
             if unique and s.problem.alias in vis: continue
             if since and s.creationTimeSeconds < since: continue
+            if rated and s.problem.rating < min_rating: continue
+            if rated and s.problem.rating > max_rating: continue
             if tags and not s.problem.all_tag_matched(tags): continue
             if partyExclude and s.author.participantType in partyExclude: continue
             if partyInclude and s.author.participantType not in partyInclude: continue
+
             if unique: vis.add(s.problem.alias)
             submissions.append(s)
+    
+    @staticmethod
+    def classify(submissions: List) -> dict[str, List]:
+        solved_by_type = {sub_type: [] for sub_type in Party.PARTICIPANT_TYPES}
+        for submission in submissions:
+            assert isinstance(submission, Submission)
+            solved_by_type[submission.author.participantType].append(submission)
+        return solved_by_type
 
 @dataclass
 class ProblemResult:
