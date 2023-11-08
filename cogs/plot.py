@@ -166,13 +166,13 @@ class Plot(commands.Cog, description = "I plot graphs"):
         await inter.response.defer()
         
         if handles:
-            handles = handles.split(' ')
+            handles = handles.split()
         else:
             cfuser = userdat.get(user_id=inter.author.id)
             if not cfuser: raise NoHandleSet(inter.author)
             handles = [cfuser.handle]
 
-        args = args.split(' ')
+        args = args.split() if args else []
         since = 0 if not since else parse_date(since)
 
         changes: List[List[RatingChange]] = []
@@ -331,13 +331,13 @@ class Plot(commands.Cog, description = "I plot graphs"):
         await inter.response.defer()
 
         if handles:
-            handles = handles.split(' ')
+            handles = handles.split()
         else:
             cfuser = userdat.get(user_id=inter.author.id)
             if not cfuser: raise NoHandleSet(inter.author)
             handles = [cfuser.handle]
         
-        args = args.split(' ')
+        args = args.split() if args else []
         partyInclude = []
         if '+contest' in args: partyInclude.append('CONTESTANT')
         if '+virtual' in args: partyInclude.append('VIRTUAL')
@@ -423,13 +423,13 @@ class Plot(commands.Cog, description = "I plot graphs"):
         await inter.response.defer()
 
         if handles:
-            handles = handles.split(' ')
+            handles = handles.split()
         else:
             cfuser = userdat.get(user_id=inter.author.id)
             if not cfuser: raise NoHandleSet(inter.author)
             handles = [cfuser.handle]
     
-        args = args.split(' ')
+        args = args.split() if args else []
         since = 0 if not since else parse_date(since)
 
         resp: List[List[RatingChange]] = []
@@ -494,13 +494,13 @@ class Plot(commands.Cog, description = "I plot graphs"):
         await inter.response.defer()
 
         if handles:
-            handles = handles.split(' ')
+            handles = handles.split()
         else:
             cfuser = userdat.get(user_id=inter.author.id)
             if not cfuser: raise NoHandleSet(inter.author)
             handles = [cfuser.handle]
 
-        args = args.split(' ')
+        args = args.split() if args else []
         partyTypes = get_party_types(args)
         since = 0 if not since else parse_date(since)
         tags = translate_tags([arg[1:] for arg in args])

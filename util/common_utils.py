@@ -147,7 +147,7 @@ CF_ALL_TAGS = [
 def translate_tags(arr: List[str]) -> List[str]:
     result = []
     for tag in CF_ALL_TAGS:
-        tmp = tag.split(' ')
+        tmp = tag.split()
         for tag2 in arr:
             if any(t.startswith(tag2) for t in tmp):
                 result.append(tag)

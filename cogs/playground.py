@@ -82,7 +82,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
         query_tags: List[str] = []
-        if tags: query_tags = [tag.lower().strip() for tag in tags.split(' ')]
+        if tags: query_tags = [tag.lower().strip() for tag in tags.split()]
 
         excluded_tags = [tag[1:] for tag in query_tags if tag[0] == '~']
         query_tags = [tag for tag in query_tags if tag[0] != '~']
@@ -165,7 +165,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         await inter.edit_original_message(view=view)
 
     @commands.slash_command(description = "Stalk a user")
-    async def stalk(self, inter: disnake.ApplicationCommandInteraction, handle: str = None, param: str = None):
+    async def stalk(self, inter: disnake.ApplicationCommandInteraction, handle: str = None, param: str = ""):
         """
         Parameters
         ----------
@@ -174,8 +174,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         """
         await inter.response.defer()
 
-        if not param: param = ""
-        param: List[str] = param.split()
+        param = param.split() if param else []
         hardest = "hardest" in param
         if hardest: param.remove("hardest")
 
@@ -186,7 +185,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
 
         param = translate_tags(param)
         submissions = await cf_api.user.status(handle=handle, silent=True)
-        Submission.filter(submissions, verdict='OK', unique=True)
+        Submission.filter(submissions, verdict='OK', unique=True, tags=param)
 
         if not submissions:
             await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))
