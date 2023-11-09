@@ -40,7 +40,7 @@ if ($python -eq $null -or $python.Path.EndsWith("WindowsApps\python.exe")) {
     } else {
         Write-Host "-------------------------------------------"
         Write-Host "Python has been installed."
-        Write-Host "Please restart your terminal to apply changes."
+        Write-Host "Please restart your computer to apply changes."
         exit 0
     }
 } else {
