@@ -25,6 +25,29 @@ class Profile(commands.Cog, description = "No description"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
 
+    def check_handle_availability(self, author_id: int, handle: str):
+        user_id = users.retrieve_userid(handle=handle)
+        if user_id and user_id != author_id:
+            username = self.bot.get_user(user_id).name
+            raise HandleAlreadyTaken(username)
+
+    def profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
+        invoker = member.mention
+        description = f"Handle for {invoker} is currently set to [{cfuser.handle}]({cfuser.url})"
+
+        embed = disnake.Embed(description=description, color=cfuser.color)
+        embed.add_field("Rating", str(cfuser.rating))
+        embed.add_field("Rank", cfuser.rank.title)
+        embed.add_field("Contribution", cfuser.contribution)
+
+        embed.set_thumbnail(url=cfuser.titlePhoto)
+
+        last_active = time.time() - cfuser.lastOnlineTimeSeconds
+        if last_active < 3600: last_active = "Online now"
+        else: last_active = pretty_time_format(last_active, only_most_significant=True)
+
+        return embed.set_footer(text=f"Last active: {last_active}", icon_url=member.display_avatar)
+
     @commands.slash_command(description='Commands that have to do with handles')
     async def handle(self, inter):
         pass
@@ -60,12 +83,6 @@ class Profile(commands.Cog, description = "No description"):
 
         await inter.edit_original_message(content="List of server members\' handle")
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
-
-    def check_handle_availability(self, author_id: int, handle: str):
-        user_id = users.retrieve_userid(handle=handle)
-        if user_id and user_id != author_id:
-            username = self.bot.get_user(user_id).name
-            raise HandleAlreadyTaken(username)
 
     @handle.sub_command(description="Set a handle for someone")
     @is_owner("**Hint:** Try using </handle identify:1122947470578692126> command instead!")
@@ -217,23 +234,6 @@ class Profile(commands.Cog, description = "No description"):
         
         # user info fetched into cfuser
         await inter.send(embed = self.profile_embed(member, cfuser))
-
-    def profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
-        invoker = member.mention
-        description = f"Handle for {invoker} is currently set to [{cfuser.handle}]({cfuser.url})"
-
-        embed = disnake.Embed(description=description, color=cfuser.color)
-        embed.add_field("Rating", str(cfuser.rating))
-        embed.add_field("Rank", cfuser.rank.title)
-        embed.add_field("Contribution", cfuser.contribution)
-
-        embed.set_thumbnail(url=cfuser.titlePhoto)
-
-        last_active = time.time() - cfuser.lastOnlineTimeSeconds
-        if last_active < 3600: last_active = "Online now"
-        else: last_active = pretty_time_format(last_active, only_most_significant=True)
-
-        return embed.set_footer(text=f"Last active: {last_active}", icon_url=member.display_avatar)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))
