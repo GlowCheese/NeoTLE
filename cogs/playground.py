@@ -16,6 +16,7 @@ from database.cache import *
 from util.paginator import *
 from util.cf_compos import *
 from util.embeds_etc import *
+from util.graph_common import *
 from util.common_utils import *
 from util.error_handler import *
 
@@ -313,8 +314,8 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
         embed = embed_cheese(description="Your turn!")
 
         async def set_tictactoe_image(board: List[str]):
-            img = Image.new('RGB', (900, 900), color = (255, 255, 255))
-            d = ImageDraw.Draw(img)
+            image = Image.new('RGB', (900, 900), color = (255, 255, 255))
+            d = ImageDraw.Draw(image)
 
             for i in range(1, 3):
                 d.line([i*300, 0, i*300, 900], fill=(0,0,0), width=10)
@@ -329,15 +330,11 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                 else:
                     d.text([i%3*300+150, i//3*300+150], str(i+1), fill=(0,0,0), font=self.font, anchor='mm')
 
-            img = img.resize((200, 200), Image.ANTIALIAS)
-            
-            buffer = io.BytesIO()
-            img.save(buffer, format='PNG')
-            buffer.seek(0)
+            image = image.resize((200, 200), Image.LANCZOS)
+            image = image_to_file(image)
 
-            file = disnake.File(buffer, filename='image.png')
             embed.set_image(url='attachment://image.png')
-            await inter.edit_original_message(file=file)
+            await inter.edit_original_message(file=image)
 
         await set_tictactoe_image(board)
 

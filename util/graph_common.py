@@ -5,6 +5,7 @@ import disnake
 import matplotlib
 import seaborn as sns
 
+from PIL import Image
 from cycler import cycler
 from matplotlib import pyplot as plt
 
@@ -31,6 +32,15 @@ class StrWrap:
         self.string = s
     def __str__(self):
         return self.string
+    
+
+def image_to_file(img: Image):
+    filename = os.path.join(constants.TEMP_DIR, f'tempimg_{time.time()}.png')
+    img.save(filename)
+    with open(filename, 'rb') as file:
+        discord_file = disnake.File(io.BytesIO(file.read()), filename='image.png')
+    os.remove(filename)
+    return discord_file
 
 
 def get_current_figure_as_file():

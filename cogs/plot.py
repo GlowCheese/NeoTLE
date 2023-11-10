@@ -45,8 +45,8 @@ def correct_rating_changes(resp: List[List[RatingChange]]):
 def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Image.Image:
     SMOKE_WHITE = (250, 250, 250)
     BLACK = (0, 0, 0)
-    img = Image.new('RGB', (900, 450), color=SMOKE_WHITE)
-    draw = ImageDraw.Draw(img)
+    image = Image.new('RGB', (900, 450), color=SMOKE_WHITE)
+    draw = ImageDraw.Draw(image)
 
     START_X, START_Y = 20, 20
     Y_INC = 32
@@ -87,7 +87,7 @@ def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Im
 
         y += Y_INC
 
-    return img
+    return image
 
 def nice_sub_type(types):
     nice_map = {'CONTESTANT':'Contest: {}',
@@ -143,12 +143,10 @@ class Plot(commands.Cog, description = "I plot graphs"):
         result.sort(key=lambda row: row[3], reverse=True)
         result = result[: min(10, len(result))]
 
-        img = get_leaderboard_image(result, self.font)
-        buffer = io.BytesIO()
-        img.save(buffer, 'png')
-        buffer.seek(0)
+        image = get_leaderboard_image(result, self.font)
+        image = gc.image_to_file(image)
         msg = "Weekly Leaderboard"
-        await inter.edit_original_message(msg, file=disnake.File(buffer, 'leaderboard_p1.png'))
+        await inter.edit_original_message(msg, file=image)
 
     @plot.sub_command(description='Plot rating graph')
     async def rating(self, inter: disnake.ApplicationCommandInteraction,
