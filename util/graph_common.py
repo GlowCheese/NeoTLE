@@ -64,3 +64,10 @@ def plot_rating_bg(ranks):
     for loc in locs:
         plt.axvline(loc, color=bgcolor, linewidth=0.5)
     plt.ylim(ymin, ymax)
+
+def draw_line_graph(*, horz: list, vert: list, mark='o'):
+    plt.plot(
+        horz, vert, linestyle='-', marker=mark,
+        markersize=3, markerfacecolor='white', markeredgewidth=0.5
+    )
+    

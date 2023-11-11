@@ -330,7 +330,7 @@ class Playground(commands.Cog, description = "You want to play? Let's play!"):
                 else:
                     d.text([i%3*300+150, i//3*300+150], str(i+1), fill=(0,0,0), font=self.font, anchor='mm')
 
-            image = image.resize((200, 200), Image.LANCZOS)
+            image = image.resize((200, 200), Image.ANTIALIAS)
             image = image_to_file(image)
 
             embed.set_image(url='attachment://image.png')
