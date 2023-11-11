@@ -44,13 +44,13 @@ def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Im
     # trim name to fit in the column width
     def _trim(name):
         width = WIDTH_NAME - 10
-        while font.getsize(name)[0] > width:
+        while font.getlength(name) > width:
             name = name[:-4] + '...'  # "…" is printed as floating dots
         return name
 
     for i, (handle, count, average, points) in enumerate(rows):
         handle = _trim(handle)
-        color = get_rating_color(average).value
+        color = get_rating_color(average).to_rgb()
         count = f"{count} ({average})"
         
         draw_row(str(i + 1), handle, count, str(points), color, y)
