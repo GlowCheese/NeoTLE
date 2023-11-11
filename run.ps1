@@ -13,7 +13,7 @@ Write-Host -NoNewLine "MSBuildTools"
 if ($msbuild -eq $null -or $vcbuild -eq $null) {
     Write-Host -ForegroundColor Blue "Installing..."
     Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vs_buildtools.exe" -OutFile "vs_buildtools.exe"
-    .\vs_buildtools.exe --norestart --passive --includeRecommended --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Workload.MSBuildTools
+    .\vs_buildtools.exe --norestart --passive --downloadThenInstall --includeRecommended --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Workload.MSBuildTools
     Write-Host "-------------------------------------------"
     Write-Host "Installation is in progress."
     Write-Host "Please use this command again after the installation is complete."

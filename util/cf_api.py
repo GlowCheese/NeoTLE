@@ -48,6 +48,9 @@ async def _query_api(path, data=None, silent=False):
 
         async with aiohttp.ClientSession() as session:
             async with session.post(url, data=data, headers=headers) as resp:
+                if resp.status == 503:
+                    raise CallLimitExceededError('Service Unavailable')
+                
                 respjson = await resp.json()
                 if resp.status == 200:
                     return respjson['result']
