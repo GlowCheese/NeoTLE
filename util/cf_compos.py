@@ -140,14 +140,16 @@ class Submission:
 
     @staticmethod
     def filter(
-        submissions: List, *,
+        submissions: List,
+        *,
         since: int = None,
         rated: bool = False,
         verdict: str = None,
         unique: bool = False,
-        tags: List[str] = [],
+        partyType: str = None,
         min_rating: int = 800,
         max_rating: int = 3500,
+        tags: List[str] = None,
         partyInclude: List[str] = None,
         partyExclude: List[str] = None,
     ):
@@ -159,10 +161,11 @@ class Submission:
             if rated and not s.problem.rating: continue
             if verdict and s.verdict != verdict: continue
             if unique and s.problem.alias in vis: continue
-            if since and s.creationTimeSeconds < since: continue
             if rated and s.problem.rating < min_rating: continue
             if rated and s.problem.rating > max_rating: continue
-            if tags and not s.problem.all_tag_matched(tags): continue
+            if since and s.creationTimeSeconds < since: continue
+            if partyType and s.author.participantType != partyType: continue
+            if tags is not None and not s.problem.all_tag_matched(tags): continue
             if partyExclude and s.author.participantType in partyExclude: continue
             if partyInclude and s.author.participantType not in partyInclude: continue
 
@@ -170,12 +173,20 @@ class Submission:
             submissions.append(s)
     
     @staticmethod
-    def classify(submissions: List) -> dict[str, List]:
-        solved_by_type = {sub_type: [] for sub_type in Party.PARTICIPANT_TYPES}
+    def classify_by_type(submissions: List) -> dict[str, List]:
+        subs_by_type = {sub_type: [] for sub_type in Party.PARTICIPANT_TYPES}
         for submission in submissions:
             assert isinstance(submission, Submission)
-            solved_by_type[submission.author.participantType].append(submission)
-        return solved_by_type
+            subs_by_type[submission.author.participantType].append(submission)
+        return subs_by_type
+    
+    @staticmethod
+    def classify_by_contest(submissions: List) -> dict[int, List]:
+        subs_by_contest = {contest_id: [] for contest_id in set(sub.contestId for sub in submissions)}
+        for submission in submissions:
+            assert isinstance(submission, Submission)
+            subs_by_contest[submission.contestId].append(submission)
+        return subs_by_contest
 
 @dataclass
 class ProblemResult:
@@ -206,12 +217,14 @@ class RatingChange:
     @staticmethod
     def filter(
         changes: List, *,
-        since: int
+        since: int = None,
+        handles: List[str] = None
     ):
         clone = changes.copy()
         changes.clear()
 
         for change in clone:
             assert isinstance(change, RatingChange)
-            if change.ratingUpdateTimeSeconds < since: continue
+            if since and change.ratingUpdateTimeSeconds < since: continue
+            if handles is not None and change.handle not in handles: continue
             changes.append(change)

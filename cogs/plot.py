@@ -27,6 +27,7 @@ from cogs.plot_etc import rating
 from cogs.plot_etc import extreme
 from cogs.plot_etc import speed
 from cogs.plot_etc import solved
+from cogs.plot_etc import visualrank
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +133,21 @@ class Plot(commands.Cog, description = "I plot graphs"):
         """
 
         await solved.fun(self, inter, handles, args, since, min_rating, max_rating)
+
+    @plot.sub_command(description="Plot rating changes by rank")
+    async def visualrank(
+        self, inter: disnake.ApplicationCommandInteraction,
+        contest_id: int, args: str = ""
+    ):
+        """
+        Plot rating changes by rank for a given contest.
+
+        Parameters
+        ----------
+        contest_id: Plot rating changes by rank for this contest
+        args: (+server)
+        """
+        await visualrank.fun(self, inter, contest_id, args)
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

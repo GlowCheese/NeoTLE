@@ -13,7 +13,6 @@ from matplotlib import pyplot as plt
 import constants
 
 
-
 matplotlib.use('agg')
 plt.rcParams['figure.figsize'] = 7.0, 3.5
 sns.set()

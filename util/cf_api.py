@@ -170,3 +170,16 @@ class contest:
                                      for problem_result in row['problemResults']]
         ranklist = [make_from_dict(RanklistRow, row_dict) for row_dict in resp['rows']]
         return contest_, problems, ranklist
+    
+    @staticmethod
+    async def ratingChanges(*, contest_id: int, silent: bool = False) -> List[RatingChange]:
+        params = {'contestId': contest_id}
+        try:
+            resp = await _query_api('contest.ratingChanges', params, silent)
+        except TrueApiError as e:
+            if 'not found' in e.comment:
+                raise ContestNotFoundError(e.comment, contest_id)
+            if 'Rating changes are unavailable' in e.comment:
+                raise RatingChangesUnavailable(e.comment, contest_id)
+            raise
+        return [make_from_dict(RatingChange, change_dict) for change_dict in resp]

@@ -11,29 +11,7 @@ from util.common_utils import *
 from util.error_handler import *
 from database.cache import userdat
 
-async def fun(
-    self, inter: disnake.ApplicationCommandInteraction,
-    handles: str = None, args: str = "", since: str = None
-):
-    await inter.response.defer()
-
-    if handles:
-        handles = handles.split()
-    else:
-        cfuser = userdat.get(user_id=inter.author.id)
-        if not cfuser: raise NoHandleSet(inter.author)
-        handles = [cfuser.handle]
-    
-    args = args.split() if args else []
-    partyInclude = []
-    if '+contest' in args: partyInclude.append('CONTESTANT')
-    if '+virtual' in args: partyInclude.append('VIRTUAL')
-    since = 0 if not since else parse_date(since)
-
-    resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
-    for x in resp: Submission.filter(x, since=since, rated=True, verdict='OK', unique=True,
-                                        partyInclude=partyInclude, partyExclude=["PRACTICE"])
-
+def plot(resp: List[List[Submission]], handles: List[str]):
     plt.clf()
     plt.xlabel('Rating')
     plt.ylabel('Minutes spent')
@@ -88,9 +66,34 @@ async def fun(
     base = ticks[1] - ticks[0]
     plt.gca().get_xaxis().set_major_locator(MultipleLocator(base = max(base // 100 * 100, 100)))
 
-    image = gc.get_current_figure_as_file()
+    return gc.get_current_figure_as_file()
+
+async def fun(
+    self, inter: disnake.ApplicationCommandInteraction,
+    handles: str, args: str, since: str
+):
+    await inter.response.defer()
+
+    if handles:
+        handles = handles.split()
+    else:
+        cfuser = userdat.get(user_id=inter.author.id)
+        if not cfuser: raise NoHandleSet(inter.author)
+        handles = [cfuser.handle]
+    
+    args = args.split() if args else []
+    partyInclude = []
+    if '+contest' in args: partyInclude.append('CONTESTANT')
+    if '+virtual' in args: partyInclude.append('VIRTUAL')
+    since = 0 if not since else parse_date(since)
+
+    resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
+    for x in resp: Submission.filter(x, since=since, rated=True, verdict='OK', unique=True,
+                                        partyInclude=partyInclude, partyExclude=["PRACTICE"])
+
+    image = plot(resp, handles)
+
     embed = cf_color_embed(title='Plot of average time spent on a problem')
     attach_image(embed, image)
     set_author_footer(embed, inter.author)
-
     await inter.edit_original_message(embed=embed, file=image)

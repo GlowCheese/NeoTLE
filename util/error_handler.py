@@ -35,6 +35,10 @@ class ContestNotFoundError(TrueApiError):
     def __init__(self, comment, contest_id):
         super().__init__(comment, f'Contest with ID `{contest_id}` not found on Codeforces')
 
+class RatingChangesUnavailable(TrueApiError):
+    def __init__(self, comment, contest_id):
+        super().__init__(comment, f'Rating changes for contest `{contest_id}` are not available')
+
 class HandleInvalidError(TrueApiError):
     def __init__(self, comment, handle):
         super().__init__(comment, f'`{handle}` is not a valid CodeForces handle')

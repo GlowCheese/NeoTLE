@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 # local imports
 from util import cf_api
+from util.embeds_etc import *
 import util.graph_common as gc
 from util.common_utils import *
 from database.cache import userdat
@@ -66,7 +67,7 @@ def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Im
 async def fun(self, inter: disnake.ApplicationCommandInteraction):
     await inter.response.defer()
 
-    cfusers = userdat.fetch_guild_cfusers(guild=inter.guild)
+    cfusers = userdat.fetch_guild_users(guild=inter.guild)
     since = (dt.datetime.now() - dt.timedelta(days=7)).timestamp()
 
     CHUNK_SIZE = 100
@@ -92,5 +93,9 @@ async def fun(self, inter: disnake.ApplicationCommandInteraction):
 
     image = get_leaderboard_image(result, self.font)
     image = gc.image_to_file(image)
+    embed = cf_color_embed()
+    attach_image(embed, image)
+    set_author_footer(embed, inter.author)
+
     msg = "Weekly Leaderboard"
-    await inter.edit_original_message(msg, file=image)
+    await inter.edit_original_message(msg, embed=embed, file=image)

@@ -102,7 +102,7 @@ class userdat:
                     userdat.users.remove(user)
 
     @staticmethod
-    def fetch_guild_cfusers(*, guild: disnake.Guild) -> list[User]:
+    def fetch_guild_users(*, guild: disnake.Guild) -> list[User]:
         return [
             userdat.get(user_id=user_id)
             for user_id, _ in users.fetchall()

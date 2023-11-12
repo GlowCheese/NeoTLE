@@ -20,17 +20,46 @@ def correct_rating_changes(resp: List[List[RatingChange]]):
     for r in resp:
         if (r[0].newRating < 1000):
             for ind in range(0,(min(7, len(r)))):
-                r[ind] = RatingChange(r[ind].contestId, r[ind].contestName, r[ind].handle, r[ind].rank, r[ind].ratingUpdateTimeSeconds, r[ind].oldRating+adaptO[ind], r[ind].newRating+adaptN[ind])
+                r[ind].oldRating += adaptO[ind]
+                r[ind].newRating += adaptN[ind]
         else:
-            r[0] = RatingChange(r[0].contestId, r[0].contestName, r[0].handle, r[0].rank, r[0].ratingUpdateTimeSeconds, r[0].oldRating+1500, r[0].newRating)
+            r[0].oldRating += 1500
     for r in resp:
         for ind in range(0,len(r)):
-            r[ind] = RatingChange(r[ind].contestId, r[ind].contestName, r[ind].handle, r[ind].rank, r[ind].ratingUpdateTimeSeconds, r[ind].oldRating + 4*(r[ind].newRating-r[ind].oldRating), r[ind].newRating)
+            r[ind].oldRating += 4*(r[ind].newRating-r[ind].oldRating)
+
+
+def plot(resp: List[List[RatingChange]], handles: List[str], current_ratings: List[int], zoom):
+    plt.clf()
+    plt.axes().set_prop_cycle(gc.rating_color_cycler)
+    for rating_changes in resp:
+        ratings, times = [], []
+        for rating_change in rating_changes:
+            ratings.append(rating_change.oldRating)
+            times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
+
+        gc.draw_line_graph(horz=times, vert=ratings, mark='o')
+        
+    if not zoom:
+        min_rating = 9999
+        max_rating = 0
+        for rating_changes in resp:
+            for rating in rating_changes:
+                min_rating = min(min_rating, rating.oldRating)
+                max_rating = max(max_rating, rating.oldRating)
+        plt.ylim(min_rating - 100, max_rating + 200)
+
+    gc.plot_rating_bg(RATED_RANKS)
+    plt.gcf().autofmt_xdate()
+    labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
+    plt.legend(labels, bbox_to_anchor=(0, 1, 1, 0), loc='lower left', mode='expand', ncol=2)
+
+    return gc.get_current_figure_as_file()
 
 
 async def fun(
     self, inter: disnake.ApplicationCommandInteraction,
-    handles: str = None, args: str = "", since: str = None
+    handles: str, args: str, since: str
 ):
     await inter.response.defer()
 
@@ -52,36 +81,11 @@ async def fun(
     # extract last rating before corrections
     current_ratings = [rating_changes[-1].newRating for rating_changes in resp]
     correct_rating_changes(resp)
-    for changes in resp:
+    for i, changes in enumerate(resp):
         RatingChange.filter(changes, since=since)
-        if not changes: raise HandleNotRated(handle)
+        if not changes: raise HandleNotRated(handles[i])
 
-    # plot
-    plt.clf()
-    plt.axes().set_prop_cycle(gc.rating_color_cycler)
-    for rating_changes in resp:
-        ratings, times = [], []
-        for rating_change in rating_changes:
-            ratings.append(rating_change.oldRating)
-            times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
-
-        gc.draw_line_graph(horz=times, vert=ratings, mark='o')
-        
-    if '+zoom' not in args:
-        min_rating = 9999
-        max_rating = 0
-        for rating_changes in resp:
-            for rating in rating_changes:
-                min_rating = min(min_rating, rating.oldRating)
-                max_rating = max(max_rating, rating.oldRating)
-        plt.ylim(min_rating - 100, max_rating + 200)
-
-    gc.plot_rating_bg(RATED_RANKS)
-    plt.gcf().autofmt_xdate()
-    labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
-    plt.legend(labels, loc='upper left') 
-
-    image = gc.get_current_figure_as_file()
+    image = plot(resp, handles, current_ratings, 'zoom' in args)
     
     embed = cf_color_embed()
     attach_image(embed, image)
