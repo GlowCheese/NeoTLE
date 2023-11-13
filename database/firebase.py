@@ -94,7 +94,7 @@ class gitguddb:
         })
 
     @staticmethod
-    def get_active_problem(user_id: int) -> Optional[tuple[str, str]]:
+    def get_active_problem(user_id: int) -> Optional[dict[str, str]]:
         table = db.collection('gitlog')
         query = table.where('user_id', '==', str(user_id)) \
                      .where('status', '==', 'Ongoing').get()
