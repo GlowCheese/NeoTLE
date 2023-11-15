@@ -118,7 +118,7 @@ def gitgud_register():
 
 # IMPORTANT: it is not recommended to use this
 # decorator for any functions besides callback ones
-def interaction_check(old_inter: disnake.Interaction, message: str):
+def interaction_check(old_inter: disnake.Interaction, message: str | None = None):
     def guard(fun):
         @functools.wraps(fun)
         async def f(new_inter: disnake.Interaction, *args, **kwargs):
