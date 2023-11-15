@@ -7,7 +7,7 @@ from collections import defaultdict
 from util.embeds_etc import *
 from util.error_handler import *
 from database.cache import userdat
-from database.firebase import gitguddb
+from database.firebase import gitgud
 
 logger = logging.getLogger(__name__)
 
@@ -103,10 +103,10 @@ def gitgud_register():
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
             user_id = inter.author.id
-            if not gitguddb.get_info(user_id):
+            if not gitgud.get_info(user_id):
                 cfuser = userdat.get(user_id=user_id)
                 rating = cfuser.opt_rating
-                gitguddb.new_user(user_id, rating)
+                gitgud.new_user(user_id, rating)
             await fun(self, inter, *args, **kwargs)
         return handle_check()(f)
     return guard

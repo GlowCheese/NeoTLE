@@ -8,7 +8,6 @@ from disnake.ext import commands
 
 # local imports
 from core.constants import *
-import database.firebase as db
 from util.error_handler import *
 import core.font_loader as font_loader
 
@@ -30,7 +29,7 @@ bot.load_extension('util.logger_etc')
 logging.info("NeoTLE. Power. Unleashed.")
 
 # database
-db.firebase_init()
+import database.firebase as db
 bot.load_extension('database.cachesys')
 logging.info('Successfully connected to Google Firebase')
 

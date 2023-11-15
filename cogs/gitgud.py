@@ -14,8 +14,8 @@ from util.paginator import *
 from util.embeds_etc import *
 import database.firebase as db
 from util.common_utils import *
-from database.firebase import gitguddb
 from cogs.playground import find_problem
+from database.firebase import gitgud, gitlog
 
 logger = logging.getLogger(__name__)
 
@@ -25,10 +25,10 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         self.bot = bot
 
     async def stats_table(self, member: disnake.Member):
-        stats = gitguddb.get_info(member.id)['statistics']
+        stats = gitgud.get_info(member.id)['statistics']
         stats = list(stats.items())
         stats.sort(key=lambda x: -x[1]['elo'])
-        wins = [x for x in gitguddb.get_log(member.id) if x['status'] == "Ok"]
+        wins = [x for x in gitlog.get_log(member.id) if x['status'] == "Ok"]
 
         table = [['Tag', 'Rating', 'Streak', 'Total Wins']]
         for tag, x in stats:
@@ -53,7 +53,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
         await inter.response.defer()
 
-        stats = gitguddb.get_info(inter.author.id)['statistics']
+        stats = gitgud.get_info(inter.author.id)['statistics']
 
         for x in db.GITGUD_TAGS:
             if tag and tag != x: continue
@@ -61,7 +61,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
                 stats[x]['rr'] = 0
                 stats[x]['elo'] += 100
 
-        gitguddb.change_stats(inter.author.id, stats)
+        gitgud.update_stats(inter.author.id, stats)
         await inter.send(embeds=[
             embed_success(description="Difficulty has been increased."),
             embed_cheese(description=await self.stats_table(inter.author)
@@ -88,12 +88,12 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         user_id = inter.author.id
         cfuser = userdat.get(user_id=user_id)
         
-        if prob := gitguddb.get_active_problem(user_id):
+        if prob := gitlog.get_active_problem(user_id):
             desc = f"You have an active challenge [{prob['name']}]({prob['url']})."
             return await inter.send(embed=embed_alert(description=desc))
         
-        info = gitguddb.get_info(user_id)
-        if not tag: tag = gitguddb.next_tag(user_id)
+        info = gitgud.get_info(user_id)
+        if not tag: tag = gitgud.next_tag(user_id)
         tag_stats = info['statistics'][tag]
         rating = max(800, min(3500, tag_stats['elo']))
 
@@ -150,17 +150,25 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         view.clear_items().add_item(cancel_button)
         await inter.edit_original_message(view=view)
 
-        gitguddb.set_active_prob(user_id, problem, tag)
-        problem = {'name': problem.long_name, 'url': problem.url}
+        gitgud.set_active_prob(user_id, problem, tag)
         asyncio.create_task(self.gitgud_timer_task(inter.author, cfuser.handle, problem, timer-0.5))
 
     async def gitgud_timer_task(self, user: disnake.User, handle: str, prob: Problem, timer: int):
         await asyncio.sleep(timer*60)
-        submissions = await cf_api.user.status(handle=handle, count=20, silent=True)
-        if any(sub.problem.alias == prob['name'] for sub in submissions):
+        prob = {'name': prob.long_name, 'url': prob.url}
+
+        submissions = await cf_api.user.status(handle=handle, count=100, silent=True)
+        submissions = [
+            sub for sub in submissions
+            if sub.verdict == "OK"
+            and sub.problem.long_name == prob['name']
+        ]
+        
+        if not submissions:
+            finish_time = min(sub.creationTimeSeconds for sub in submissions)
             await user.create_dm()
             await user.send(
-                embeds=await self.gitgud_ok(user.id, prob),
+                embeds=await self.gitgud_ok(user.id, prob, finish_time),
                 content="Tick tick! Time's up!"
             )
         else:
@@ -170,13 +178,11 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
                 content="Tick tick! Time's up!"
             )
 
-    async def gitgud_ok(self, user_id: int, prob: Problem) -> List[disnake.Embed]:
-        gitguddb.change_log_status(user_id, "Ok")
-
-        tag: str = gitguddb.get_info(user_id)['curr_tag']
-        old_stats = gitguddb.get_info(user_id)['statistics'][tag]
-        delta = gitguddb.end(user_id, True)
-        new_stats = gitguddb.get_info(user_id)['statistics'][tag]
+    async def gitgud_ok(self, user_id: int, prob: Problem, finish_time: int) -> List[disnake.Embed]:
+        tag: str = gitgud.get_info(user_id)['curr_tag']
+        old_stats = gitgud.get_info(user_id)['statistics'][tag]
+        delta = gitgud.end(user_id, True, finish_time)
+        new_stats = gitgud.get_info(user_id)['statistics'][tag]
 
         embeds = []
         cfuser = userdat.get(user_id=user_id)
@@ -190,7 +196,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         embed.add_field("Query Tag", tag)
         embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
 
-        time_spent = gitguddb.get_last_log(user_id)['time_spent']
+        time_spent = gitlog.get_last_log(user_id)['time_spent']
         embed.add_field("ΔRR", f"`+{delta}`")
         embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
         embed.add_field("Time Spent", pretty_time_format(time_spent))
@@ -212,27 +218,33 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         await inter.response.defer()
         
         user_id = inter.author.id
-        prob = gitguddb.get_active_problem(user_id)
+        prob = gitlog.get_active_problem(user_id)
         if not prob:
             desc = "You don't have any active challenge."
             return await inter.send(embed=embed_alert(description=desc))
         
-        tag = gitguddb.get_info(user_id)['curr_tag']
+        tag = gitgud.get_info(user_id)['curr_tag']
         cfuser = userdat.get(user_id=user_id)
-        submissions = await cf_api.user.status(handle=cfuser.handle, silent=True)
-        if all(sub.problem.long_name != prob['name'] for sub in submissions):
+        submissions = await cf_api.user.status(handle=cfuser.handle, count=100, silent=True)
+
+        submissions = [
+            sub for sub in submissions
+            if sub.verdict == "OK"
+            and sub.problem.long_name == prob['name']
+        ]
+
+        if not submissions:
             desc = "You have not solved this problem."
             return await inter.send(embed=embed_alert(description=desc))
 
-        await inter.send(embeds=await self.gitgud_ok(user_id, prob, tag))
+        finish_time = min(sub.creationTimeSeconds for sub in submissions)
+        await inter.send(embeds=await self.gitgud_ok(user_id, prob, tag, finish_time))
 
     async def gitgud_fail(self, user_id: int, prob: Problem) -> List[disnake.Embed]:
-        gitguddb.change_log_status(user_id, "Fail")
-
-        tag: str = gitguddb.get_info(user_id)['curr_tag']
-        old_stats = gitguddb.get_info(user_id)['statistics'][tag]
-        delta = gitguddb.end(user_id, False)
-        new_stats = gitguddb.get_info(user_id)['statistics'][tag]
+        tag: str = gitgud.get_info(user_id)['curr_tag']
+        old_stats = gitgud.get_info(user_id)['statistics'][tag]
+        delta = gitgud.end(user_id, False)
+        new_stats = gitgud.get_info(user_id)['statistics'][tag]
 
         embeds = []
         cfuser = userdat.get(user_id=user_id)
@@ -260,7 +272,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         await inter.response.defer()
         
         user_id = inter.author.id
-        prob = gitguddb.get_active_problem(user_id)
+        prob = gitlog.get_active_problem(user_id)
         if not prob:
             desc = "You don't have any active challenge"
             return await inter.send(embed=embed_alert(description=desc))
@@ -279,7 +291,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
         if not member: member = inter.author
         invoker = member.mention
-        history = gitguddb.get_log(member.id)
+        history = gitlog.get_log(member.id)
         if not history:
             return await inter.send(f"{invoker} haven't taken any challenge.")
 

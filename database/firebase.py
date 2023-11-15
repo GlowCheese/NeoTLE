@@ -8,9 +8,11 @@ from typing import List, Optional
 from google.cloud.firestore_v1 import Client
 from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.query import Query
+from google.cloud.firestore_v1.query import DocumentSnapshot
 
 # local imports
 from util.cf_compos import Problem
+
 
 # suppress warnings
 warnings.filterwarnings("ignore", category=UserWarning,
@@ -18,55 +20,184 @@ message="Detected filter using positional arguments. "
 "Prefer using the 'filter' keyword argument instead.")
 
 
-db: Client = None
-
-def firebase_init():
-    cred = credentials.Certificate('credentials.json')
-    if not firebase_admin._apps:
-        firebase_admin.initialize_app(cred)
+cred = credentials.Certificate('credentials.json')
+if not firebase_admin._apps:
+    firebase_admin.initialize_app(cred)
     
-    global db
-    db = firestore.client()
+client: Client = firestore.client()
 
     
-#--------------------#
-# profile db methods #
-#--------------------#
+
+#------------------#
+# users db methods #
+#------------------#
     
 class users:
+    db = client.collection('users')
+
+
     @staticmethod
     def remove_handle(handle: str):
-        table = db.collection('users')
-        query = table.where('handle', '==', handle).get()
+        """
+        Delete document with specified `handle`.
+        """
+        query = users.db.where('handle', '==', handle).get()
 
         for doc in query:
             doc.reference.delete()
+            
+            
+    @staticmethod
+    def fetch_handle(user_id: int) -> str | None:
+        """
+        Return a `handle` associated with specified `user_id`.
+        """
+        doc = users.db.document(str(user_id)).get()
+        return doc.to_dict()['handle'] if doc.exists else None
+    
 
     @staticmethod
-    def fetch_handle(user_id: int) -> str:
-        table = db.collection('users')
-        doc = table.document(str(user_id)).get()
-        return doc.to_dict()['handle'] if doc.exists else ""
-    
-    @staticmethod
-    def retrieve_userid(handle: str):
-        table = db.collection('users')
-        query = table.where('handle', '==', handle).get()
-        for doc in query:
-            return int(doc.id)
+    def retrieve_userid(handle: str) -> int | None:
+        """
+        Return a `user_id` associated with specified `handle`.
+        """
+        query = users.db.where('handle', '==', handle).get()
+        for doc in query: return int(doc.id)
         return None
+
 
     @staticmethod
     def set_handle(user_id: int, handle: str):
+        """
+        Remove old `handle` and set new `handle` for specified `user_id`.
+        """
         users.remove_handle(handle)
 
-        doc_ref = db.collection('users').document(str(user_id))
+        doc_ref = users.db.document(str(user_id))
         doc_ref.set({'handle': handle})
+
 
     @staticmethod
     def fetchall() -> List[tuple[int, str]]:
-        query = db.collection('users').get()
+        """
+        Return a `list` of all pairs `(user_id, handle)` from Firestore.
+        """
+        query = users.db.get()
         return [(int(doc.id), doc.to_dict()['handle']) for doc in query]
+    
+
+
+#-------------------#
+# gitlog db methods #
+#-------------------#
+
+class gitlog:
+    db = client.collection('gitlog')
+
+
+    @staticmethod
+    def query(user_id: int, status: str | None = None) -> Query:
+        """
+        Return a `DocumentSnapshot` for specified `user_id` and `status`.
+        """
+
+        query = gitlog.db.where('user_id', '==', str(user_id))
+        if status: query = query.where('status', '==', status)
+        return query
+
+
+    @staticmethod
+    def get_active_problem(user_id: int) -> dict[str, str] | None:
+        """
+        Return a `dict` with keys `name` and `url` of active problem.
+        """
+
+        for doc in gitlog.query(user_id, 'Ongoing').get():
+            data = doc.to_dict()
+            return {'name': data['prob_name'], 'url': data['prob_url']}
+    
+        return None
+    
+    
+    @staticmethod
+    def new_log_entry(user_id: int, prob: Problem, tag: str):
+        """
+        Create new gitlog entry for specified `user_id`.
+        """
+
+        gitlog.db.document().set({
+            'user_id': str(user_id),
+            'prob_name': prob.long_name,
+            'prob_url': prob.url,
+            'prob_tag': tag,
+            'prob_rating': prob.rating,
+            'issue_time': str(int(time.time())),
+            'status': 'Ongoing'
+        })
+
+
+    @staticmethod
+    def update_log_status(user_id: int, status: str, finish_time: int = None):
+        """
+        Update the status ('Ok' or 'Fail') of the `ongoing` challange.
+
+        ### This method is meant to be used in `gitgud.end()`.
+        """
+
+        for doc in gitlog.query(user_id, 'Ongoing').get():
+            doc.reference.update({
+                'status': status,
+                'finish_time': str(finish_time)
+            })
+
+
+    @staticmethod
+    def time_spent(doc: DocumentSnapshot) -> int | None:
+        """
+        Return the time spent on a problem.
+        """
+        data = doc.to_dict()
+        if data['status'] != "Ok": return None
+        return int(data['finish_time']) - int(data['issue_time'])
+
+
+
+    @staticmethod
+    def get_log(user_id: int) -> List[dict]:
+        """
+        Return all gitgud logs for current `user_id`.
+        """
+        query = gitlog.query(user_id).order_by('issue_time', direction=Query.DESCENDING)
+
+        return [
+            {
+                'name': data['prob_name'],
+                'tag': data['prob_tag'],
+                'rating': int(data['prob_rating']),
+                'time_spent': gitlog.time_spent(doc),
+                'status': data['status']
+            }
+            for doc in query.get() for data in [doc.to_dict()]
+        ]
+
+
+    @staticmethod
+    def get_last_log(user_id: int) -> dict[str]:
+        """
+        Return the last gitgud log for current `user_id`.
+        """
+        query = gitlog.query(user_id).order_by('issue_time', direction=Query.DESCENDING)
+        
+        for doc in query.get():
+            data = doc.to_dict()
+            return {
+                'name': data['prob_name'],
+                'tag': data['prob_tag'],
+                'rating': int(data['prob_rating']),
+                'time_spent': gitlog.time_spent(doc),
+                'status': data['status']
+            }
+
 
 
 #-------------------#
@@ -78,36 +209,35 @@ INITIAL_TRIES, AVG_DELTA, MAX_RR, GITGUD_TAGS = 10, 20, 80, \
     "combinatorics", "graphs", "interactive", "math",
     "matrices", "data structures", "strings", "games"]
 
-class gitguddb:
+class gitgud:
+    db = client.collection('gitgud')
+
+
     @staticmethod
     def new_user(user_id: int, ielo: int):
+        """
+        Create new gitgud user.
+        """
+
         stats = {tag: {
             "elo": ielo, "rr": 0, "tries": 0,
             "streak": 0, "coef": 0, "cnt": 0
         } for tag in GITGUD_TAGS}
 
-        table = db.collection('gitgud')
-        table.document(str(user_id)).set({
+        gitgud.db.document(str(user_id)).set({
             'prev_tag': None,
             'curr_tag': None,
             'statistics': str(stats)
         })
 
-    @staticmethod
-    def get_active_problem(user_id: int) -> Optional[dict[str, str]]:
-        table = db.collection('gitlog')
-        query = table.where('user_id', '==', str(user_id)) \
-                     .where('status', '==', 'Ongoing').get()
-    
-        for doc in query:
-            data = doc.to_dict()
-            return {'name': data['prob_name'], 'url': data['prob_url']}
-    
-        return None
 
     @staticmethod
     def next_tag(user_id: int) -> str:
-        doc = db.collection('gitgud').document(str(user_id)).get()
+        """
+        Return the suggested next tag for specified `user_id`.
+        """
+
+        doc = gitgud.db.document(str(user_id)).get()
         
         prev_tag = doc.to_dict()['curr_tag']
         curr_tag = doc.to_dict()['prev_tag']
@@ -116,96 +246,99 @@ class gitguddb:
         while True:
             res = random.choice(GITGUD_TAGS)
             if res != curr_tag: return res
+
             
     @staticmethod
     def set_active_prob(user_id: int, prob: Problem, tag: str):
-        doc = db.collection('gitgud').document(str(user_id)).get()
-        prev_tag = doc.to_dict()['curr_tag']
-        issue_time = str(int(time.time()))
+        """
+        Set active problem for specified `user_id`.
+
+        A new log with `Ongoing` status will be created.
+        """
+
+        doc = gitgud.db.document(str(user_id)).get()
 
         doc.reference.update({
-            'prev_tag': prev_tag,
+            'prev_tag': doc.to_dict()['curr_tag'],
             'curr_tag': tag
         })
 
-        db.collection('gitlog').document().set({
-            'user_id': str(user_id),
-            'prob_name': prob.long_name,
-            'prob_url': prob.url,
-            'prob_tag': tag,
-            'prob_rating': prob.rating,
-            'issue_time': issue_time,
-            'status': 'Ongoing'
-        })
-        
-    @staticmethod
-    def change_log_status(user_id: int, status: str):
-        table = db.collection('gitlog')
-        query = table.where('user_id', '==', str(user_id)) \
-                     .where('status', '==', 'Ongoing').get()
-        for doc in query:
-            doc.reference.update({
-                'status': status,
-                'finish_time': str(int(time.time()))
-            })
+        gitlog.new_log_entry(user_id, prob, tag)
+
 
     @staticmethod
-    def end(user_id: int, w: bool) -> int:
-        info = gitguddb.get_info(user_id)
-        tag, stats = info['curr_tag'], info['statistics']
+    def end(user_id: int, w: bool, finish_time: int = None) -> int:
+        """
+        Update `log status` and `tag stats` for current `user_id`.
+        """
+
+        if w: gitlog.update_log_status(user_id, "Ok", finish_time)
+        else: gitlog.update_log_status(user_id, "Fail")
+
+        info = gitgud.get_info(user_id)
 
         delta = 0
-        tag_stats = stats[tag]
+        stats = info['statistics'][info['curr_tag']]
 
         randnum = random.randint(-3, 3)
-        if w: delta = max(4, AVG_DELTA + 3*tag_stats['coef']) + randnum
-        elif tag_stats['elo'] > 800:
-            delta = -max(4, AVG_DELTA - 3*tag_stats['coef']) + randnum
-            if tag_stats['rr'] > 0: delta = max(delta, -tag_stats['rr'])
+        if w: delta = max(4, AVG_DELTA + 3*stats['coef'] + randnum)
+        elif stats['elo'] > 800:
+            delta = min(-4, -AVG_DELTA + 3*stats['coef'] + randnum)
+            if stats['rr'] > 0: delta = max(delta, -stats['rr'])
 
-        tag_stats['rr'] += delta
-        if w: tag_stats['streak'] += 1
-        else: tag_stats['cnt'] = tag_stats['streak'] = 0
+        stats['rr'] += delta
+        if w: stats['streak'] += 1
+        else: stats['cnt'] = stats['streak'] = 0
 
-        if tag_stats['rr'] >= MAX_RR:
-            tag_stats['elo'] += 100
-            tag_stats['rr'] -= MAX_RR
+        if stats['rr'] >= MAX_RR:
+            stats['elo'] += 100
+            stats['rr'] -= MAX_RR
             
-            if random.random() >= 0.8: pass
-            elif tag_stats['cnt'] == 2:
+            if randnum >= 1: pass
+            elif stats['cnt'] == 2:
                 delta += 80
-                tag_stats['elo'] += 100
+                stats['cnt'] = 1
+                stats['elo'] += 100
             else:
-                tag_stats['cnt'] += 1
+                stats['cnt'] += 1
 
-        elif tag_stats['rr'] < 0:
-            tag_stats['elo'] -= 100
-            tag_stats['rr'] += MAX_RR
+        elif stats['rr'] < 0:
+            stats['elo'] -= 100
+            stats['rr'] += MAX_RR
 
-        tag_stats['tries'] += 1
-        if tag_stats['tries'] < INITIAL_TRIES:
-            if w: tag_stats['coef'] += 2
-            else: tag_stats['coef'] -= 4
-            tag_stats['coef'] = min( 10, tag_stats['coef'])
-            tag_stats['coef'] = max(-12, tag_stats['coef'])
+        stats['tries'] += 1
+        if stats['tries'] < INITIAL_TRIES:
+            if w: stats['coef'] += 2
+            else: stats['coef'] -= 4
+            stats['coef'] = min( 10, stats['coef'])
+            stats['coef'] = max(-12, stats['coef'])
         else:
-            if w: tag_stats['coef'] += 1
-            else: tag_stats['coef'] -= 2
-            tag_stats['coef'] = min( 5, tag_stats['coef'])
-            tag_stats['coef'] = max(-5, tag_stats['coef'])
+            if w: stats['coef'] += 1
+            else: stats['coef'] -= 2
+            stats['coef'] = min( 5, stats['coef'])
+            stats['coef'] = max(-5, stats['coef'])
 
-        gitguddb.change_stats(user_id, stats)
+        gitgud.update_stats(user_id, info['statistics'])
         return delta
     
+    
     @staticmethod
-    def change_stats(user_id: int, stats: dict):
-        db.collection('gitgud').document(str(user_id)).update({
+    def update_stats(user_id: int, stats: dict):
+        """
+        Update `tag stats` for specified `user_id`.
+        """
+        gitgud.db.document(str(user_id)).update({
             'statistics': str(stats)
         })
+        
     
     @staticmethod
     def get_info(user_id: int) -> Optional[dict]:
-        doc = db.collection('gitgud').document(str(user_id)).get()
+        """
+        Return a `dict` containing gitgud info of current `user_id`.
+        """
+
+        doc = gitgud.db.document(str(user_id)).get()
         data = doc.to_dict()
         if not data: return None
         return {
@@ -213,37 +346,3 @@ class gitguddb:
             'curr_tag': data['curr_tag'],
             'statistics': literal_eval(data['statistics'])
         }
-
-    @staticmethod
-    def get_log(user_id: int) -> List[dict]:
-        table = db.collection('gitlog')
-        query = table.where('user_id', '==', str(user_id)) \
-                     .order_by('issue_time', direction=Query.DESCENDING).get()
-
-        return [
-            {
-                'name': doc.to_dict()['prob_name'],
-                'tag': doc.to_dict()['prob_tag'],
-                'rating': int(doc.to_dict()['prob_rating']),
-                'time_spent': int(doc.to_dict()['finish_time']) - int(doc.to_dict()['issue_time']) \
-                    if doc.to_dict()['status'] == "Ok" else None,
-                'status': doc.to_dict()['status']
-            }
-            for doc in query
-        ]
-
-    @staticmethod
-    def get_last_log(user_id: int) -> dict[str]:
-        table = db.collection('gitlog')
-        query = table.where('user_id', '==', str(user_id)) \
-                     .order_by('issue_time', direction=Query.DESCENDING).get()
-        for doc in query:
-            data = doc.to_dict()
-            return {
-                'name': data['prob_name'],
-                'tag': data['prob_tag'],
-                'rating': int(data['prob_rating']),
-                'time_spent': int(data['finish_time']) - int(data['issue_time']) \
-                    if data['status'] == "Ok" else None,
-                'status': data['status']
-            }
