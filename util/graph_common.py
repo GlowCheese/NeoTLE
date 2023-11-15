@@ -10,7 +10,7 @@ from cycler import cycler
 from matplotlib import pyplot as plt
 
 # local imports
-import constants
+import core.constants as constants
 
 
 matplotlib.use('agg')

@@ -1,3 +1,4 @@
+import os
 import asyncio
 import logging
 from disnake.ext import commands
@@ -31,10 +32,14 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
                 logger.info(f'Data cached successfully from Codeforces API.')
             except (ClientError, CallLimitExceededError):
                 logger.error(f'Unable to renew database: Codeforces API Error.')
-                exit(17)
+                logger.error(f'Proceeding to restart...')
+
+                os._exit(17)
             except Exception as e:
                 logger.error(f'Unable to renew database: {e}')
-                exit(0)
+                logger.error(f'Proceeding to exit...')
+
+                os._exit(0)
 
             await asyncio.sleep(2 * 60 * 60)
 

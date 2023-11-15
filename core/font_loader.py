@@ -6,7 +6,7 @@ from io import BytesIO
 from zipfile import ZipFile
 
 # local imports
-import constants
+import core.constants as constants
 
 logger = logging.getLogger(__name__)
 

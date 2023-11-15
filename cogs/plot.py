@@ -12,7 +12,7 @@ from PIL import Image, ImageFont, ImageDraw
 from matplotlib.ticker import MultipleLocator
 
 # local imports
-import constants
+import core.constants as constants
 from util import cf_api
 from database.cache import *
 from util.embeds_etc import *

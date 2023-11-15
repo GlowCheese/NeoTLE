@@ -8,7 +8,7 @@ from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
 # local imports
-import constants
+import core.constants as constants
 from util import cf_api
 from typing import List
 from util.wrapper import *

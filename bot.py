@@ -7,10 +7,10 @@ from pathlib import Path
 from disnake.ext import commands
 
 # local imports
-from constants import *
+from core.constants import *
 import database.firebase as db
 from util.error_handler import *
-import font_loader as font_loader
+import core.font_loader as font_loader
 
 
 """ ================================================== """
@@ -80,4 +80,5 @@ async def on_message(message: disnake.Message):
 if BOT_TOKEN is None:
     logging.error('Token required')
 else:
+    logging.info('Deploying...')
     bot.run(BOT_TOKEN)
