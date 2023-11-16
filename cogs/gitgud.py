@@ -158,6 +158,9 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         await asyncio.sleep(timer*60)
         prob = {'name': prob.long_name, 'url': prob.url}
 
+        # check if challenge status is still ongoing
+        if gitlog.get_active_problem(user.id) != prob: return
+
         submissions = await cf_api.user.status(handle=handle, count=100, silent=True)
         submissions = [
             sub for sub in submissions
@@ -214,7 +217,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
     @commands.slash_command(description="Complete a challenge")
     @gitgud_register()
-    @user_guard(group="gitgud", msg="Wow! You solved this challenge under 20 seconds? 🤨")
+    @user_guard(group="gitgud", msg="Wow! You solved this challenge under 30 seconds? 🤨")
     async def gotgud(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
@@ -268,7 +271,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
     @commands.slash_command(description="Resign a challenge")
     @gitgud_register()
-    @user_guard(group="gitgud", msg="Excuse me, what are you trying to do? 🤨")
+    @user_guard(group="gitgud", msg="Excuse me, what are you doing? 🤨")
     async def nogud(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         

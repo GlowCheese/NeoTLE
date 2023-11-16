@@ -244,7 +244,9 @@ class gitgud:
         
         prev_tag = doc.to_dict()['curr_tag']
         curr_tag = doc.to_dict()['prev_tag']
-        if curr_tag != prev_tag: return curr_tag
+
+        if not curr_tag: return prev_tag
+        if prev_tag != curr_tag: return curr_tag
 
         while True:
             res = random.choice(GITGUD_TAGS)
