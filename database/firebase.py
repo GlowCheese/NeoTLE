@@ -1,6 +1,7 @@
 import json
 import time
 import random
+import logging
 import warnings
 import firebase_admin
 
@@ -14,6 +15,8 @@ from google.cloud.firestore_v1.query import DocumentSnapshot
 # local imports
 from util.cf_compos import Problem
 from core.constants import CREDENTIALS_JSON
+
+logger = logging.getLogger(__name__)
 
 
 # suppress warnings
@@ -256,10 +259,9 @@ class gitgud:
 
         doc = gitgud.db.document(str(user_id)).get()
         
-        prev_tag = doc.to_dict()['curr_tag']
-        curr_tag = doc.to_dict()['prev_tag']
+        prev_tag = doc.to_dict()['prev_tag']
+        curr_tag = doc.to_dict()['curr_tag']
 
-        if not curr_tag: return prev_tag
         if prev_tag != curr_tag: return curr_tag
 
         while True:
