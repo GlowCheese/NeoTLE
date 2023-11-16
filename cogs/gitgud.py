@@ -152,9 +152,9 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
 
         gitgud.set_active_prob(user_id, problem, tag)
 
-        if timer: asyncio.create_task(self.gitgud_timer_task(inter.author, cfuser.handle, problem, timer-0.5))
+        if timer: asyncio.create_task(self.gitgud_timer_task(inter.author, cfuser.handle, problem, tag, timer-0.5))
 
-    async def gitgud_timer_task(self, user: disnake.User, handle: str, prob: Problem, timer: int):
+    async def gitgud_timer_task(self, user: disnake.User, handle: str, prob: Problem, tag: str, timer: int):
         await asyncio.sleep(timer*60)
         prob = {'name': prob.long_name, 'url': prob.url}
 
@@ -169,17 +169,17 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             finish_time = min(sub.creationTimeSeconds for sub in submissions)
             await user.create_dm()
             await user.send(
-                embeds=await self.gitgud_ok(user.id, prob, finish_time),
+                embeds=await self.gitgud_ok(user.id, prob, tag, finish_time),
                 content="Tick tick! Time's up!"
             )
         else:
             await user.create_dm()
             await user.send(
-                embeds=await self.gitgud_fail(user.id, prob),
+                embeds=await self.gitgud_fail(user.id, prob, tag),
                 content="Tick tick! Time's up!"
             )
 
-    async def gitgud_ok(self, user_id: int, prob: Problem, finish_time: int) -> List[disnake.Embed]:
+    async def gitgud_ok(self, user_id: int, prob: Problem, tag: str, finish_time: int) -> List[disnake.Embed]:
         tag: str = gitgud.get_info(user_id)['curr_tag']
         old_stats = gitgud.get_info(user_id)['statistics'][tag]
         delta = gitgud.end(user_id, True, finish_time)
@@ -241,7 +241,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         finish_time = min(sub.creationTimeSeconds for sub in submissions)
         await inter.send(embeds=await self.gitgud_ok(user_id, prob, tag, finish_time))
 
-    async def gitgud_fail(self, user_id: int, prob: Problem) -> List[disnake.Embed]:
+    async def gitgud_fail(self, user_id: int, prob: Problem, tag: str) -> List[disnake.Embed]:
         tag: str = gitgud.get_info(user_id)['curr_tag']
         old_stats = gitgud.get_info(user_id)['statistics'][tag]
         delta = gitgud.end(user_id, False)
@@ -278,7 +278,8 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             desc = "You don't have any active challenge"
             return await inter.send(embed=embed_alert(description=desc))
         
-        await inter.send(embeds=await self.gitgud_fail(user_id, prob))
+        tag = gitgud.get_info(user_id)['curr_tag']
+        await inter.send(embeds=await self.gitgud_fail(user_id, prob, tag))
 
     @commands.slash_command(description="Show gitgud history")
     @gitgud_register()
