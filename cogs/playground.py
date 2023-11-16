@@ -60,7 +60,8 @@ async def find_problem(
 
     return unsolved_problems
 
-class Playground(commands.Cog, description = "You want to play? Let's play!"):
+
+class Playground(commands.Cog, description = "Miscellaneous entertaining commands"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
         self.font = ImageFont.truetype(constants.CJK_REGULAR, size=150)

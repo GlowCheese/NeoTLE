@@ -20,7 +20,7 @@ from database.firebase import gitgud, gitlog
 logger = logging.getLogger(__name__)
 
 
-class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
+class Gitgud(commands.Cog, description = "Challenge yourself to become better!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
 

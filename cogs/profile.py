@@ -21,7 +21,7 @@ from cogs.playground import find_problem
 logger = logging.getLogger(__name__)
 
 
-class Profile(commands.Cog, description = "No description"):
+class Profile(commands.Cog, description = "Handle manage utilities"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
 

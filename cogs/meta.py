@@ -47,7 +47,7 @@ class ReplyModal(disnake.ui.Modal):
 
 
 
-class Meta(commands.Cog, description = "Control the bot with cool commands and automations"):
+class Meta(commands.Cog, description = "Bot controller and automations"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
         self.start_time = time.time()

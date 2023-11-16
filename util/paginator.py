@@ -95,11 +95,15 @@ async def paginate(
         and reaction.emoji in reaction_map \
         and reaction.message.id == message.id
     
-    while True:
-        try:
-            reaction, member = await bot.wait_for('reaction_add', timeout=180, check=check)
-            await reaction.remove(member)
-            await reaction_map[reaction.emoji]()
-        except asyncio.TimeoutError:
-            await message.clear_reactions()
-            break
+    async def reaction_task():
+        while True:
+            try:
+                reaction, member = await bot.wait_for('reaction_add', timeout=180, check=check)
+                await reaction.remove(member)
+                await reaction_map[reaction.emoji]()
+            except asyncio.TimeoutError:
+                await message.clear_reactions()
+                break
+
+    # Create the task
+    task = asyncio.create_task(reaction_task())

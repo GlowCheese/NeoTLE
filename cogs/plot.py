@@ -32,7 +32,7 @@ from cogs.plot_etc import visualrank
 logger = logging.getLogger(__name__)
 
 
-class Plot(commands.Cog, description = "I plot graphs"):
+class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
     def __init__(self, bot: commands.AutoShardedInteractionBot) -> None:
         self.bot = bot
         self.font = ImageFont.truetype(constants.CJK_BOLD, size=26)
