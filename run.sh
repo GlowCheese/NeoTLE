@@ -88,16 +88,6 @@ for module in $requirements; do
 done
 
 
-if [ ! -f credentials.json ]; then
-    echo ""
-    echo "-------------------------------------------"
-    custom_echo 20 "\033[1;31mERROR\033[0m:" "credentials.json not found!"
-    custom_echo 20 "\033[1;34mTODO\033[0m:" "This error needs an instruction."
-    echo "-------------------------------------------"
-    exit 1
-fi
-
-
 sleep 0.5
 echo ""
 echo "Starting bot..."

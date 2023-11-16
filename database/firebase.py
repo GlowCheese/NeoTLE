@@ -1,3 +1,4 @@
+import json
 import time
 import random
 import warnings
@@ -12,6 +13,7 @@ from google.cloud.firestore_v1.query import DocumentSnapshot
 
 # local imports
 from util.cf_compos import Problem
+from core.constants import CREDENTIALS_JSON
 
 
 # suppress warnings
@@ -20,7 +22,8 @@ message="Detected filter using positional arguments. "
 "Prefer using the 'filter' keyword argument instead.")
 
 
-cred = credentials.Certificate('credentials.json')
+cred_dict = json.loads(CREDENTIALS_JSON)
+cred = credentials.Certificate(cred_dict)
 if not firebase_admin._apps:
     firebase_admin.initialize_app(cred)
     
