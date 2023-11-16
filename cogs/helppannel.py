@@ -4,6 +4,7 @@ from disnake.ext import commands
 
 # local imports
 from util import paginator
+from util.embeds_etc import *
 from util.wrapper import interaction_check
 
 _COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile"]
@@ -12,7 +13,7 @@ _COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile"]
 class Help(commands.Cog):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
-        self.color = 0xff8c00 # Cheese's color XD
+        self.color = 0xff8c00
 
     @commands.slash_command()
     async def help(self, inter: disnake.ApplicationCommandInteraction,
@@ -22,17 +23,17 @@ class Help(commands.Cog):
         
         Parameters
         ----------
-        plugin: Name of the plugin to get commands for
+        plugin: Which plugin you want to see the commands of.
         """
         await inter.response.defer()
 
         if plugin == None:
-            cogs = []
+            cogs: List[commands.Cog] = []
             for cog in self.bot.cogs.values():
                 if cog.qualified_name in _COGS_NAMES:
                     cogs.append(cog)
 
-            embed = disnake.Embed(color = self.color)
+            embed = embed_cheese()
             avatar = self.bot.user.display_avatar.url
 
             embed.set_author(name = 'TLE Plugins Commands', icon_url = avatar)
@@ -86,9 +87,8 @@ class Help(commands.Cog):
                     else:
                         desc += f" ({opt.name})"
                 desc += "`\n" + cmd.body.description
-            embed = disnake.Embed(
+            embed = embed_cheese(
                 description = desc,
-                color = self.color,
                 title = cog.qualified_name + " Plugin"
             )
             pages.append(embed)

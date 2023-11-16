@@ -5,8 +5,8 @@ import logging
 import warnings
 import firebase_admin
 
+from typing import List
 from ast import literal_eval
-from typing import List, Optional
 from google.cloud.firestore_v1 import Client
 from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.query import Query
@@ -270,7 +270,7 @@ class gitgud:
 
             
     @staticmethod
-    def set_active_prob(user_id: int, prob: Problem, tag: str):
+    def set_active_problem(user_id: int, prob: Problem, tag: str):
         """
         Set active problem for specified `user_id`.
 
@@ -354,7 +354,7 @@ class gitgud:
         
     
     @staticmethod
-    def get_info(user_id: int) -> Optional[dict]:
+    def get_info(user_id: int) -> dict | None:
         """
         Return a `dict` containing gitgud info of current `user_id`.
         """

@@ -1,6 +1,6 @@
 import logging
 
-from typing import List, Optional
+from typing import List
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -74,14 +74,14 @@ class Problem:
     def url(self) -> str:
         return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
 
-    def matching_tags(self, query_tags) -> Optional[List[str]]:
+    def matching_tags(self, query_tags) -> List[str]:
         matches = set()
         for query_tag in query_tags:
             if query_tag in self.tags:
                 matches.add(query_tag)
         return list(matches)
 
-    def all_tag_matched(self, query_tags) -> Optional[List[str]]:
+    def all_tag_matched(self, query_tags) -> bool:
         return len(query_tags) == len(self.matching_tags(query_tags))
     
 @dataclass

@@ -77,7 +77,7 @@ class userdat:
     users: List[User] = []
 
     @staticmethod
-    def get(*, handle: str = None, user_id: int = None) -> Optional[User]:
+    def get(*, handle: str = None, user_id: int = None) -> User | None:
         if user_id:
             handle = users.fetch_handle(user_id=user_id)
         if handle:

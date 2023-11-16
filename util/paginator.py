@@ -14,20 +14,22 @@ def chunkify(sequence: List[any], chunk_size: int) -> List[List[any]]:
     """Utility method to split a sequence into fixed size chunks."""
     return [sequence[i: i + chunk_size] for i in range(0, len(sequence), chunk_size)]
 
-def maketable(matrix: List[List[str]], align: str = None) -> str:
+def maketable(titles: List[str], matrix: List[List[str]], align: str = None) -> str:
     N, M = len(matrix), len(matrix[0])
     maxlen = [max(len(matrix[i][j]) for i in range(N)) for j in range(M)]
+    maxlen = [max(len(titles[i]), maxlen[i]) for i in range(M)]
 
     def makeline(line: List[str]) -> str:
         ans: str = ""
         for i, x in enumerate(line):
-            if   align[i] == '<': ans += f"{x}{' ' * (maxlen[i] - len(x))}  "
-            elif align[i] == '>': ans += f"{' ' * (maxlen[i] - len(x))}{x}  "
+            spaces = maxlen[i] - len(x)
+            if   align[i] == '<': ans += f"{x}{' ' * spaces}  "
+            elif align[i] == '>': ans += f"{' ' * spaces}{x}  "
         return ans + "\n"
 
-    line = ['-' * x for x in maxlen]    
-    ans: str = makeline(matrix[0]) + makeline(line)
-    for entry in matrix[1:]: ans += makeline(entry)  
+    ans = makeline(titles)
+    ans += makeline(['-' * x for x in maxlen])
+    for entry in matrix: ans += makeline(entry)  
 
     return ans
 

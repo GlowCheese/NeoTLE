@@ -54,8 +54,12 @@ async def fun(
 
     if not handle:
         cfuser = userdat.get(user_id=inter.author.id)
-        if not cfuser: raise NoHandleSet(inter.author)
-        handle = cfuser.handle
+    else:
+        cfuser = userdat.get(handle=handle)
+
+    if not cfuser: raise NoHandleSet(inter.author)
+    handle = cfuser.handle
+    
     since = 0 if not since else parse_date(since)
 
     submissions = await cf_api.user.status(handle=handle, silent=True)
