@@ -39,7 +39,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             table += [[tag, f"{x['elo']} (+{x['rr']})", streak, (tot)]]
 
         return '```' + maketable(table, "<<<<<<") + '```' if len(table) > 1 \
-               else f"User `{member.name}` hasn't solved any challenge." 
+               else f"User `{member.name}` has not solved any challenge." 
 
     @commands.slash_command(description="Challenges are too easy? Use this command then!")
     @gitgud_register()

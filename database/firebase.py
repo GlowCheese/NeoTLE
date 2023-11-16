@@ -207,10 +207,24 @@ class gitlog:
 # gitgud db methods #
 #-------------------#
 
-INITIAL_TRIES, AVG_DELTA, MAX_RR, GITGUD_TAGS = 10, 20, 80, \
-    ["probabilities", "brute force", "geometry", "dp",
-    "combinatorics", "graphs", "interactive", "math",
-    "matrices", "data structures", "strings", "games"]
+MAX_RR = 80
+AVG_DELTA = 20
+INITIAL_TRIES = 10
+GITGUD_TAGS = [
+    "probabilities",
+    "brute force",
+    "geometry",
+    "dp",
+    "combinatorics",
+    "graphs",
+    "interactive",
+    "math",
+    "matrices",
+    "data structures",
+    "strings",
+    "games",
+    "greedy"
+]
 
 class gitgud:
     db = client.collection('gitgud')
