@@ -165,7 +165,7 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
             and sub.problem.long_name == prob['name']
         ]
         
-        if not submissions:
+        if submissions:
             finish_time = min(sub.creationTimeSeconds for sub in submissions)
             await user.create_dm()
             await user.send(
