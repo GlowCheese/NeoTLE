@@ -151,7 +151,8 @@ class Gitgud(commands.Cog, description = "Time for the CHALLENGE!"):
         await inter.edit_original_message(view=view)
 
         gitgud.set_active_prob(user_id, problem, tag)
-        asyncio.create_task(self.gitgud_timer_task(inter.author, cfuser.handle, problem, timer-0.5))
+
+        if timer: asyncio.create_task(self.gitgud_timer_task(inter.author, cfuser.handle, problem, timer-0.5))
 
     async def gitgud_timer_task(self, user: disnake.User, handle: str, prob: Problem, timer: int):
         await asyncio.sleep(timer*60)

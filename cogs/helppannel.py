@@ -95,7 +95,7 @@ class Help(commands.Cog):
 
         await inter.edit_original_message("Please wait...", view=None)
         await paginator.paginate(inter.author, await inter.original_response(), pages, self.bot)
-        await inter.edit_original_message(content=None)
+        await inter.edit_original_message("")
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Help(bot))
