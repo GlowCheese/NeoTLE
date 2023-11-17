@@ -267,7 +267,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # start timer
         if not timer: return
-        await start_gitgud_timer(inter.author, cfuser.handle, problem, tag, timer-0.5)
+        asyncio.create_task(start_gitgud_timer(inter.author, cfuser.handle, problem, tag, timer-0.5))
 
 
     @commands.slash_command(description="Complete a challenge")
