@@ -27,9 +27,10 @@ async def find_problem(
     handle: str,
     minRating: int = 800,
     maxRating: int = 3500,
-    query_tags: List[str] = [],
-    excluded_tags: List[str] = [],
-    strict: bool = False
+    tags: List[str] = [],
+    excluded: List[str] = [],
+    strict: bool = False,
+    mini: bool = False
 ) -> List[Problem]:
     # input validation
     if minRating % 100 != 0: return []
@@ -41,24 +42,11 @@ async def find_problem(
     problemset = problemdat.get(minRating=minRating, maxRating=maxRating)
     blacklist = [sub.problem.alias for sub in submissions]
 
-    unsolved_problems: List[Problem] = [
-        problem for problem in problemset
-        if "*special" not in problem.tags
-        and (
-            not query_tags
-            or problem.matching_tags(query_tags)
-        )
-        and problem.alias not in blacklist
-        and not problem.matching_tags(excluded_tags)
-    ]
+    # filtering
+    problemset = [p for p in problemset if p.alias not in blacklist]
+    Problem.filter(problemset, tags=tags, excluded=excluded, strict=strict, mini=mini)
 
-    if strict:
-        unsolved_problems = [
-            problem for problem in unsolved_problems
-            if problem.all_tag_matched(query_tags)
-        ]
-
-    return unsolved_problems
+    return problemset
 
 
 class Playground(commands.Cog, description = "Miscellaneous entertaining commands"):
@@ -122,7 +110,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 embed.add_field("Matched tags", tags)
             if excluded_tags:
                 tags = ', '.join(excluded_tags)
-                embed.add_field("Excluded tags", tags)
+                embed.add_field("Excluded tags", tags, inline=False)
 
             return embed
         

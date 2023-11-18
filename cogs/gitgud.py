@@ -163,12 +163,40 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         for x in db.GITGUD_TAGS:
             if tag and tag != x: continue
             if stats[x]['elo'] < 3500:
-                stats[x]['rr'] = 0
                 stats[x]['elo'] += 100
+            else:
+                stats[x]['rr'] = 79
 
         gitgud.update_stats(inter.author.id, stats)
         await inter.send(embeds=[
             embed_success(description="Difficulty has been increased."),
+            embed_cheese(description=await self.stats_table(inter.author)
+        )])
+
+
+    @commands.slash_command(description="Decrease challenges' difficulty")
+    @gitgud_register()
+    async def gitdec(self, inter: disnake.ApplicationCommandInteraction,
+                    tag: commands.option_enum(db.GITGUD_TAGS) = None):
+        """
+        Parameters
+        ----------
+        tag: Genre/Tag of the challenge.
+        """
+        await inter.response.defer()
+
+        stats = gitgud.get_info(inter.author.id)['statistics']
+
+        for x in db.GITGUD_TAGS:
+            if tag and tag != x: continue
+            if stats[x]['elo'] > 800:
+                stats[x]['elo'] -= 100
+            else:
+                stats[x]['rr'] = 0
+
+        gitgud.update_stats(inter.author.id, stats)
+        await inter.send(embeds=[
+            embed_success(description="Difficulty has been decreased."),
             embed_cheese(description=await self.stats_table(inter.author)
         )])
                 
@@ -205,16 +233,13 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         stats = info['statistics'][tag]
         rating = max(800, min(3500, stats['elo']))
 
-        # list unsolved problems
-        unsolved_problems: List[Problem] = []
-        while rating <= 3500:
-            unsolved_problems = await find_problem(cfuser.handle, rating, rating, [tag], strict=True)
-            if unsolved_problems: break
-            rating += 100
-        if not unsolved_problems: return await inter.send("🤨")
-        
-        # pick a random problem
-        problem = random.choice(unsolved_problems)
+        # problem suggestion
+        problem: Problem = None
+        problemset = await find_problem(cfuser.handle, rating, tags=[tag], strict=True, mini=True)
+        if problemset: problem = random.choice(problemset)
+        else:
+            desc = "No unsolved problems within the parameters for user {}."
+            return await inter.send(desc.format(cfuser.handle))
 
         # create embed
         embed = embed_cheese(title=problem.long_name, url=problem.url)

@@ -84,6 +84,36 @@ class Problem:
     def all_tag_matched(self, query_tags) -> bool:
         return len(query_tags) == len(self.matching_tags(query_tags))
     
+    @staticmethod
+    def filter(
+        problems: List,
+        *,
+        min_rating: int = 800,
+        max_rating: int = 3500,
+        tags: List[str] = [],
+        excluded: List[str] = [],
+        strict: bool = False,
+        mini: bool = False,
+    ):
+        clone = problems.copy()
+        problems.clear()
+
+        for problem in clone:
+            assert isinstance(problem, Problem)
+            if "*special" in problem.tags: continue
+            if problem.rating < min_rating: continue
+            if problem.rating > max_rating: continue
+            if problem.matching_tags(excluded): continue
+            if strict and not problem.all_tag_matched(tags): continue
+            if not strict and tags and not problem.matching_tags(tags): continue
+            
+            problems.append(problem)
+
+        if mini and problems:
+            min_rating = min(problem.rating for problem in problems)
+            problems = [p for p in problems if p.rating == min_rating]
+        
+    
 @dataclass
 class ProblemStatistics:
     contestId: int
