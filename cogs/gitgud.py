@@ -143,7 +143,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             tot = f"{tot_wins}/{tot_tries} ({win_percent}%)"
             matrix += [[tag, rating, streak, tot]]
 
-        if matrix: return f"```{maketable(titles, matrix, '<<<<<<')}```"
+        if matrix: return tableblock(titles, matrix, '<<<<<<')
         else: return f"User `{member.name}` has not solved any challenge."
 
 
@@ -301,28 +301,22 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
     async def gotgud(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
+        # fetch active challenge
         user_id = inter.author.id
-        prob = gitlog.get_active_problem(user_id)
-        if not prob:
+        if not (prob := gitlog.get_active_problem(user_id)):
             desc = "You don't have any active challenge."
             return await inter.send(embed=embed_alert(description=desc))
         
         tag = gitgud.get_info(user_id)['curr_tag']
-        cfuser = userdat.get(user_id=user_id)
-        submissions = await cf_api.user.status(handle=cfuser.handle, count=100, silent=True)
+        handle = userdat.get(user_id=user_id).handle
 
-        submissions = [
-            sub for sub in submissions
-            if sub.verdict == "OK"
-            and sub.problem.long_name == prob['name']
-        ]
+        for sub in await cf_api.user.status(handle=handle, count=100, silent=True):
+            if sub.verdict == "OK" and sub.problem.long_name == prob['name']:
+                finish_time = sub.creationTimeSeconds
+                return await inter.send(embeds=await gitgud_ok(user_id, prob, tag, finish_time))
 
-        if not submissions:
-            desc = "You have not solved this problem."
-            return await inter.send(embed=embed_alert(description=desc))
-
-        finish_time = min(sub.creationTimeSeconds for sub in submissions)
-        await inter.send(embeds=await gitgud_ok(user_id, prob, tag, finish_time))
+        desc = "You have not solved this problem."
+        await inter.send(embed=embed_alert(description=desc))
 
 
     @commands.slash_command(description="Resign a challenge")
@@ -331,9 +325,9 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
     async def nogud(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
+        # fetch active challenge
         user_id = inter.author.id
-        prob = gitlog.get_active_problem(user_id)
-        if not prob:
+        if not (prob := gitlog.get_active_problem(user_id)):
             desc = "You don't have any active challenge"
             return await inter.send(embed=embed_alert(description=desc))
         
@@ -351,26 +345,28 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         """
         await inter.response.defer()
 
+        # fetch member informations
         if not member: member = inter.author
         invoker = member.mention
-        history = gitlog.get_log(member.id)
-        if not history:
+        if not (history := gitlog.get_log(member.id)):
             return await inter.send(f"{invoker} haven't taken any challenge.")
 
+        # reformat informations
         for x in history: x['name'] = x['name'].split('.')[0]
         def time_spent(x: dict) -> str:
             return pretty_time_format(x['time_spent'], shorten=True) if x['time_spent'] else ''
-
         fixed = [[str(i+1), x['name'], x['tag'], str(x['rating']),
                   x['status'], time_spent(x)] for i, x in enumerate(history)]
         
+        # make pages
         chunks = chunkify(fixed, 15)
         titles = ['#', 'Problem', 'Tag', 'Rating', 'Status', 'Time']
         pages: List[disnake.Embed] = [
-            embed_cheese(description=f"```{maketable(titles, chunk, '><<<<<<')}```")
+            embed_cheese(description=tableblock(titles, chunk, '><<<<<<'))
             for chunk in chunks
         ]
 
+        # show pages
         await inter.edit_original_message(f"Gitgud history of `{member.name}`")
         await paginate(member, await inter.original_message(), pages, self.bot)
 

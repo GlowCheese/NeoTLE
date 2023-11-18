@@ -77,7 +77,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         chunks: List[List[List[str]]] = chunkify(fixed, 15)
         titles = ['#', 'Name', 'Handle', 'Rating']
         pages: List[disnake.Embed] = [
-            embed_cheese(description=f"```{maketable(titles, chunk, '><<<')}```")
+            embed_cheese(description=tableblock(titles, chunk, '><<<'))
             for chunk in chunks
         ]
 

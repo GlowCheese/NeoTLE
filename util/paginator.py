@@ -33,6 +33,11 @@ def maketable(titles: List[str], matrix: List[List[str]], align: str = None) -> 
 
     return ans
 
+def tableblock(titles: List[str], matrix: List[List[str]], align: str = None) -> str:
+    """Utility method to create a table block."""
+    return f"```\n{maketable(titles, matrix, align)}```"
+
+
 _REACT_FIRST = '\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}'
 _REACT_PREV = '\N{BLACK LEFT-POINTING TRIANGLE}'
 _REACT_NEXT = '\N{BLACK RIGHT-POINTING TRIANGLE}'
