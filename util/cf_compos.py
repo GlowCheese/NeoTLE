@@ -111,7 +111,13 @@ class Problem:
 
         if mini and problems:
             min_rating = min(problem.rating for problem in problems)
-            problems = [p for p in problems if p.rating == min_rating]
+
+            l = 0
+            for p in problems:
+                if p.rating == min_rating:
+                    problems[l] = p
+                    l += 1
+            problems[l:] = []
         
     
 @dataclass
