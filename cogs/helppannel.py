@@ -1,5 +1,7 @@
 import disnake
+import logging
 from typing import List
+from disnake import OptionType
 from disnake.ext import commands
 
 # local imports
@@ -7,13 +9,13 @@ from util import paginator
 from util.embeds_etc import *
 from util.wrapper import interaction_check
 
+logger = logging.getLogger(__name__)
 _COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile"]
 
 
 class Help(commands.Cog):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
-        self.color = 0xff8c00
 
     @commands.slash_command()
     async def help(self, inter: disnake.ApplicationCommandInteraction,
@@ -27,66 +29,76 @@ class Help(commands.Cog):
         """
         await inter.response.defer()
 
-        if plugin == None:
-            cogs: List[commands.Cog] = []
-            for cog in self.bot.cogs.values():
-                if cog.qualified_name in _COGS_NAMES:
-                    cogs.append(cog)
-
-            embed = embed_cheese()
-            avatar = self.bot.user.display_avatar.url
-
-            embed.set_author(name = 'TLE Plugins Commands', icon_url = avatar)
-            embed.set_thumbnail(url = avatar)
-            for name in _COGS_NAMES:
-                embed.add_field(name = name, value = f"`/help {name.lower()}`")
-
-            select = disnake.ui.Select()
-            for cog in cogs:
-                select.add_option(
-                    label = cog.qualified_name,
-                    description = cog.description
-                )
-
-            @interaction_check(inter)
-            async def select_callback(_: disnake.MessageInteraction):
-                for cog in cogs:
-                    if cog.qualified_name == select.values[0]:
-                        await self._send_cog_help(inter, cog)
-            select.callback = select_callback
-
-            view = disnake.ui.View()
-            view.add_item(select)
-            await inter.edit_original_message(embed = embed, view = view)
-        else:
+        # plugin is specified -> send cog help
+        if plugin:
             for cog in self.bot.cogs.values():
                 if cog.qualified_name == plugin:
                     await self._send_cog_help(inter, cog)
+            return
+
+        # get all cogs
+        cogs: List[commands.Cog] = []
+        for cog in self.bot.cogs.values():
+            if cog.qualified_name in _COGS_NAMES:
+                cogs.append(cog)
+
+        # create embed
+        embed = embed_cheese()
+        avatar = self.bot.user.display_avatar
+        embed.set_author(name = 'TLE Plugins Commands', icon_url = avatar)
+        for name in _COGS_NAMES:
+            embed.add_field(name = name, value = f"`/help {name.lower()}`")
+
+        # create select
+        select = disnake.ui.Select()
+        for cog in cogs:
+            select.add_option(
+                label = cog.qualified_name,
+                description = cog.description
+            )
+
+        # select callback
+        @interaction_check(inter)
+        async def select_callback(_: disnake.MessageInteraction):
+            for cog in cogs:
+                if cog.qualified_name == select.values[0]:
+                    await self._send_cog_help(inter, cog)
+        select.callback = select_callback
+
+        # send message
+        view = disnake.ui.View()
+        view.add_item(select)
+        await inter.edit_original_message(embed = embed, view = view)
+            
 
     async def _send_cog_help(self, inter: disnake.ApplicationCommandInteraction, cog: commands.Cog):
-        cmds = []
+        # get all slash commands
+        cmds: List[commands.InvokableApplicationCommand] = []
         for cmd in cog.get_application_commands():
             try:
                 if not await cmd.can_run(inter): continue
                 if isinstance(cmd, commands.SubCommand) \
                 or isinstance(cmd, commands.InvokableSlashCommand) \
-                and all(opt.type != disnake.OptionType.sub_command for opt in cmd.body.options):
+                and all(opt.type != OptionType.sub_command for opt in cmd.body.options):
                     cmds.append(cmd)
             except commands.CommandError:
                 pass
 
+        # make pages from cmd chunks
         pages: list[disnake.Embed] = []
         for chunk in paginator.chunkify(cmds, 5):
             desc = cog.description
+
             for cmd in chunk:
-                desc += "\n\n"
-                desc += "`/" + cmd.qualified_name
-                for opt in cmd.body.options:
-                    if opt.required:
-                        desc += f" [{opt.name}]"
-                    else:
-                        desc += f" ({opt.name})"
-                desc += "`\n" + cmd.body.description
+                desc += f"\n\n</{cmd.qualified_name}:"
+                cmd_description = cmd.body.description
+
+                if isinstance(cmd, commands.SubCommand):
+                    cmd = cmd.parent
+                cmd = self.bot.get_global_command_named(cmd.name)
+
+                desc += f"{cmd.id}>\n{cmd_description}"
+
             embed = embed_cheese(
                 description = desc,
                 title = cog.qualified_name + " Plugin"

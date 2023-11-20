@@ -1,4 +1,3 @@
-import io
 import random
 import logging
 import disnake

@@ -201,7 +201,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     @handle.sub_command(description = "Remove your handle")
     @handle_check()
     async def remove(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
-        if member is None:
+        if member is None or member.id == inter.author.id:
             invoker = inter.author.mention
             userdat.remove_handle(user_id=inter.author.id)
             await inter.send(embed = embed_success(
@@ -212,7 +212,8 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             await inter.send(embed = embed_success(
                 description=f'Handle for {member.mention} has been removed.'))
         else:
-            raise commands.NotOwner()
+            await inter.send(embed = embed_alert(
+                description="You're not allowed to remove other's handle!"))
     
     @handle.sub_command(description = "Get your handle")
     async def get(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
