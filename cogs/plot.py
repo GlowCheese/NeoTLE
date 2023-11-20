@@ -28,6 +28,7 @@ from cogs.plot_etc import extreme
 from cogs.plot_etc import speed
 from cogs.plot_etc import solved
 from cogs.plot_etc import visualrank
+from cogs.plot_etc import hist
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         Parameters
         ----------
-        handle: Handle of the user
+        handle: Codeforces handle
         since: [[[dd]mm]yyyy]
         """
 
@@ -148,6 +149,17 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         args: (+server)
         """
         await visualrank.fun(self, inter, contest_id, args)
+
+    @plot.sub_command(description='Show histogram of solved problems on CF over time')
+    async def hist(self, inter: disnake.ApplicationCommandInteraction, handles: str = None):
+        """
+        Shows a histogram of solved problems on Codeforces over time for the handle provided.
+
+        Parameters
+        ----------
+        handles: List of handles separated by spaces
+        """
+        await hist.fun(self, inter, handles)
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
