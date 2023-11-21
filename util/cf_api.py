@@ -24,7 +24,7 @@ def cf_ratelimit(f):
         for i in range(tries):
             try:
                 return await f(*args, **kwargs)
-            except (ClientError, CallLimitExceededError) as e:
+            except (CfClientError, CallLimitExceededError) as e:
                 if i < tries - 1:
                     await asyncio.sleep(i+2)
                 else:
@@ -63,7 +63,7 @@ async def _query_api(path, data=None, silent=False):
 
     except (aiohttp.ClientError, aiohttp.ContentTypeError) as e:
         logger.error(f'Request to CF API encountered error: {e!r}')
-        raise ClientError from e
+        raise CfClientError from e
     
 
 

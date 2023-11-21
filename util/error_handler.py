@@ -17,10 +17,15 @@ class TrueApiError(OrdinaryError):
         super().__init__(message)
         self.comment = comment
 
-class ClientError(OrdinaryError):
+class CfClientError(OrdinaryError):
     """An error caused by a request to the API failing."""
     def __init__(self):
         super().__init__('Error connecting to Codeforces API')
+
+class ClistClientError(OrdinaryError):
+    """An error caused by a request to the API failing."""
+    def __init__(self):
+        super().__init__('Error connecting to Clist API')
 
 class CallLimitExceededError(TrueApiError):
     def __init__(self, comment):
@@ -60,7 +65,7 @@ class NoHandleSet(OrdinaryError):
 class UnauthorizedInteraction(OrdinaryError):
     def __init__(self, message=None):
         if message: super().__init__(message)
-        else: super().__init__('Sorry, but you are not authorized to do this')
+        else: super().__init__("Hey, don't press this button!")
 
 async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     if getattr(exception, 'handled', False):

@@ -146,7 +146,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             style=disnake.ButtonStyle.red
         )
 
-        @interaction_check(inter, "Hey, don't press this button!")
+        @interaction_check(inter)
         async def cancel_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
 

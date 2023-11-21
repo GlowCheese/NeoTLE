@@ -58,7 +58,7 @@ class Help(commands.Cog):
             )
 
         # select callback
-        @interaction_check(inter)
+        @interaction_check(inter, "You are not authorized to do this.")
         async def select_callback(_: disnake.MessageInteraction):
             for cog in cogs:
                 if cog.qualified_name == select.values[0]:

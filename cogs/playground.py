@@ -129,7 +129,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         )
         view = disnake.ui.View(timeout=None)
 
-        @interaction_check(inter, "Hey, don't press this button!")
+        @interaction_check(inter)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             nonlocal current_index
             await button_inter.response.defer()
@@ -224,7 +224,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         view = disnake.ui.View(timeout=None)
 
-        @interaction_check(inter, "Hey, don't press this button!")
+        @interaction_check(inter)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
             await inter.edit_original_message(view=None)
@@ -341,7 +341,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 if board[i] == ' ':
                     view.add_item(buttons[i])
 
-        @interaction_check(inter, "Hey, don't press this button!")
+        @interaction_check(inter)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             nonlocal player, cmpter
             await button_inter.response.defer()

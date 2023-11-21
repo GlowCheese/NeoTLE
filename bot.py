@@ -7,6 +7,7 @@ from pathlib import Path
 from disnake.ext import commands
 
 # local imports
+from util import clist_api
 from core.constants import *
 from util.error_handler import *
 import core.font_loader as font_loader
@@ -57,6 +58,7 @@ logging.info(f'Cogs loaded: {", ".join(bot.cogs)}')
 
 @bot.event
 async def on_ready():
+    clist_api.cache()
     user_pairs = db.users.fetchall()
     while True:
         userid, _ = random.choice(user_pairs)

@@ -30,7 +30,7 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
                 await problemdat.self_cache()
                 await contestdat.self_cache()
                 logger.info(f'Data cached successfully from Codeforces API.')
-            except (ClientError, CallLimitExceededError):
+            except (CfClientError, CallLimitExceededError):
                 logger.error(f'Unable to renew database: Codeforces API Error.')
                 logger.error(f'Proceeding to restart...')
 
