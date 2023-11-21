@@ -367,3 +367,45 @@ class gitgud:
             'curr_tag': data['curr_tag'],
             'statistics': literal_eval(data['statistics'])
         }
+
+
+
+#------------------#
+# reminder methods #
+#------------------#
+
+class reminder:
+    db = client.collection('reminder')
+
+    @staticmethod
+    def update(guild_id: int, channel_id: int, role_id: int, before: int, timezone: str):
+        """
+        Update reminder settings for guild
+        """
+
+        reminder.db.document(str(guild_id)).set({
+            'channel_id': channel_id,
+            'role_id': role_id,
+            'before': before,
+            'timezone': timezone
+        })
+
+    @staticmethod
+    def fetch(guild_id: int) -> dict[str, int | str] | None:
+        """
+        Return reminder settings for guild
+        """
+
+        doc = reminder.db.document(str(guild_id)).get()
+        return doc.to_dict() if doc.exists else None
+    
+    @staticmethod
+    def get_tz(guild_id: int) -> str | None:
+        """
+        Return timezone for guild
+        """
+
+        if settings := reminder.fetch(guild_id):
+            return settings['timezone']
+        else:
+            return None

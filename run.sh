@@ -15,14 +15,13 @@ function custom_echo() {
 echo "Checking for required tools..."
 echo "-------------------------------------------"
 
-echo "Python"
-tput cuu1
 if ! command -v python3.11 &> /dev/null; then
-    sudo apt-get install software-properties-common -y > /dev/null 2>&1
+    echo -e ">>>  \033[1;32mInstalling Python 3.11...\033[0m"
+    sudo apt-get install software-properties-common -y
     sudo add-apt-repository ppa:deadsnakes/ppa -y > /dev/null 2>&1
-    sudo apt-get update -y > /dev/null 2>&1
-    sudo apt-get install python3.11 -y > /dev/null 2>&1
-    sudo apt install python3.11-dev -y > /dev/null 2>&1
+    sudo apt-get update -y
+    sudo apt-get install python3.11 -y
+    sudo apt install python3.11-dev -y
 
     code=$?
     if [ $code -ne 0 ]; then
@@ -34,14 +33,15 @@ if ! command -v python3.11 &> /dev/null; then
         echo "-------------------------------------------"
         exit $code
     fi
+else
+    version=$(python3.11 --version | cut -d ' ' -f 2)
+    custom_echo 35 ">>>  \033[1;32mPython" "$version\033[0m"
 fi
-custom_echo 30 "Python" "\033[1;32m$(python3.11 --version | cut -d ' ' -f 2)\033[0m"
 
-echo "pip"
-tput cuu1
 if ! command -v pip3.11 &> /dev/null; then
-    curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py > /dev/null 2>&1
-    /usr/bin/python3.11 get-pip.py > /dev/null 2>&1
+    echo -e ">>>  \033[1;32mInstalling pip...\033[0m"
+    curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py
+    /usr/bin/python3.11 get-pip.py
 
     code=$?
     if [ $code -ne 0 ]; then
@@ -53,12 +53,12 @@ if ! command -v pip3.11 &> /dev/null; then
         echo "-------------------------------------------"
         exit $code
     fi
+
+    rm -f get-pip.py
+else
+    version=$(pip3.11 --version | cut -d ' ' -f 2)
+    custom_echo 35 ">>>  \033[1;32mpip" "$version\033[0m"
 fi
-python3.11 -m pip install --upgrade pip > /dev/null 2>&1
-custom_echo 30 "pip" "\033[1;32m$(pip --version | cut -d ' ' -f 2)\033[0m"
-
-rm -f get-pip.py
-
 
 echo ""
 echo "Installing dependencies..."
@@ -70,11 +70,10 @@ requirements=$(cat requirements.txt)
 for module in $requirements; do
     version=${module##*=}
     module_name=${module%%=*}
-    echo $module_name
-    tput cuu1
 
     if [[ $installed != *"$module"* ]]; then
-        pip3.11 install $module > /dev/null 2>&1
+        echo -e ">>>  \033[1;32mInstalling module $module_name...\033[0m"
+        pip3.11 install $module
         code=$?
         if [ $code -ne 0 ]; then
             custom_echo 30 "$module_name" "\033[1;31mFAILURE\033[0m"
@@ -86,9 +85,8 @@ for module in $requirements; do
         fi
     fi
 
-    custom_echo 30 "$module_name" "\033[1;32m$version\033[0m"
+    custom_echo 35 ">>>  \033[1;32m$module_name" "$version\033[0m"
 done
-
 
 sleep 0.5
 echo ""
