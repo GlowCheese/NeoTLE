@@ -434,9 +434,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         """List recently concluded contests."""
         await inter.response.defer()
 
-        contests = self.finished_contests.copy()
-        for contest in contests:
-            contest.name += f" (ID : {contest.id})"
+        contests = self.finished_contests
         await self._send_contest_list(
             inter, contests, title='Recently finished contests',
             empty_msg='No finished contests found')

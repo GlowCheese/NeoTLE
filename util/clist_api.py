@@ -60,7 +60,10 @@ async def _query_clist_api(path, data):
     
 
 def _query_api():
-    url = f"{URL_BASE}/contest?resource=codeforces.com&limit=20&{CLIST_TOKEN}"
+    start = dt.datetime.utcnow() - dt.timedelta(days=2)
+    start_str = start.strftime("%Y-%m-%dT%H%%3A%M%%3A%S")
+    url = f"{URL_BASE}/contest?resource=codeforces.com"\
+          f"&start__gte={start_str}&{CLIST_TOKEN}"
 
     try:
         resp = requests.get(url)
