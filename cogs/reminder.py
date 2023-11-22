@@ -214,8 +214,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         if len(contests) == 0:
             return await inter.edit_original_message(embed=embed_neutral(description=empty_msg))
 
-        zone = reminder.fetch(inter.guild.id)['timezone']
-        zone = pytz.timezone(zone or 'GMT')
+        settings = reminder.fetch(inter.guild.id)
+        zone = pytz.timezone(settings['timezone'] if settings else 'GMT')
 
         await inter.edit_original_message(title)
         pages = self._make_contest_pages(contests, zone)
