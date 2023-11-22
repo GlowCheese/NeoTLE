@@ -329,12 +329,10 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             ))
         
         channel = inter.guild.get_channel(settings['channel_id'])
-        role_id = settings['role_id']
-        role = inter.guild.get_role(role_id).mention if role_id else 'Not set'
-
+        role = inter.guild.get_role(settings['role_id'])
+        role = role.mention if role else 'Not set'
         before = settings['before']
-        tz = settings['timezone']
-        tz = pytz.timezone(tz).localize(dt.datetime.now()).tzname() if tz else 'Not set'
+        tz = settings['timezone'] or 'Not set'
 
         embed = embed_success(description='Type `/remind config` configure these settings.')
         embed.title = 'Current reminder settings'
@@ -357,7 +355,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description="Set the server\'s timezone")
     async def timezone(self, inter: disnake.ApplicationCommandInteraction, timezone: str):
-        if self.bot.is_owner(inter.author):
+        ok = timezone in pytz.all_timezones
+        if await self.bot.is_owner(inter.author) or ok:
             await inter.response.defer()
 
             if not (settings := reminder.fetch(inter.guild.id)):
@@ -366,16 +365,16 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                     "Set a contest reminder by using `/remind here` or `/remind inchannel`."
                 ))
             
-            if not (timezone in pytz.all_timezones):
-                desc = 'The given timezone is invalid\n'
-                desc += 'All valid timezones can be found [here](https://pastebin.com/cydNeAyr)\n\n'
-                desc += 'Examples of valid timezones:\n'
-                desc += '```\n' + '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
-                return await inter.edit_original_message(embed=embed_alert(description=desc))
             reminder.update(inter.guild.id, timezone=str(pytz.timezone(timezone)))
             await inter.edit_original_message(embed=embed_success(
-                description=f'Succesfully set the server timezone to {timezone}'
+                description=f'Succesfully set the server timezone to `{timezone}`'
             ))
+        elif await self.bot.is_owner(inter.author):
+            desc = 'The given timezone is invalid\n'
+            desc += 'All valid timezones can be found [here](https://pastes.io/raw/x14fms3z0o)\n\n'
+            desc += 'Examples of valid timezones:\n'
+            desc += '```\n' + '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
+            return await inter.edit_original_message(embed=embed_alert(description=desc))
         else:
             await inter.send(ephemeral=True, embed=embed_alert(description=
                 "This feature is undermaintenence.\nPlease come back later!"
