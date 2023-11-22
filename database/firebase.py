@@ -378,9 +378,9 @@ class reminder:
     db = client.collection('reminder')
 
     @staticmethod
-    def update(guild_id: int, channel_id: int, role_id: int, before: int, timezone: str):
+    def create(guild_id: int, channel_id: int, role_id: int, before: int, timezone: str):
         """
-        Update reminder settings for guild
+        Create reminder settings for guild
         """
 
         reminder.db.document(str(guild_id)).set({
@@ -389,6 +389,30 @@ class reminder:
             'before': before,
             'timezone': timezone
         })
+
+
+    @staticmethod
+    def update(
+        guild_id: int, *,
+        channel_id: int = None,
+        role_id: int = None,
+        before: int = None,
+        timezone: str = None
+    ):
+        """
+        Update reminder settings for guild
+        """
+
+        docref = reminder.db.document(str(guild_id))
+
+        if channel_id is not None:
+            docref.update({'channel_id': channel_id})
+        if role_id is not None:
+            docref.update({'role_id': role_id})
+        if before is not None:
+            docref.update({'before': before})
+        if timezone is not None:
+            docref.update({'timezone': timezone})
 
     @staticmethod
     def fetch(guild_id: int) -> dict[str, int | str] | None:
@@ -400,12 +424,9 @@ class reminder:
         return doc.to_dict() if doc.exists else None
     
     @staticmethod
-    def get_tz(guild_id: int) -> str | None:
+    def remove(guild_id: int):
         """
-        Return timezone for guild
+        Delete reminder settings for guild
         """
 
-        if settings := reminder.fetch(guild_id):
-            return settings['timezone']
-        else:
-            return None
+        reminder.db.document(str(guild_id)).delete()

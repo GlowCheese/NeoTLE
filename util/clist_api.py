@@ -16,7 +16,7 @@ from util.error_handler import *
 
 logger = logging.getLogger(__name__)
 URL_BASE = 'https://clist.by/api/v4/'
-_CLIST_API_TIME_DIFFERENCE = 30 * 60  # seconds
+_CLIST_API_TIME_DIFFERENCE = 5 * 60  # seconds
 
 
 def ratelimit(f):
@@ -60,11 +60,7 @@ async def _query_clist_api(path, data):
     
 
 def _query_api():
-    contests_start_time = dt.datetime.utcnow() - dt.timedelta(days=2)
-    contests_start_time_string = contests_start_time.strftime(
-        "%Y-%m-%dT%H%%3A%M%%3A%S")
-    url = URL_BASE + '/contest?limit=200&start__gte=' + \
-        contests_start_time_string + '&' + CLIST_TOKEN
+    url = f"{URL_BASE}/contest?resource=codeforces.com&limit=20&{CLIST_TOKEN}"
 
     try:
         resp = requests.get(url)
@@ -76,7 +72,7 @@ def _query_api():
         raise ClistClientError from e
     
 
-def cache(forced=False):
+def cache(forced):
     current_time_stamp = dt.datetime.utcnow().timestamp()
     db_file = Path(CONTESTS_DB)
 

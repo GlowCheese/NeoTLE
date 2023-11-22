@@ -58,7 +58,7 @@ logging.info(f'Cogs loaded: {", ".join(bot.cogs)}')
 
 @bot.event
 async def on_ready():
-    clist_api.cache()
+    clist_api.cache(forced=True)
     user_pairs = db.users.fetchall()
     while True:
         userid, _ = random.choice(user_pairs)

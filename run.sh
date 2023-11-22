@@ -38,6 +38,7 @@ else
     custom_echo 35 ">>>  \033[1;32mPython" "$version\033[0m"
 fi
 
+export PATH=$HOME/.local/bin:$PATH
 if ! command -v pip3.11 &> /dev/null; then
     echo -e ">>>  \033[1;32mInstalling pip...\033[0m"
     curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py

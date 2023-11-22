@@ -10,7 +10,7 @@ from util.embeds_etc import *
 from util.wrapper import interaction_check
 
 logger = logging.getLogger(__name__)
-_COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile"]
+_COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile", "Reminder"]
 
 
 class Help(commands.Cog):
