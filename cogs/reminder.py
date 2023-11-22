@@ -215,10 +215,10 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             return await inter.edit_original_message(embed=embed_neutral(description=empty_msg))
 
         settings = reminder.fetch(inter.guild.id)
-        zone = pytz.timezone(settings['timezone'] if settings else 'GMT')
+        zone = settings['timezone'] if settings and settings['timezone'] else 'GMT'
 
         await inter.edit_original_message(title)
-        pages = self._make_contest_pages(contests, zone)
+        pages = self._make_contest_pages(contests, pytz.timezone(zone))
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
     async def _verify_reminder_settings(self, inter, channel, role):
