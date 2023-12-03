@@ -16,7 +16,7 @@ from util.error_handler import *
 
 logger = logging.getLogger(__name__)
 URL_BASE = 'https://clist.by/api/v4/'
-_CLIST_API_TIME_DIFFERENCE = 5 * 60  # seconds
+_CLIST_API_TIME_DIFFERENCE = 10 * 60  # seconds
 
 
 def ratelimit(f):
