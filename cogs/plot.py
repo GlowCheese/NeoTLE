@@ -1,4 +1,3 @@
-import io
 import disnake
 import logging
 import itertools
@@ -14,13 +13,12 @@ from PIL import Image, ImageFont, ImageDraw
 from matplotlib.ticker import MultipleLocator
 
 # local imports
-import core.constants as constants
 from util import cf_api
 from database.cache import *
 from util.embeds_etc import *
-from util import common_utils
 import util.graph_common as gc
 from util.error_handler import *
+import core.constants as constants
 
 logger = logging.getLogger(__name__)
 
