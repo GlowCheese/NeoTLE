@@ -1,6 +1,5 @@
 import logging
 import functools
-from disnake.ext import commands
 from collections import defaultdict
 
 # local imports
