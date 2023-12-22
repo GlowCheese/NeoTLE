@@ -102,15 +102,14 @@ class user:
         while True:
             try:
                 resp = await _query_api('user.info', params, silent)
+                break
             except TrueApiError as e:
                 if 'not found' in e.comment:
                     old_handle = e.comment.partition('not found')[0].split()[-1]
                     new_handle = await handle_unmagic(old_handle)
                     params['handles'] = params['handles'].replace(old_handle, new_handle)
-                    continue
                 else:
                     raise
-            break
 
         result = [make_from_dict(User, user_dict) for user_dict in resp]
         for cfuser in result:
@@ -127,15 +126,14 @@ class user:
         while True:
             try:
                 resp = await _query_api('user.rating', params, silent)
+                break
             except TrueApiError as e:
                 if 'should contain' in e.comment:
                     raise HandleInvalidError(e.comment, handle)
                 elif 'not found' in e.comment:
-                    handle = await handle_unmagic(handle)
-                    continue
+                    params['handle'] = await handle_unmagic(handle)
                 else:
                     raise
-            break
         
         return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
     
@@ -150,15 +148,14 @@ class user:
         while True:
             try:
                 resp = await _query_api('user.status', params, silent)
+                break
             except TrueApiError as e:
                 if 'should contain' in e.comment:
                     raise HandleInvalidError(e.comment, handle)
                 elif 'not found' in e.comment:
-                    handle = await handle_unmagic(handle)
-                    continue
+                    params['handle'] = await handle_unmagic(handle)
                 else:
                     raise
-            break
 
         for submission in resp:
             submission['problem'] = make_from_dict(Problem, submission['problem'])
