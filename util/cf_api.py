@@ -34,48 +34,6 @@ def cf_ratelimit(f):
 
 
 
-""" ================================================== """
-""" |                 HANDLE UNMAGIC                 | """
-""" ================================================== """
-
-async def handle_unmagic(handle) -> str:
-    exc = result = None
-    url = f'https://codeforces.com/profile/{handle}'
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
-            redirected = str(response.url)
-            if 'profile' not in redirected:
-                exc = HandleNotFoundError(handle)
-            result = redirected.split('/')[-1]
-
-    if exc: raise exc
-    return result
-
-def handle_unmagic_decor():
-    def guard(fun):
-        @functools.wraps(fun)
-        async def f(*, handle, **kwargs):
-            handle = await handle_unmagic(handle)
-            return await fun(handle=handle, **kwargs)
-        return f
-    return guard
-
-def handles_unmagic_decor():
-    def guard(fun):
-        @functools.wraps(fun)
-        async def f(*, handles, **kwargs):
-            logger.info(f'Handles before unmagic: {handles}')
-            handles = [
-                await handle_unmagic(handle)
-                for handle in handles
-            ]
-            logger.info(f'Handles after unmagic: {handles}')
-            return await fun(handles=handles, **kwargs)
-        return f
-    return guard
-
-
-
 """ ================================================= """
 """ |                 QUERY HANDLER                 | """
 """ ================================================= """
@@ -123,7 +81,6 @@ class problemset:
     
 class user:
     @staticmethod
-    @handles_unmagic_decor()
     async def info(*, handles: List[str], silent: bool = False) -> List[User]:
         params = {'handles': ';'.join(handles)}
         try:
@@ -142,7 +99,6 @@ class user:
         return result
     
     @staticmethod
-    @handle_unmagic_decor()
     async def rating(*, handle: str, silent: bool = False) -> List[RatingChange]:
         params = {'handle': handle}
         try:
@@ -156,7 +112,6 @@ class user:
         return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
     
     @staticmethod
-    @handle_unmagic_decor()
     async def status(*, handle: str, from_=None, count=None, silent=False) -> List[Submission]:
         params = {'handle': handle}
         if from_ is not None:

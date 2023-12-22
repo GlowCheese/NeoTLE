@@ -36,9 +36,7 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
 
                 os._exit(17)
             except Exception as e:
-                msg = f'Unable to renew database.'
-                exc_info = type(e), e, e.__traceback__
-                logger.exception(msg, exc_info=exc_info)
+                logger.error(f'Unable to renew database: {e}')
                 logger.error(f'Proceeding to exit...')
 
                 os._exit(0)
