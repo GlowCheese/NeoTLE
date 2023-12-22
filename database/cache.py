@@ -115,9 +115,12 @@ class userdat:
         userdat.users.clear()
 
         new_users = []
-        for chunk in chunkify(user_pairs, 50):
+        for chunk in chunkify(user_pairs, 100):
             handles = [x[1] for x in chunk]
             new_users += await cf_api.user.info(handles=handles, silent=True)
+            for (user_id, handle), cfuser in zip(chunk, new_users):
+                if handle == cfuser.handle: continue
+                users.set_handle(user_id, cfuser.handle)
             await asyncio.sleep(1)
-        
+
         userdat.users = new_users

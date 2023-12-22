@@ -55,8 +55,8 @@ class HandleNotRated(OrdinaryError):
         self.handle = handle
 
 class HandleAlreadyTaken(OrdinaryError):
-    def __init__(self, username):
-        super().__init__(f'This handle is already taken by `{username}`')
+    def __init__(self, user_id: int):
+        super().__init__(f'This handle is already taken by <@{user_id}>')
 
 class NoHandleSet(OrdinaryError):
     def __init__(self, author):

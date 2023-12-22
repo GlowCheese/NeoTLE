@@ -34,6 +34,21 @@ def cf_ratelimit(f):
 
 
 
+""" ================================================== """
+""" |                 HANDLE UNMAGIC                 | """
+""" ================================================== """
+
+async def handle_unmagic(handle) -> str:
+    url = f'https://codeforces.com/profile/{handle}'
+    async with aiohttp.ClientSession() as session:
+        async with session.get(url) as response:
+            redirected = str(response.url)
+            if 'profile' not in redirected:
+                raise HandleNotFoundError(handle)
+            return redirected.split('/')[-1]
+
+
+
 """ ================================================= """
 """ |                 QUERY HANDLER                 | """
 """ ================================================= """
@@ -83,32 +98,45 @@ class user:
     @staticmethod
     async def info(*, handles: List[str], silent: bool = False) -> List[User]:
         params = {'handles': ';'.join(handles)}
-        try:
-            resp = await _query_api('user.info', params, silent)
-        except TrueApiError as e:
-            if 'not found' in e.comment:
-                handle = e.comment.partition('not found')[0].split()[-1]
-                raise HandleNotFoundError(e.comment, handle)
-            raise
+
+        while True:
+            try:
+                resp = await _query_api('user.info', params, silent)
+            except TrueApiError as e:
+                if 'not found' in e.comment:
+                    old_handle = e.comment.partition('not found')[0].split()[-1]
+                    new_handle = await handle_unmagic(old_handle)
+                    params['handles'] = params['handles'].replace(old_handle, new_handle)
+                    continue
+                else:
+                    raise
+            break
+
         result = [make_from_dict(User, user_dict) for user_dict in resp]
-        
         for cfuser in result:
             if cfuser.titlePhoto.startswith('//'):
                 cfuser.titlePhoto = 'https:' + cfuser.titlePhoto
             cfuser.rating = cfuser.rating or 0
+
         return result
     
     @staticmethod
     async def rating(*, handle: str, silent: bool = False) -> List[RatingChange]:
         params = {'handle': handle}
-        try:
-            resp = await _query_api('user.rating', params, silent)
-        except TrueApiError as e:
-            if 'not found' in e.comment:
-                raise HandleNotFoundError(e.comment, handle)
-            if 'should contain' in e.comment:
-                raise HandleInvalidError(e.comment, handle)
-            raise
+
+        while True:
+            try:
+                resp = await _query_api('user.rating', params, silent)
+            except TrueApiError as e:
+                if 'should contain' in e.comment:
+                    raise HandleInvalidError(e.comment, handle)
+                elif 'not found' in e.comment:
+                    handle = await handle_unmagic(handle)
+                    continue
+                else:
+                    raise
+            break
+        
         return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
     
     @staticmethod
@@ -118,14 +146,20 @@ class user:
             params['from'] = from_
         if count is not None:
             params['count'] = count
-        try:
-            resp = await _query_api('user.status', params, silent)
-        except TrueApiError as e:
-            if 'not found' in e.comment:
-                raise HandleNotFoundError(e.comment, handle)
-            if 'should contain' in e.comment:
-                raise HandleInvalidError(e.comment, handle)
-            raise
+        
+        while True:
+            try:
+                resp = await _query_api('user.status', params, silent)
+            except TrueApiError as e:
+                if 'should contain' in e.comment:
+                    raise HandleInvalidError(e.comment, handle)
+                elif 'not found' in e.comment:
+                    handle = await handle_unmagic(handle)
+                    continue
+                else:
+                    raise
+            break
+
         for submission in resp:
             submission['problem'] = make_from_dict(Problem, submission['problem'])
             submission['author']['members'] = [make_from_dict(Member, member)
@@ -135,7 +169,7 @@ class user:
 
 class contest:
     @staticmethod
-    async def list(*, gym=None, silent=False) -> List[Contest]:
+    async def list(*, silent=False) -> List[Contest]:
         params = {}
         resp = await _query_api('contest.list', params, silent=silent)
         return [make_from_dict(Contest, contest_dict) for contest_dict in resp]
