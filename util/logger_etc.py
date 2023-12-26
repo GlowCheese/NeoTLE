@@ -37,6 +37,7 @@ class Logging(commands.Cog, logging.Handler):
         while True:
             record = await self.queue.get()
             owner = await self.bot.fetch_user(self.bot.owner_id)
+            print(owner)
             if owner is not None:
                 try:
                     msg = self.format(record)

@@ -188,14 +188,13 @@ class gitlog:
 
 
     @staticmethod
-    def time_spent(doc: DocumentSnapshot) -> int | None:
+    def time_spent(log: dict) -> int | None:
         """
         Return the time spent on a problem.
         """
 
-        data = doc.to_dict()
-        if data['status'] != "Ok": return None
-        return data['finish_time'] - data['issue_time']
+        if log['status'] != "Ok": return None
+        return log['finish_time'] - log['issue_time']
 
 
 
