@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import disnake
 from core.constants import *
 from disnake.ext import commands
 
@@ -37,14 +38,16 @@ class Logging(commands.Cog, logging.Handler):
         while True:
             record = await self.queue.get()
             owner = await self.bot.fetch_user(self.bot.owner_id)
-            print(owner)
             if owner is not None:
                 try:
-                    msg = self.format(record)
-                    if len(msg) <= 4000 - 6:
-                        await owner.send(f'```{msg}```')
-                    else:
-                        await owner.send('Sir! Please check log, critical error occurred :(')
+                    try:
+                        await owner.send(f'Jump Url: {record.jump_url}')
+                    except AttributeError:
+                        pass
+                    filename = os.path.join(TEMP_DIR, 'msg.txt')
+                    with open(filename, 'w') as f:
+                        f.write(self.format(record))
+                    await owner.send(file=disnake.File(filename))
                 except:
                     self.handleError(record)
 

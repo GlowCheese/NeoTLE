@@ -84,7 +84,8 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         await inter.send(embed=embed_alert(description=desc), ephemeral=True, delete_after=5)
     else:
         await inter.send(embed=embed_alert(description='Unexpected error!?'))
-        
+
+        extra = {'jump_url': (await inter.original_message()).jump_url}
         msg = f'Ignoring exception in command {inter.application_command.name}:'
         exc_info = type(exception), exception, exception.__traceback__
-        logger.exception(msg, exc_info=exc_info)
+        logger.exception(msg, exc_info=exc_info, extra=extra)
