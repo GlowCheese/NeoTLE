@@ -69,7 +69,7 @@ async def gitgud_ok(user_id: int, prob: Problem, tag: str, finish_time: int) -> 
     embed.add_field("Query Tag", tag)
     embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
 
-    time_spent = gitlog.get_last_log(user_id)['time_spent']
+    time_spent = gitlog.fetch_last_log(user_id)['time_spent']
     embed.add_field("ΔRR", f"`+{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
     embed.add_field("Time Spent", pretty_time_format(time_spent))
@@ -125,7 +125,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
         # sort stats in decreasing order of elo and rr
 
-        wins = [x for x in gitlog.get_log(member.id) if x['status'] == "Ok"]
+        wins = [x for x in gitlog.fetch_logs(member.id) if x['status'] == "Ok"]
         # list of all log entries with status "Ok"
 
         titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
@@ -348,7 +348,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # fetch member informations
         if not member: member = inter.author
         invoker = member.mention
-        if not (history := gitlog.get_log(member.id)):
+        if not (history := gitlog.fetch_logs(member.id)):
             return await inter.send(f"{invoker} haven't taken any challenge.")
 
         # reformat informations

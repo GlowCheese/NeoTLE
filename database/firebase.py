@@ -59,7 +59,7 @@ class users:
         Return a `handle` associated with specified `user_id`.
         """
         doc = users.db.document(str(user_id)).get()
-        return doc.to_dict()['handle'] if doc.exists else None
+        return doc.get('handle') if doc.exists else None
     
 
     @staticmethod
@@ -102,14 +102,42 @@ class gitlog:
 
 
     @staticmethod
-    def query(user_id: int, status: str | None = None) -> Query:
+    def fetch_raw_logs(user_id: int, status: str = None) -> List[dict]:
         """
-        Return a `DocumentSnapshot` for specified `user_id` and `status`.
+        Return raw gitgud logs for current `user_id`.
         """
 
-        query = gitlog.db.where('user_id', '==', str(user_id))
-        if status: query = query.where('status', '==', status)
-        return query
+        doc = gitgud.db.document(str(user_id)).get()
+        res = [gitlog.db.document(log_id).get().to_dict() for log_id in doc.get('logs')]
+        return res if status is None else [log for log in res if log['status'] == status]
+
+
+    @staticmethod
+    def fetch_logs(user_id: int) -> List[dict]:
+        """
+        Return all gitgud logs for current `user_id`.
+        """
+
+        return [
+            {
+                'name': log['prob_name'],
+                'rating': log['prob_rating'],
+                'tag': log['prob_tag'],
+                'url': log['prob_url'],
+                'time_spent': gitlog.time_spent(log),
+                'status': log['status']
+            }
+            for log in gitlog.fetch_raw_logs(user_id)
+        ]
+
+
+    @staticmethod
+    def fetch_last_log(user_id: int) -> dict[str]:
+        """
+        Return the last gitgud log for current `user_id`.
+        """
+
+        return gitlog.fetch_logs(user_id)[-1]
 
 
     @staticmethod
@@ -118,11 +146,9 @@ class gitlog:
         Return a `dict` with keys `name` and `url` of active problem.
         """
 
-        for doc in gitlog.query(user_id, 'Ongoing').get():
-            data = doc.to_dict()
-            return {'name': data['prob_name'], 'url': data['prob_url']}
-    
-        return None
+        log = gitlog.fetch_last_log(user_id)
+        if log['status'] != 'Ongoing': return None
+        return {'name': log['name'], 'url': log['url']}
     
     
     @staticmethod
@@ -131,15 +157,18 @@ class gitlog:
         Create new gitlog entry for specified `user_id`.
         """
 
-        gitlog.db.document().set({
-            'user_id': str(user_id),
+        new_log = gitlog.db.document()
+        new_log.set({
+            'user_id': user_id,
             'prob_name': prob.long_name,
             'prob_url': prob.url,
             'prob_tag': tag,
             'prob_rating': prob.rating,
-            'issue_time': str(int(time.time())),
+            'issue_time': int(time.time()),
             'status': 'Ongoing'
         })
+
+        gitgud.db.document(str(user_id)).update({'logs': firestore.ArrayUnion([new_log.id])})
 
 
     @staticmethod
@@ -150,11 +179,10 @@ class gitlog:
         ### This method is meant to be used in `gitgud.end()`.
         """
 
-        for doc in gitlog.query(user_id, 'Ongoing').get():
-            doc.reference.update({
-                'status': status,
-                'finish_time': str(finish_time)
-            })
+        log_id = gitgud.db.document(str(user_id)).get().get('logs')[-1]
+        doc_ref = gitlog.db.document(log_id)
+        doc_ref.update({'status': status})
+        if finish_time: doc_ref.update({'finish_time': finish_time})
 
 
     @staticmethod
@@ -162,47 +190,10 @@ class gitlog:
         """
         Return the time spent on a problem.
         """
+
         data = doc.to_dict()
         if data['status'] != "Ok": return None
-        return int(data['finish_time']) - int(data['issue_time'])
-
-
-
-    @staticmethod
-    def get_log(user_id: int) -> List[dict]:
-        """
-        Return all gitgud logs for current `user_id`.
-        """
-        query = gitlog.query(user_id).order_by('issue_time', direction=Query.DESCENDING)
-
-        return [
-            {
-                'name': data['prob_name'],
-                'tag': data['prob_tag'],
-                'rating': int(data['prob_rating']),
-                'time_spent': gitlog.time_spent(doc),
-                'status': data['status']
-            }
-            for doc in query.get() for data in [doc.to_dict()]
-        ]
-
-
-    @staticmethod
-    def get_last_log(user_id: int) -> dict[str]:
-        """
-        Return the last gitgud log for current `user_id`.
-        """
-        query = gitlog.query(user_id).order_by('issue_time', direction=Query.DESCENDING)
-        
-        for doc in query.get():
-            data = doc.to_dict()
-            return {
-                'name': data['prob_name'],
-                'tag': data['prob_tag'],
-                'rating': int(data['prob_rating']),
-                'time_spent': gitlog.time_spent(doc),
-                'status': data['status']
-            }
+        return data['finish_time'] - data['issue_time']
 
 
 
@@ -247,7 +238,7 @@ class gitgud:
         gitgud.db.document(str(user_id)).set({
             'prev_tag': None,
             'curr_tag': None,
-            'statistics': str(stats)
+            'statistics': stats
         })
 
 
@@ -259,8 +250,8 @@ class gitgud:
 
         doc = gitgud.db.document(str(user_id)).get()
         
-        prev_tag = doc.to_dict()['prev_tag']
-        curr_tag = doc.to_dict()['curr_tag']
+        prev_tag = doc.get('prev_tag')
+        curr_tag = doc.get('curr_tag')
 
         if prev_tag != curr_tag: return curr_tag
 
@@ -280,7 +271,7 @@ class gitgud:
         doc = gitgud.db.document(str(user_id)).get()
 
         doc.reference.update({
-            'prev_tag': doc.to_dict()['curr_tag'],
+            'prev_tag': doc.get('curr_tag'),
             'curr_tag': tag
         })
 
@@ -349,7 +340,7 @@ class gitgud:
         Update `tag stats` for specified `user_id`.
         """
         gitgud.db.document(str(user_id)).update({
-            'statistics': str(stats)
+            'statistics': stats
         })
         
     
@@ -360,13 +351,7 @@ class gitgud:
         """
 
         doc = gitgud.db.document(str(user_id)).get()
-        data = doc.to_dict()
-        if not data: return None
-        return {
-            'prev_tag': data['prev_tag'],
-            'curr_tag': data['curr_tag'],
-            'statistics': literal_eval(data['statistics'])
-        }
+        return doc.to_dict()
 
 
 
