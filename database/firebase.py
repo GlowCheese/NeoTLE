@@ -137,7 +137,8 @@ class gitlog:
         Return the last gitgud log for current `user_id`.
         """
 
-        return gitlog.fetch_logs(user_id)[-1]
+        logs = gitlog.fetch_logs(user_id)
+        return logs[-1] if logs else None
 
 
     @staticmethod
@@ -146,7 +147,8 @@ class gitlog:
         Return a `dict` with keys `name` and `url` of active problem.
         """
 
-        log = gitlog.fetch_last_log(user_id)
+        if not (log := gitlog.fetch_last_log(user_id)): return None
+        
         if log['status'] != 'Ongoing': return None
         return {'name': log['name'], 'url': log['url']}
     
