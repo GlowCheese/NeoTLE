@@ -108,7 +108,8 @@ class gitlog:
         """
 
         doc = gitgud.db.document(str(user_id)).get()
-        res = [gitlog.db.document(log_id).get().to_dict() for log_id in doc.get('logs')]
+        if not (logs := doc.get('logs')): return []
+        res = [gitlog.db.document(log_id).get().to_dict() for log_id in logs]
         return res if status is None else [log for log in res if log['status'] == status]
 
 

@@ -13,8 +13,6 @@ logging.basicConfig(
     style='{', datefmt='%d.%m %H:%M'
 )
 logger = logging.getLogger(__name__)
-logging.getLogger('disnake.client').setLevel(logging.WARNING)
-logging.getLogger('disnake.gateway').setLevel(logging.WARNING)
 
 
 class Logging(commands.Cog, logging.Handler):
