@@ -240,7 +240,8 @@ class gitgud:
         gitgud.db.document(str(user_id)).set({
             'prev_tag': None,
             'curr_tag': None,
-            'statistics': stats
+            'logs': [],
+            'statistics': stats,
         })
 
 
