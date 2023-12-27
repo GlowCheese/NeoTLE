@@ -298,9 +298,10 @@ class gitgud:
 
         randnum = random.randint(-3, 3)
         if w: delta = max(4, AVG_DELTA + 3*stats['coef'] + randnum)
-        elif stats['elo'] > 800:
+        else:
             delta = min(-4, -AVG_DELTA + 3*stats['coef'] + randnum)
-            if stats['rr'] > 0: delta = max(delta, -stats['rr'])
+            if stats['rr'] > 0 or stats['elo'] == 800:
+                delta = max(delta, -stats['rr'])
 
         stats['rr'] += delta
         if w: stats['streak'] += 1
