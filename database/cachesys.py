@@ -24,6 +24,7 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
         self.task = asyncio.create_task(self.renew_database())
 
     async def renew_database(self):
+        forced = True
         while True:
             try:
                 await userdat.self_cache()
@@ -34,15 +35,16 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
                 logger.error(f'Unable to renew database: Codeforces API Error.')
                 logger.error(f'Proceeding to restart...')
 
-                os._exit(17)
+                if forced: os._exit(17)
             except Exception as e:
                 msg = f'Unable to renew database.'
                 exc_info = type(e), e, e.__traceback__
                 logger.exception(msg, exc_info=exc_info)
                 logger.error(f'Proceeding to exit...')
 
-                os._exit(0)
+                if forced: os._exit(0)
 
+            forced = False
             await asyncio.sleep(2 * 60 * 60)
 
 
