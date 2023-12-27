@@ -110,6 +110,7 @@ class gitlog:
         doc = gitgud.db.document(str(user_id)).get()
         if not (logs := doc.get('logs')): return []
         res = [gitlog.db.document(log_id).get().to_dict() for log_id in logs]
+        res.reverse()
         return res if status is None else [log for log in res if log['status'] == status]
 
 
@@ -139,7 +140,7 @@ class gitlog:
         """
 
         logs = gitlog.fetch_logs(user_id)
-        return logs[-1] if logs else None
+        return logs[0] if logs else None
 
 
     @staticmethod
