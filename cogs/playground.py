@@ -161,8 +161,8 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
     @commands.slash_command(description = "Stalk a user")
     async def stalk(self, inter: disnake.ApplicationCommandInteraction,
                     handle: str = None, param: str = "",
-                    minRating: commands.Range[int, 800, 3500] = 800,
-                    maxRating: commands.Range[int, 800, 3500] = 3500):
+                    min_rating: commands.Range[int, 800, 3500] = 800,
+                    max_rating: commands.Range[int, 800, 3500] = 3500):
         """
         Parameters
         ----------
@@ -183,7 +183,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         param = translate_tags(param)
         submissions = await cf_api.user.status(handle=handle, silent=True)
         Submission.filter(submissions, verdict='OK', unique=True,
-                          tags=param, min_rating=minRating, max_rating=maxRating)
+                          tags=param, min_rating=min_rating, max_rating=max_rating)
 
         if not submissions:
             await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))
