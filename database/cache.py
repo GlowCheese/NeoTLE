@@ -89,7 +89,10 @@ class userdat:
 
     @staticmethod
     def set_handle(user_id: int, cfuser: User):
-        userdat.remove_handle(user_id=user_id)
+        try:
+            userdat.remove_handle(user_id=user_id)
+        except NoHandleSet:
+            pass
         users.set_handle(user_id, cfuser.handle)
         userdat.users.append(cfuser)
 
