@@ -161,13 +161,15 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
     @commands.slash_command(description = "Stalk a user")
     async def stalk(self, inter: disnake.ApplicationCommandInteraction,
                     handle: str = None, param: str = "",
-                    min_rating: commands.Range[int, 800, 3500] = 800,
-                    max_rating: commands.Range[int, 800, 3500] = 3500):
+                    min_rating: commands.Range[int, 800, 3500] = None,
+                    max_rating: commands.Range[int, 800, 3500] = None):
         """
         Parameters
         ----------
         handle: handle of the user you want to stalk
-        param: (hardest) (tags) (r<=rating) (r>=rating)
+        param: (hardest) (tags)
+        min_rating: minimum rating of the problems
+        max_rating: maximum rating of the problems
         """
         await inter.response.defer()
 
@@ -182,8 +184,11 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         param = translate_tags(param)
         submissions = await cf_api.user.status(handle=handle, silent=True)
-        Submission.filter(submissions, verdict='OK', unique=True,
-                          tags=param, min_rating=min_rating, max_rating=max_rating)
+        Submission.filter(submissions, verdict='OK', unique=True, tags=param)
+        if min_rating or max_rating:
+            Submission.filter(submissions, rated=True,
+                              min_rating=min_rating or 800,
+                              max_rating=max_rating or 3500)
 
         if not submissions:
             await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))
