@@ -399,7 +399,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
 
         cfusers = userdat.fetch_guild_users(guild=inter.guild)
-        cfusers = [cfuser for _, cfuser in cfuser]
+        cfusers = [cfuser for _, cfuser in cfusers]
         since = (dt.datetime.now() - dt.timedelta(days=7)).timestamp()
 
         CHUNK_SIZE = 100
