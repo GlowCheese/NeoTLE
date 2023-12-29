@@ -59,8 +59,8 @@ class HandleAlreadyTaken(OrdinaryError):
         super().__init__(f'This handle is already taken by <@{user_id}>')
 
 class NoHandleSet(OrdinaryError):
-    def __init__(self, author):
-        super().__init__(f'No handle set for user {author.mention}')
+    def __init__(self, user_id):
+        super().__init__(f'No handle set for user <@{user_id}>')
 
 class UnauthorizedInteraction(OrdinaryError):
     def __init__(self, message=None):

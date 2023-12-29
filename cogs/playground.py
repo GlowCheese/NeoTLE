@@ -54,7 +54,6 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         self.font = ImageFont.truetype(constants.CJK_REGULAR, size=150)
 
     @commands.slash_command(description = "Suggest Codeforces problem")
-    @handle_check()
     async def gimme(self, inter: disnake.ApplicationCommandInteraction,
                     rating: commands.Range[int, 800, 3500]=None,
                     tags: str=None):
@@ -179,8 +178,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         if not handle:
             cfuser = userdat.get(user_id=inter.author.id)
-            if cfuser: handle = cfuser.handle
-            else: raise NoHandleSet(inter.author)
+            handle = cfuser.handle
 
         param = translate_tags(param)
         submissions = await cf_api.user.status(handle=handle, silent=True)

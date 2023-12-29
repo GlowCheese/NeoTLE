@@ -45,8 +45,7 @@ def handle_check():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            if not userdat.get(user_id=inter.author.id):
-                raise NoHandleSet(inter.author)
+            userdat.get(user_id=inter.author.id)
             await fun(self, inter, *args, **kwargs)
         return f
     return guard

@@ -399,6 +399,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
 
         cfusers = userdat.fetch_guild_users(guild=inter.guild)
+        cfusers = [cfuser for _, cfuser in cfuser]
         since = (dt.datetime.now() - dt.timedelta(days=7)).timestamp()
 
         CHUNK_SIZE = 100
@@ -448,12 +449,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         await inter.response.defer()
         
-        if handles:
-            handles = handles.split()
-        else:
-            cfuser = userdat.get(user_id=inter.author.id)
-            if not cfuser: raise NoHandleSet(inter.author)
-            handles = [cfuser.handle]
+        if handles: handles = handles.split()
+        else: handles = [userdat.get(user_id=inter.author.id).handle]
 
         args = args.split() if args else []
         since = 0 if not since else parse_date(since)
@@ -499,7 +496,6 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
     
         if not handle:
             cfuser = userdat.get(user_id=inter.author.id)
-            if not cfuser: raise NoHandleSet(inter.author)
             handle = cfuser.handle
         else:
             cfuser, = await cf_api.user.info(handles=[handle], silent=True)
@@ -547,12 +543,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         await inter.response.defer()
 
-        if handles:
-            handles = handles.split()
-        else:
-            cfuser = userdat.get(user_id=inter.author.id)
-            if not cfuser: raise NoHandleSet(inter.author)
-            handles = [cfuser.handle]
+        if handles: handles = handles.split()
+        else: handles = [userdat.get(user_id=inter.author.id).handle]
         
         args = args.split() if args else []
         partyInclude = []
@@ -588,12 +580,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         await inter.response.defer()
 
-        if handles:
-            handles = handles.split()
-        else:
-            cfuser = userdat.get(user_id=inter.author.id)
-            if not cfuser: raise NoHandleSet(inter.author)
-            handles = [cfuser.handle]
+        if handles: handles = handles.split()
+        else: handles = [userdat.get(user_id=inter.author.id).handle]
 
         args = args.split() if args else []
         since = 0 if not since else parse_date(since)
@@ -638,12 +626,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         await inter.response.defer()
 
-        if handles:
-            handles = handles.split()
-        else:
-            cfuser = userdat.get(user_id=inter.author.id)
-            if not cfuser: raise NoHandleSet(inter.author)
-            handles = [cfuser.handle]
+        if handles: handles = handles.split()
+        else: handles = [userdat.get(user_id=inter.author.id).handle]
 
         args = args.split() if args else []
         partyTypes = get_party_types(args)
@@ -687,7 +671,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         
         rating_changes = await cf_api.contest.ratingChanges(contest_id=contest_id, silent=True)
         if '+server' in args:
-            handles = [user.handle for user in userdat.fetch_guild_users(guild=inter.guild)]
+            handles = [user.handle for _, user in userdat.fetch_guild_users(guild=inter.guild)]
             RatingChange.filter(rating_changes, handles=handles)
 
         if not rating_changes:
@@ -715,12 +699,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         
         phase_time = dt.timedelta(days=1)
 
-        if handles:
-            handles = handles.split()
-        else:
-            cfuser = userdat.get(user_id=inter.author.id)
-            if not cfuser: raise NoHandleSet(inter.author)
-            handles = [cfuser.handle]
+        if handles: handles = handles.split()
+        else: handles = [userdat.get(user_id=inter.author.id).handle]
 
         partyTypes = get_party_types([])
         resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]

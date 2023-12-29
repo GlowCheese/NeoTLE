@@ -5,6 +5,7 @@ import asyncio
 from typing import List
 from util import cf_api
 from util.cf_compos import * 
+from util.error_handler import *
 from util.paginator import chunkify
 from database.firebase import users
 
@@ -78,12 +79,12 @@ class userdat:
 
     @staticmethod
     def get(*, handle: str = None, user_id: int = None) -> User | None:
-        if user_id:
-            handle = users.fetch_handle(user_id=user_id)
+        if user_id: handle = users.fetch_handle(user_id=user_id)
         if handle:
             for cfuser in userdat.users:
                 if cfuser.handle == handle:
                     return cfuser
+        if user_id: raise NoHandleSet(user_id)
         return None
 
     @staticmethod
@@ -100,13 +101,16 @@ class userdat:
             for user in userdat.users:
                 if user.handle == handle:
                     userdat.users.remove(user)
+        elif user_id:
+            raise NoHandleSet(user_id)
 
     @staticmethod
-    def fetch_guild_users(*, guild: disnake.Guild) -> list[User]:
+    def fetch_guild_users(*, guild: disnake.Guild) -> list[tuple[Member, User]]:
         return [
-            userdat.get(user_id=user_id)
+            (member, userdat.get(user_id=user_id))
             for user_id, _ in users.fetchall()
-            if guild.get_member(user_id)
+            for member in [guild.get_member(user_id)]
+            if member
         ]
 
     @staticmethod

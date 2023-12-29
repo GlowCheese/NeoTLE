@@ -22,14 +22,14 @@ logger = logging.getLogger(__name__)
 
 
 
-async def start_gitgud_timer(user: disnake.User, handle: str, prob: Problem, tag: str, timer: int):
+async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, tag: str, timer: int):
     await asyncio.sleep(timer*60)
     prob = {'name': prob.long_name, 'url': prob.url}
 
     # check if challenge status is still ongoing
     if gitlog.get_active_problem(user.id) != prob: return
 
-    submissions = await cf_api.user.status(handle=handle, count=100, silent=True)
+    submissions = await cf_api.user.status(handle=cfuser.handle, count=100, silent=True)
     submissions = [
         sub for sub in submissions
         if sub.verdict == "OK"
@@ -41,25 +41,23 @@ async def start_gitgud_timer(user: disnake.User, handle: str, prob: Problem, tag
         await user.create_dm()
         await user.send(
             content="Tick tick! Time's up!",
-            embeds=await gitgud_ok(user.id, prob, tag, finish_time)
+            embeds=await gitgud_ok(user.id, cfuser, prob, tag, finish_time)
         )
     else:
         await user.create_dm()
         await user.send(
             content="Tick tick! Time's up!",
-            embeds=await gitgud_fail(user.id, prob, tag)
+            embeds=await gitgud_fail(user.id, cfuser, prob, tag)
         )
 
 
-async def gitgud_ok(user_id: int, prob: Problem, tag: str, finish_time: int) -> List[disnake.Embed]:
+async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> List[disnake.Embed]:
     tag: str = gitgud.get_info(user_id)['curr_tag']
     old_stats = gitgud.get_info(user_id)['statistics'][tag]
     delta = gitgud.end(user_id, True, finish_time)
     new_stats = gitgud.get_info(user_id)['statistics'][tag]
 
     embeds = []
-    cfuser = userdat.get(user_id=user_id)
-
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
         desc = f"You have been ranked up to: **{rating2rank(new_stats['elo']).title}**"
         embeds.append(embed_success(description=desc))
@@ -85,15 +83,13 @@ async def gitgud_ok(user_id: int, prob: Problem, tag: str, finish_time: int) -> 
     return embeds
 
 
-async def gitgud_fail(user_id: int, prob: Problem, tag: str) -> List[disnake.Embed]:
+async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> List[disnake.Embed]:
     tag: str = gitgud.get_info(user_id)['curr_tag']
     old_stats = gitgud.get_info(user_id)['statistics'][tag]
     delta = gitgud.end(user_id, False)
     new_stats = gitgud.get_info(user_id)['statistics'][tag]
 
     embeds = []
-    cfuser = userdat.get(user_id=user_id)
-
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
         desc = f"You have been deranked to: **{rating2rank(new_stats['elo']).title}**"
         embeds.append(embed_neutral(description=desc))
@@ -107,44 +103,44 @@ async def gitgud_fail(user_id: int, prob: Problem, tag: str) -> List[disnake.Emb
     embed.description += "\nCome on! I know you will do better :pensive:"
 
     embeds.append(embed)
-
     return embeds
+
+
+async def stats_table(member: disnake.Member) -> str:
+    stats = gitgud.get_info(member.id)['statistics']
+    assert isinstance(stats, dict)
+
+    stats = list(stats.items())
+    # list of tuple (tag, tag_stats)
+
+    stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
+    # sort stats in decreasing order of elo and rr
+
+    wins = [x for x in gitlog.fetch_logs(member.id) if x['status'] == "Ok"]
+    # list of all log entries with status "Ok"
+
+    titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
+    matrix = []
+
+    for tag, x in stats:
+        if (tot_tries := x['tries']) == 0: continue
+
+        rating = f"{x['elo']} (+{x['rr']})"
+        streak = f"{x['streak']} win{'s' if x['streak'] > 1 else ''}"
+
+        tot_wins = len([x for x in wins if x['tag'] == tag])
+        win_percent = int(100*tot_wins/tot_tries)
+
+        tot = f"{tot_wins}/{tot_tries} ({win_percent}%)"
+        matrix += [[tag, rating, streak, tot]]
+
+    if matrix: return tableblock(titles, matrix, '<<<<<<')
+    else: return f"User `{member.name}` has not solved any challenge."
 
 
 class Gitgud(commands.Cog, description = "Challenge yourself to become better!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
-
-    async def stats_table(self, member: disnake.Member) -> str:
-        stats = gitgud.get_info(member.id)['statistics']
-        assert isinstance(stats, dict)
-
-        stats = list(stats.items())
-        # list of tuple (tag, tag_stats)
-
-        stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
-        # sort stats in decreasing order of elo and rr
-
-        wins = [x for x in gitlog.fetch_logs(member.id) if x['status'] == "Ok"]
-        # list of all log entries with status "Ok"
-
-        titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
-        matrix = []
-
-        for tag, x in stats:
-            if (tot_tries := x['tries']) == 0: continue
-
-            rating = f"{x['elo']} (+{x['rr']})"
-            streak = f"{x['streak']} win{'s' if x['streak'] > 1 else ''}"
-
-            tot_wins = len([x for x in wins if x['tag'] == tag])
-            win_percent = int(100*tot_wins/tot_tries)
-
-            tot = f"{tot_wins}/{tot_tries} ({win_percent}%)"
-            matrix += [[tag, rating, streak, tot]]
-
-        if matrix: return tableblock(titles, matrix, '<<<<<<')
-        else: return f"User `{member.name}` has not solved any challenge."
 
 
     @commands.slash_command(description="Increase challenges' difficulty")
@@ -170,7 +166,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         gitgud.update_stats(inter.author.id, stats)
         await inter.send(embeds=[
             embed_success(description="Difficulty has been increased."),
-            embed_cheese(description=await self.stats_table(inter.author)
+            embed_cheese(description=await stats_table(inter.author)
         )])
 
 
@@ -197,7 +193,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         gitgud.update_stats(inter.author.id, stats)
         await inter.send(embeds=[
             embed_success(description="Difficulty has been decreased."),
-            embed_cheese(description=await self.stats_table(inter.author)
+            embed_cheese(description=await stats_table(inter.author)
         )])
                 
 
@@ -292,7 +288,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # start timer
         if not timer: return
-        asyncio.create_task(start_gitgud_timer(inter.author, cfuser.handle, problem, tag, timer-0.5))
+        asyncio.create_task(start_gitgud_timer(inter.author, cfuser, problem, tag, timer-0.5))
 
 
     @commands.slash_command(description="Complete a challenge")
@@ -308,12 +304,13 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             return await inter.send(embed=embed_alert(description=desc))
         
         tag = gitgud.get_info(user_id)['curr_tag']
-        handle = userdat.get(user_id=user_id).handle
+        cfuser = userdat.get(user_id=user_id)
 
-        for sub in await cf_api.user.status(handle=handle, count=100, silent=True):
+        for sub in await cf_api.user.status(handle=cfuser.handle, count=100, silent=True):
             if sub.verdict == "OK" and sub.problem.long_name == prob['name']:
                 finish_time = sub.creationTimeSeconds
-                return await inter.send(embeds=await gitgud_ok(user_id, prob, tag, finish_time))
+                embeds = await gitgud_ok(user_id, cfuser, prob, tag, finish_time)
+                return await inter.send(embeds=embeds)
 
         desc = "You have not solved this problem."
         await inter.send(embed=embed_alert(description=desc))
@@ -332,7 +329,9 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             return await inter.send(embed=embed_alert(description=desc))
         
         tag = gitgud.get_info(user_id)['curr_tag']
-        await inter.send(embeds=await gitgud_fail(user_id, prob, tag))
+        cfuser = userdat.get(user_id=user_id)
+
+        await inter.send(embeds=await gitgud_fail(user_id, cfuser, prob, tag))
 
 
     @commands.slash_command(description="Show gitgud history")
@@ -384,7 +383,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         if not member: member = inter.author
 
         await inter.send(embed=embed_cheese(
-            description=await self.stats_table(member)
+            description=await stats_table(member)
         ), content=f"Gitgud statistics of `{member.name}`")
 
 

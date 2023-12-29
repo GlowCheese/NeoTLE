@@ -6,6 +6,7 @@ from disnake.ext import commands
 # local import
 from typing import List
 from util.wrapper import *
+from util.cf_compos import *
 from util.embeds_etc import *
 from util.common_utils import *
 from database.cache import userdat
@@ -14,13 +15,12 @@ from database.firebase import users
 logger = logging.getLogger(__name__)    
 
 
-async def update_members_role(guild: disnake.Guild, members: List[disnake.Member]) -> str:
+async def update_members_role(guild: disnake.Guild, guild_users: List[tuple[disnake.Member, User]]) -> str:
     rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_TITLE}
 
-    for member in members:
+    for member, cfuser in guild_users:
         to_remove = [role for role in member.roles if role.name in ALL_RANKS_TITLE]
         if to_remove: await member.remove_roles(*to_remove)
-        cfuser = userdat.get(user_id=member.id)
         role = rank2role.get(cfuser.rank.title)
         if role is None: return cfuser.rank.title
         await member.add_roles(role)
@@ -84,13 +84,10 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        members: List[disnake.Member] = [
-            member for user_id, _ in users.fetchall()
-            if (member := inter.guild.get_member(user_id))
-        ]
+        guild_users = userdat.fetch_guild_users(guild=inter.guild)
 
         try:
-            missing_role = await update_members_role(inter.guild, members)
+            missing_role = await update_members_role(inter.guild, guild_users)
             if missing_role:
                 embeds: List[disnake.Embed] = []
                 embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))

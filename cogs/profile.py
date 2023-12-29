@@ -55,22 +55,15 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     async def list(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
-        user_pairs = users.fetchall()
-        users_info: List[tuple[str, User]] = []
-
-        for userid, handle in user_pairs:
-            member = inter.guild.get_member(userid)
-            if not member: continue
-
-            cfuser = userdat.get(handle=handle)
-            users_info.append((member.name, cfuser))
+        users_info = userdat.fetch_guild_users(guild=inter.guild)
 
         if not users_info:
-            await inter.send(embed=embed_alert(description="No handle set for any member in this server."))
+            desc = "No handle set for any member in this server."
+            await inter.send(embed=embed_alert(description=desc))
             return
             
         users_info.sort(key=lambda user: user[1].rating, reverse=True)
-        fixed = [[str(i+1), x[0], x[1].handle,
+        fixed = [[str(i+1), x[0].name, x[1].handle,
                   x[1].ratingrank] for i, x in enumerate(users_info)]
 
         chunks: List[List[List[str]]] = chunkify(fixed, 15)
@@ -198,21 +191,21 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         await inter.edit_original_message(embed=embed, view=None)
 
     @handle.sub_command(description = "Remove your handle")
-    @handle_check()
     async def remove(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         if member is None or member.id == inter.author.id:
             invoker = inter.author.mention
             userdat.remove_handle(user_id=inter.author.id)
-            await inter.send(embed = embed_success(
-                description=f'Handle for {invoker} has been removed.'))
-        elif await self.bot.is_owner(inter.author):
-            if not userdat.get(user_id=member.id): raise NoHandleSet(member)
+            desc = f'Handle for {invoker} has been removed.'
+            return await inter.send(embed = embed_success(description=desc))
+        
+        if await self.bot.is_owner(inter.author):
+            invoker = member.mention
             userdat.remove_handle(user_id=member.id)
-            await inter.send(embed = embed_success(
-                description=f'Handle for {member.mention} has been removed.'))
-        else:
-            await inter.send(embed = embed_alert(
-                description="You're not allowed to remove other's handle!"))
+            desc = f'Handle for {invoker} has been removed.'
+            return await inter.send(embed = embed_success(description=desc))
+        
+        desc = f'You\'re not allowed to remove other\'s handle!'
+        await inter.send(embed = embed_alert(description=desc))
     
     @handle.sub_command(description = "Get your handle")
     async def get(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
@@ -225,15 +218,12 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         """
         
         await inter.response.defer()
-        
-        # fetch user info
         if not member: member = inter.author
 
         cfuser = userdat.get(user_id=member.id)
-        if not cfuser: raise NoHandleSet(member)
-        
-        # user info fetched into cfuser
-        await inter.send(embed = self.profile_embed(member, cfuser))
+        embed = self.profile_embed(member, cfuser)
+
+        await inter.send(embed = embed)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))
