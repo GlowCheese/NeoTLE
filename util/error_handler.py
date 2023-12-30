@@ -31,9 +31,9 @@ class CallLimitExceededError(TrueApiError):
     def __init__(self, comment):
         super().__init__(comment, 'Codeforces API call limit exceeded')
 
-class HandleNotFoundError(TrueApiError):
-    def __init__(self, comment, handle):
-        super().__init__(comment, f'Handle `{handle}` not found on Codeforces')
+class HandleNotFoundError(OrdinaryError):
+    def __init__(self, handle):
+        super().__init__(f'Handle `{handle}` not found on Codeforces')
         self.handle = handle
 
 class ContestNotFoundError(TrueApiError):
