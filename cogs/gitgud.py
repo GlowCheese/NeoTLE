@@ -54,7 +54,7 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
 async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> List[disnake.Embed]:
     tag: str = gitgud.get_info(user_id)['curr_tag']
     old_stats = gitgud.get_info(user_id)['statistics'][tag]
-    delta = gitgud.end(user_id, True, finish_time)
+    delta = gitgud.end(user_id, finish_time)
     new_stats = gitgud.get_info(user_id)['statistics'][tag]
 
     embeds = []
@@ -86,7 +86,7 @@ async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_
 async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> List[disnake.Embed]:
     tag: str = gitgud.get_info(user_id)['curr_tag']
     old_stats = gitgud.get_info(user_id)['statistics'][tag]
-    delta = gitgud.end(user_id, False)
+    delta = gitgud.end(user_id)
     new_stats = gitgud.get_info(user_id)['statistics'][tag]
 
     embeds = []

@@ -283,11 +283,12 @@ class gitgud:
 
 
     @staticmethod
-    def end(user_id: int, w: bool, finish_time: int = None) -> int:
+    def end(user_id: int, finish_time: int = None) -> int:
         """
         Update `log status` and `tag stats` for current `user_id`.
         """
 
+        w = finish_time is not None
         if w: gitlog.update_log_status(user_id, "Ok", finish_time)
         else: gitlog.update_log_status(user_id, "Fail")
 
