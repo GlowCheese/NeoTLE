@@ -101,9 +101,7 @@ class userdat:
         if user_id: handle = users.fetch_handle(user_id)
         if handle:
             users.remove_handle(handle)
-            for user in userdat.users:
-                if user.handle == handle:
-                    userdat.users.remove(user)
+            userdat.users = [x for x in userdat.users if x.handle != handle]
         elif user_id:
             raise NoHandleSet(user_id)
 
@@ -121,13 +119,13 @@ class userdat:
         user_pairs = users.fetchall()
         userdat.users.clear()
 
-        new_users = []
         for chunk in chunkify(user_pairs, 100):
             handles = [x[1] for x in chunk]
-            new_users += await cf_api.user.info(handles=handles, silent=True)
-            for (user_id, handle), cfuser in zip(chunk, new_users):
+            resp = await cf_api.user.info(handles=handles, silent=True)
+
+            for (user_id, handle), cfuser in zip(chunk, resp):
                 if handle == cfuser.handle: continue
                 users.set_handle(user_id, cfuser.handle)
-            await asyncio.sleep(1)
 
-        userdat.users = new_users
+            userdat.users.extend(resp)
+            await asyncio.sleep(1)

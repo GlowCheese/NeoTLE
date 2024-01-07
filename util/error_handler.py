@@ -54,10 +54,6 @@ class HandleNotRated(OrdinaryError):
         super().__init__(f'User `{handle}` is not a rated user on Codeforces')
         self.handle = handle
 
-class HandleAlreadyTaken(OrdinaryError):
-    def __init__(self, user_id: int):
-        super().__init__(f'This handle is already taken by <@{user_id}>')
-
 class NoHandleSet(OrdinaryError):
     def __init__(self, user_id):
         super().__init__(f'No handle set for user <@{user_id}>')

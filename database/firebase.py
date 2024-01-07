@@ -77,8 +77,6 @@ class users:
         """
         Remove old `handle` and set new `handle` for specified `user_id`.
         """
-        users.remove_handle(handle)
-
         doc_ref = users.db.document(str(user_id))
         doc_ref.set({'handle': handle})
 

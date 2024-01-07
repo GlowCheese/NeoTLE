@@ -132,7 +132,7 @@ async def stats_table(member: disnake.Member) -> str:
         win_percent = int(100*tot_wins/tot_tries)
 
         tot = f"{tot_wins}/{tot_tries} ({win_percent}%)"
-        matrix += [[tag, rating, streak, tot]]
+        matrix.extend([[tag, rating, streak, tot]])
 
     if matrix: return tableblock(titles, matrix, '<<<<<<')
     else: return f"User `{member.name}` has not solved any challenge."
