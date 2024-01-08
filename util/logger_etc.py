@@ -33,21 +33,22 @@ class Logging(commands.Cog, logging.Handler):
         print()
 
     async def _log_task(self):
+        owner = await self.bot.fetch_user(self.bot.owner_id)
         while True:
             record = await self.queue.get()
-            owner = await self.bot.fetch_user(self.bot.owner_id)
-            if owner is not None:
-                try:
-                    try:
-                        await owner.send(f'Jump Url: {record.jump_url}')
-                    except AttributeError:
-                        pass
-                    filename = os.path.join(TEMP_DIR, 'msg.txt')
-                    with open(filename, 'w') as f:
-                        f.write(self.format(record))
-                    await owner.send(file=disnake.File(filename))
-                except:
-                    self.handleError(record)
+
+            try:
+                await owner.send(f'Jump Url: {record.jump_url}')
+            except AttributeError:
+                pass
+            
+            try:
+                filename = os.path.join(TEMP_DIR, 'msg.txt')
+                with open(filename, 'w') as f:
+                    f.write(self.format(record))
+                await owner.send(file=disnake.File(filename))
+            except:
+                self.handleError(record)
 
     def emit(self, record):
         self.queue.put_nowait(record)

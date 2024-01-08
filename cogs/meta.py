@@ -144,7 +144,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     @is_owner()
     async def users(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with info on the bot's guilds"""
-        await inter.send(f'I\'m have {sum(guild.member_count for guild in self.bot.guilds)} users!')
+        await inter.send(f'I have {users.count()} users!')
 
     @tle.sub_command(description='Shutdown TLE')
     @is_owner()

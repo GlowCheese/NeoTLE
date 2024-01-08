@@ -6,7 +6,6 @@ import warnings
 import firebase_admin
 
 from typing import List
-from ast import literal_eval
 from google.cloud.firestore_v1 import Client
 from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.query import Query
@@ -88,6 +87,14 @@ class users:
         """
         query = users.db.get()
         return [(int(doc.id), doc.to_dict()['handle']) for doc in query]
+    
+
+    @staticmethod
+    def count() -> int:
+        """
+        Return the number of users in Firestore.
+        """
+        return len(list(users.db.get()))
     
 
 
