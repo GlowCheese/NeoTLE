@@ -174,7 +174,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # problem suggestion
         problem: Problem = None
-        problemset = await find_problem(cfuser.handle, rating, tags=[tag], strict=True, mini=True)
+        problemset = await find_problem([cfuser.handle], rating, tags=[tag], strict=True, mini=True)
         if problemset: problem = random.choice(problemset)
         else:
             desc = "No unsolved problems within the parameters for user {}."

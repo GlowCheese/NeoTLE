@@ -58,7 +58,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         query_tags = translate_tags(query_tags)
         excluded_tags = translate_tags(excluded_tags)
 
-        unsolved_problems = await find_problem(handle, rating, rating, query_tags, excluded_tags)
+        unsolved_problems = await find_problem([handle], rating, rating, query_tags, excluded_tags)
         if not unsolved_problems:
             await inter.send(embed = embed_neutral(description=
                 f"No unsolved problems within the parameters for user {handle}."))

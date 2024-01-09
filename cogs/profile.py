@@ -89,7 +89,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         cfuser, = await cf_api.user.info(handles=[handle], silent=True)
         
         problem: Problem = None
-        if problems := await find_problem(handle, maxRating=1200):
+        if problems := await find_problem([handle], maxRating=1200):
             problem = problems[0]
         else:
             raise OrdinaryError("Sorry. Could you please try again?")
