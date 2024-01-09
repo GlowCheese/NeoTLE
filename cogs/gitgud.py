@@ -174,12 +174,15 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # problem suggestion
         problem: Problem = None
-        problemset = await find_problem([cfuser.handle], rating, tags=[tag], strict=True, mini=True)
-        if problemset: problem = random.choice(problemset)
+        problemset = await find_problem([cfuser.handle], f"r>={rating} +{tag}")
+        if problemset:
+            min_rating = min(prob.rating for prob in problemset)
+            problemset = [p for p in problemset if p.rating == min_rating]
+            problem = random.choice(problemset)
         else:
             desc = "No unsolved problems within the parameters for user {}."
             return await inter.send(desc.format(cfuser.handle))
-
+        
         # create embed
         embed = embed_cheese(title=problem.long_name, url=problem.url)
         embed.description = contestdat.get(contest_id=problem.contestId)[0].name

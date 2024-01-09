@@ -6,6 +6,7 @@ import datetime as dt
 from disnake.ext import commands
 
 from lv1 import cf_api
+from lv1.subfilter import SubFilter
 from lv1.wrapper import *
 from lv0.paginator import *
 from database.cache import *
@@ -89,7 +90,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         cfuser, = await cf_api.user.info(handles=[handle], silent=True)
         
         problem: Problem = None
-        if problems := await find_problem([handle], maxRating=1200):
+        if problems := await find_problem([handle], "r<=1200"):
             problem = problems[0]
         else:
             raise OrdinaryError("Sorry. Could you please try again?")
@@ -145,7 +146,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             cancel_wait.cancel()
             since = (dt.datetime.now() - dt.timedelta(seconds=60)).timestamp()
             submissions = await cf_api.user.status(handle=handle, count=5, silent=True)
-            Submission.filter(submissions, since=since, verdict='COMPILATION_ERROR')
+            SubFilter(f"+ce df>={since}").filter_submissions(submissions)
             
             if any(sub.problem.alias == problem.alias for sub in submissions):
                 userdat.set_handle(inter.author.id, cfuser)

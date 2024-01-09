@@ -44,21 +44,11 @@ class problemdat:
     problems: list[Problem] = []
 
     @staticmethod
-    def get(
-        *, contest_id: int = None,
-        minRating: int = None, maxRating: int = None
-    ) -> list[Problem]:
-        res = [
+    def get(*, contest_id: int = None) -> list[Problem]:
+        return [
             x for x in problemdat.problems
             if (not contest_id or x.contestId == contest_id)
-            and (
-                not minRating and not maxRating or x.rating
-                and (not minRating or x.rating >= minRating)
-                and (not maxRating or x.rating <= maxRating)
-            )
         ]
-
-        return res
     
     @staticmethod
     async def self_cache():

@@ -20,6 +20,7 @@ from lv0.time_utils import *
 from lv0.graphs_utils import *
 from lv0.error_handler import *
 import lv0.constants as constants
+from lv1.subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
 
@@ -29,12 +30,8 @@ logger = logging.getLogger(__name__)
 #    Plotting utils    #
 #----------------------#
 
-def _get_party_types(args: list[str]):
-    partyTypes = []
-    if '+contest' in args: args.remove('+contest'); partyTypes.append('CONTESTANT')
-    if '+virtual' in args: args.remove('+virtual'); partyTypes.append('VIRTUAL')
-    if '+practice' in args: args.remove('+practice'); partyTypes.append('PRACTICE')
-    return partyTypes or ['CONTESTANT', 'OUT_OF_COMPETITION', 'VIRTUAL', 'PRACTICE']
+def _get_party_types(types: list[str]):
+    return types or ['CONTESTANT', 'OUT_OF_COMPETITION', 'VIRTUAL', 'PRACTICE']
 
 def _nice_sub_type(types):
     nice_map = {'CONTESTANT':'Contest: {}',
@@ -389,9 +386,11 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         self.bot = bot
         self.font = ImageFont.truetype(constants.CJK_BOLD, size=26)
 
+
     @commands.slash_command(description="Plot group")
     async def plot(self, inter: disnake.ApplicationCommandInteraction):
         pass
+
 
     @commands.cooldown(1, 60, commands.BucketType.guild)
     @commands.slash_command(description='Show weekly leaderboard')
@@ -409,7 +408,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
             for start in range(1, 9999, CHUNK_SIZE):
                 chunk = await cf_api.user.status(handle=cfuser.handle, from_=start, count=CHUNK_SIZE, silent=True)
-                Submission.filter(chunk, verdict='OK', unique=True, rated=True, since=since)
+                SubFilter(f"+ac +unique +rated df>={since}").filter_submissions(chunk)
                 if not chunk: break
 
                 count += len(chunk)
@@ -432,10 +431,12 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         msg = "Weekly Leaderboard"
         await inter.edit_original_message(msg, embed=embed, file=image)
 
+
     @plot.sub_command(description='Plot rating graph')
     async def rating(
         self, inter: disnake.ApplicationCommandInteraction,
-        handles: str = "", args: str = "", since: str = None
+        handles: str = "", args: str = "",
+        period: str = "d>=2009 d<=3000"
     ):
         """
         Plots rating graph for the handles provided.
@@ -444,7 +445,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         ----------
         handles: List of handles separated by spaces
         args: (+zoom) (+peak)
-        since: [[[dd]mm]yyyy]
+        period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
 
         await inter.response.defer()
@@ -453,12 +454,11 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         else: handles = [userdat.get(user_id=inter.author.id).handle]
 
         args = args.split() if args else []
-        since = 0 if not since else parse_date(since)
 
         changes: list[list[RatingChange]] = []
         for handle in handles:
             rating_changes = await cf_api.user.rating(handle=handle, silent=True)
-            RatingChange.filter(rating_changes, since=since)
+            SubFilter(period).filter_rating_changes(rating_changes)
             if not rating_changes: raise HandleNotRated(handle)
 
             if '+peak' in args:
@@ -478,10 +478,11 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
 
+
     @plot.sub_command(description='Plot Codeforces extremes graph')
     async def extreme(
         self, inter: disnake.ApplicationCommandInteraction,
-        handle: str = "", since: str = None
+        handle: str = "", period: str = "d>=2009 d<=3000"
     ):
         """
         Lowest and highest solved rated problem for every participated contest.
@@ -489,7 +490,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         Parameters
         ----------
         handle: Codeforces handle
-        since: [[[dd]mm]yyyy]
+        period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
 
         await inter.response.defer()
@@ -500,9 +501,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         else:
             cfuser, = await cf_api.user.info(handles=[handle], silent=True)
 
-        since = 0 if not since else parse_date(since)
         submissions = await cf_api.user.status(handle=handle, silent=True)
-        Submission.filter(submissions, rated=True, partyType='CONTESTANT', since=since)
+        SubFilter(f"+rated +contest {period}").filter_submissions(submissions)
 
         regular, fullsolves, nosolves = [], [], []
         subs_by_contest = Submission.classify_by_contest(submissions)
@@ -526,10 +526,12 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
 
+
     @plot.sub_command(description='Show speed of solving problems by rating')
     async def speed(
         self, inter: disnake.ApplicationCommandInteraction,
-        handles: str = None, args: str = "", since: str = None
+        handles: str = None, args: str = "",
+        period: str = "d>=2009 d<=3000"
     ):
         """
         Plot average time spent on problems of particular rating during contest.
@@ -538,23 +540,19 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         ----------
         handles: CodeForces handles (separated by spaces)
         args: (+contest) (+virtual)
-        since: [[[dd]mm]yyyy]
+        period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
 
         await inter.response.defer()
 
         if handles: handles = handles.split()
         else: handles = [userdat.get(user_id=inter.author.id).handle]
-        
-        args = args.split() if args else []
-        partyInclude = []
-        if '+contest' in args: partyInclude.append('CONTESTANT')
-        if '+virtual' in args: partyInclude.append('VIRTUAL')
-        since = 0 if not since else parse_date(since)
 
+        if '+contest' not in args and '+virtual' not in args: args += ' +contest +virtual'
         resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
-        for x in resp: Submission.filter(x, since=since, rated=True, verdict='OK', unique=True,
-                                            partyInclude=partyInclude, partyExclude=["PRACTICE"])
+        
+        filt = SubFilter(f"{args} {period} +rated +ac +unique")
+        for x in resp: filt.filter_submissions(x)
 
         image = _plot_speed(resp, handles)
 
@@ -563,10 +561,12 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
 
+
     @plot.sub_command(description='Show performance graph')
     async def performance(
         self, inter: disnake.ApplicationCommandInteraction,
-        handles: str = None, args: str = "", since: str = None
+        handles: str = None, args: str = "",
+        period: str = "d>=2009 d<=3000"
     ):
         """
         Plots performance graph for the handles provided.
@@ -575,7 +575,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         ----------
         handles: List of handles separated by spaces
         args: (+zoom)
-        since: [[[dd]mm]yyyy]
+        period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
 
         await inter.response.defer()
@@ -584,7 +584,6 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         else: handles = [userdat.get(user_id=inter.author.id).handle]
 
         args = args.split() if args else []
-        since = 0 if not since else parse_date(since)
 
         resp: list[list[RatingChange]] = []
         for handle in handles:
@@ -595,7 +594,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         current_ratings = [rating_changes[-1].newRating for rating_changes in resp]
         _correct_rating_changes(resp)
         for i, changes in enumerate(resp):
-            RatingChange.filter(changes, since=since)
+            SubFilter(period).filter_rating_changes(changes)
             if not changes: raise HandleNotRated(handles[i])
 
         image = _plot_performance(resp, handles, current_ratings, 'zoom' in args)
@@ -605,12 +604,12 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
 
+
     @plot.sub_command(description="Show histogram of solved problems' rating on CF")
     async def solved(
         self, inter: disnake.ApplicationCommandInteraction,
-        handles: str = None, args: str = "", since: str = None,
-        min_rating: commands.Range[int, 800, 3500] = 800,
-        max_rating: commands.Range[int, 800, 3500] = 3500
+        handles: str = None, args: str = "",
+        period: str = "d>=2009 d<=3000"
     ):
         """
         Shows a histogram of solved problems' rating on Codeforces for the handles provided.
@@ -618,10 +617,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         Parameters
         ----------
         handles: List of handles separated by spaces
-        args: (+practice) (+contest) (+virtual) (+tags...)
-        since: [[[dd]mm]yyyy]
-        min_rating: Minimum rating of solved problems
-        max_rating: Maximum rating of solved problems 
+        args: (+practice) (+contest) (+virtual) (+tags) (r>=rating) (r<=rating)
+        period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
 
         await inter.response.defer()
@@ -629,28 +626,24 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         if handles: handles = handles.split()
         else: handles = [userdat.get(user_id=inter.author.id).handle]
 
-        args = args.split() if args else []
-        partyTypes = _get_party_types(args)
-        since = 0 if not since else parse_date(since)
-        tags = translate_tags([arg[1:] for arg in args])
+        filt = SubFilter(f"{args} {period} +ac +rated +unique")
+        filt.types = _get_party_types(filt.types)
 
         all_solved_subs: list[list[Submission]] = []
         for handle in handles:
             submissions = await cf_api.user.status(handle=handle, silent=True)
-            Submission.filter(submissions,
-                                since=since, verdict='OK', unique=True,
-                                min_rating=min_rating, max_rating=max_rating,
-                                rated=True, partyInclude=partyTypes, tags=tags)
+            filt.filter_submissions(submissions)
             if not submissions: raise OrdinaryError(f'No problems solved by `{handle}`')
 
             all_solved_subs.append(submissions)
 
-        image = _plot_solved(all_solved_subs, handles, partyTypes, min_rating, max_rating)
+        image = _plot_solved(all_solved_subs, handles, filt.types, filt.rlo, filt.rhi)
 
         embed = embed_random(title='Histogram of problems solved on Codeforces')
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
+
 
     @plot.sub_command(description="Plot rating changes by rank")
     async def visualrank(
@@ -671,8 +664,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         
         rating_changes = await cf_api.contest.ratingChanges(contest_id=contest_id, silent=True)
         if '+server' in args:
-            handles = [user.handle for _, user in userdat.fetch_guild_users(guild=inter.guild)]
-            RatingChange.filter(rating_changes, handles=handles)
+            handles = [f"!{user.handle}" for _, user in userdat.fetch_guild_users(guild=inter.guild)]
+            SubFilter(" ".join(handles)).filter_rating_changes(rating_changes)
 
         if not rating_changes:
             raise RatingChangesUnavailable(f'No rating changes for contest `{contest_id}`')
@@ -685,28 +678,32 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
 
+
     @plot.sub_command(description='Show histogram of solved problems on CF over time')
-    async def hist(self, inter: disnake.ApplicationCommandInteraction, handles: str = None):
+    async def hist(self, inter: disnake.ApplicationCommandInteraction,
+                   handles: str = None, period: str = "d>=2009 d<=3000"):
         """
         Shows a histogram of solved problems on Codeforces over time for the handle provided.
 
         Parameters
         ----------
         handles: List of handles separated by spaces
+        period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
         
         await inter.response.defer()
-        
         phase_time = dt.timedelta(days=1)
 
         if handles: handles = handles.split()
         else: handles = [userdat.get(user_id=inter.author.id).handle]
 
-        partyTypes = _get_party_types([])
-        resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
-        for submissions in resp: Submission.filter(submissions, verdict='OK')
+        filt = SubFilter(f"{period} +ac +unique")
+        filt.types = _get_party_types([])
 
-        image = _plot_hist(handles, resp, partyTypes, phase_time)
+        resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
+        for submissions in resp: filt.filter_submissions(submissions)
+
+        image = _plot_hist(handles, resp, filt.types, phase_time)
         embed = embed_random(title='Histogram of number of solved problems over time')
 
         attach_image(embed, image)

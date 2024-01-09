@@ -118,41 +118,6 @@ class Problem:
     def all_tag_matched(self, query_tags) -> bool:
         return len(query_tags) == len(self.matching_tags(query_tags))
     
-    @staticmethod
-    def filter(
-        problems: list,
-        *,
-        min_rating: int = 800,
-        max_rating: int = 3500,
-        tags: list[str] = [],
-        excluded: list[str] = [],
-        strict: bool = False,
-        mini: bool = False,
-    ):
-        clone = problems.copy()
-        problems.clear()
-
-        for problem in clone:
-            assert isinstance(problem, Problem)
-            if "*special" in problem.tags: continue
-            if problem.rating < min_rating: continue
-            if problem.rating > max_rating: continue
-            if problem.matching_tags(excluded): continue
-            if strict and not problem.all_tag_matched(tags): continue
-            if not strict and tags and not problem.matching_tags(tags): continue
-            
-            problems.append(problem)
-
-        if mini and problems:
-            min_rating = min(problem.rating for problem in problems)
-
-            l = 0
-            for p in problems:
-                if p.rating == min_rating:
-                    problems[l] = p
-                    l += 1
-            problems[l:] = []
-        
     
 @dataclass
 class ProblemStatistics:
@@ -210,40 +175,6 @@ class Submission:
     verdict: str
     creationTimeSeconds: int
     relativeTimeSeconds: int
-
-    @staticmethod
-    def filter(
-        submissions: list,
-        *,
-        since: int = None,
-        rated: bool = False,
-        verdict: str = None,
-        unique: bool = False,
-        partyType: str = None,
-        min_rating: int = 800,
-        max_rating: int = 3500,
-        tags: list[str] = None,
-        partyInclude: list[str] = None,
-        partyExclude: list[str] = None,
-    ):
-        clone, vis = submissions.copy(), set()
-        submissions.clear()  
-
-        for s in clone:
-            assert isinstance(s, Submission)
-            if rated and not s.problem.rating: continue
-            if verdict and s.verdict != verdict: continue
-            if unique and s.problem.alias in vis: continue
-            if rated and s.problem.rating < min_rating: continue
-            if rated and s.problem.rating > max_rating: continue
-            if since and s.creationTimeSeconds < since: continue
-            if partyType and s.author.participantType != partyType: continue
-            if tags is not None and not s.problem.all_tag_matched(tags): continue
-            if partyExclude and s.author.participantType in partyExclude: continue
-            if partyInclude and s.author.participantType not in partyInclude: continue
-
-            if unique: vis.add(s.problem.alias)
-            submissions.append(s)
     
     @staticmethod
     def classify_by_type(submissions: list) -> dict[str, list]:
@@ -289,18 +220,3 @@ class RatingChange:
     ratingUpdateTimeSeconds: int
     oldRating: int
     newRating: int
-
-    @staticmethod
-    def filter(
-        changes: list, *,
-        since: int = None,
-        handles: list[str] = None
-    ):
-        clone = changes.copy()
-        changes.clear()
-
-        for change in clone:
-            assert isinstance(change, RatingChange)
-            if since and change.ratingUpdateTimeSeconds < since: continue
-            if handles is not None and change.handle not in handles: continue
-            changes.append(change)

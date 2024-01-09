@@ -11,6 +11,7 @@ from lv1 import cf_api
 from lv0.common import *
 from lv1.wrapper import *
 from lv0 import constants
+from lv1.subfilter import *
 from lv0.paginator import *
 from database.cache import *
 from lv0.components import *
@@ -31,12 +32,12 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
     @commands.slash_command(description = "Suggest Codeforces problem")
     async def gimme(self, inter: disnake.ApplicationCommandInteraction,
                     rating: commands.Range[int, 800, 3500]=None,
-                    tags: str=None):
+                    args: str=""):
         """
         Parameters
         ----------
         rating: Rating of the problem to be suggested
-        tags: Problem's tags (separated by spaces)
+        args: (+tags) (~notags)
         """
 
         await inter.response.defer()
@@ -49,16 +50,10 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         if rating % 100 != 0:
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
-        query_tags: list[str] = []
-        if tags: query_tags = [tag.lower().strip() for tag in tags.split()]
+        args += f" r>={rating} r<={rating}"
+        filt = SubFilter(args)
 
-        excluded_tags = [tag[1:] for tag in query_tags if tag[0] == '~']
-        query_tags = [tag for tag in query_tags if tag[0] != '~']
-
-        query_tags = translate_tags(query_tags)
-        excluded_tags = translate_tags(excluded_tags)
-
-        unsolved_problems = await find_problem([handle], rating, rating, query_tags, excluded_tags)
+        unsolved_problems = await find_problem([handle], args)
         if not unsolved_problems:
             await inter.send(embed = embed_neutral(description=
                 f"No unsolved problems within the parameters for user {handle}."))
@@ -78,11 +73,11 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             embed.description = contestdat.get(contest_id=contest_id)[0].name
             embed.add_field("Rating", f"`{rating}`")
             
-            if query_tags:
-                tags = ', '.join(problem.matching_tags(query_tags))
+            if filt.tags:
+                tags = ', '.join(problem.matching_tags(filt.tags))
                 embed.add_field("Matched tags", tags)
-            if excluded_tags:
-                tags = ', '.join(excluded_tags)
+            if filt.notags:
+                tags = ', '.join(filt.notags)
                 embed.add_field("Excluded tags", tags, inline=False)
 
             return embed
@@ -134,40 +129,33 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
     @commands.slash_command(description = "Stalk a user")
     async def stalk(self, inter: disnake.ApplicationCommandInteraction,
-                    handle: str = None, param: str = "",
-                    min_rating: commands.Range[int, 800, 3500] = None,
-                    max_rating: commands.Range[int, 800, 3500] = None):
+                    handle: str = None, args: str = "",
+                    period: str = "d>=2009 d<=3000"):
         """
         Parameters
         ----------
         handle: handle of the user you want to stalk
-        param: (hardest) (tags)
-        min_rating: minimum rating of the problems
-        max_rating: maximum rating of the problems
+        args: (hardest) (+tags) (r>=rating) (r<=rating)
+        period: (d>=[[dd]mm]yyyy) (d<=[[dd]mm]yyyy))
         """
         await inter.response.defer()
-
-        param = param.split() if param else []
-        hardest = "hardest" in param
-        if hardest: param.remove("hardest")
 
         if not handle:
             cfuser = userdat.get(user_id=inter.author.id)
             handle = cfuser.handle
 
-        param = translate_tags(param)
+        filt = SubFilter("+ac +unique")
+        hardest = 'hardest' in filt.parse(f"{args} {period}")
         submissions = await cf_api.user.status(handle=handle, silent=True)
-        Submission.filter(submissions, verdict='OK', unique=True, tags=param)
-        if min_rating or max_rating:
-            Submission.filter(submissions, rated=True,
-                              min_rating=min_rating or 800,
-                              max_rating=max_rating or 3500)
+        filt.filter_submissions(submissions)
 
         if not submissions:
             await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))
             return
-
-        if hardest: submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
+        
+        if hardest:
+            for s in submissions: s.problem.rating = s.problem.rating or 0
+            submissions.sort(key=lambda s: s.problem.rating, reverse=True)
 
         sub_chunk = chunkify(submissions[:100], 10)
         pages: list[disnake.Embed] = []
