@@ -1,13 +1,11 @@
 import disnake
 import logging
-from typing import List
 from disnake import OptionType
 from disnake.ext import commands
 
-# local imports
-from util import paginator
-from util.embeds_etc import *
-from util.wrapper import interaction_check
+from lv0 import paginator
+from lv1.wrapper import *
+from lv0.embeds_etc import *
 
 logger = logging.getLogger(__name__)
 _COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile", "Reminder"]
@@ -37,7 +35,7 @@ class Help(commands.Cog):
             return
 
         # get all cogs
-        cogs: List[commands.Cog] = []
+        cogs: list[commands.Cog] = []
         for cog in self.bot.cogs.values():
             if cog.qualified_name in _COGS_NAMES:
                 cogs.append(cog)
@@ -73,7 +71,7 @@ class Help(commands.Cog):
 
     async def _send_cog_help(self, inter: disnake.ApplicationCommandInteraction, cog: commands.Cog):
         # get all slash commands
-        cmds: List[commands.InvokableApplicationCommand] = []
+        cmds: list[commands.InvokableApplicationCommand] = []
         for cmd in cog.get_application_commands():
             try:
                 if not await cmd.can_run(inter): continue

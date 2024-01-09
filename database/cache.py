@@ -1,12 +1,11 @@
 import logging
 import asyncio
 
-# local imports
-from typing import List
-from util import cf_api
-from util.cf_compos import * 
-from util.error_handler import *
-from util.paginator import chunkify
+
+from lv1 import cf_api
+from lv0.components import * 
+from lv0.error_handler import *
+from lv0.paginator import chunkify
 from database.firebase import users
 
 logger = logging.getLogger(__name__)
@@ -17,10 +16,10 @@ logger = logging.getLogger(__name__)
 #---------------#
 
 class contestdat:
-    contests: List[Contest] = []
+    contests: list[Contest] = []
 
     @staticmethod
-    def get(contest_id: int = None, phase: str = None) -> List[Contest]:
+    def get(contest_id: int = None, phase: str = None) -> list[Contest]:
         if contest_id:
             return [x for x in contestdat.contests if x.id == contest_id]
         elif phase:
@@ -42,13 +41,13 @@ class contestdat:
 #---------------#
 
 class problemdat:
-    problems: List[Problem] = []
+    problems: list[Problem] = []
 
     @staticmethod
     def get(
         *, contest_id: int = None,
         minRating: int = None, maxRating: int = None
-    ) -> List[Problem]:
+    ) -> list[Problem]:
         res = [
             x for x in problemdat.problems
             if (not contest_id or x.contestId == contest_id)
@@ -75,7 +74,7 @@ class problemdat:
 #---------------#
 
 class userdat:
-    users: List[User] = []
+    users: list[User] = []
 
     @staticmethod
     def get(*, handle: str = None, user_id: int = None) -> User | None:
@@ -106,7 +105,7 @@ class userdat:
             raise NoHandleSet(user_id)
 
     @staticmethod
-    def fetch_guild_users(*, guild: disnake.Guild) -> list[tuple[Member, User]]:
+    def fetch_guild_users(*, guild: disnake.Guild) -> list[tuple[disnake.Member, User]]:
         return [
             (member, userdat.get(user_id=user_id))
             for user_id, _ in users.fetchall()

@@ -7,19 +7,16 @@ import datetime as dt
 
 from pathlib import Path
 from disnake.ext import commands
-from recordtype import recordtype
 from collections import defaultdict
 
-# local imports
-from util.wrapper import *
-from util.paginator import *
-from core.constants import *
-from util.embeds_etc import *
-from util.rounds import Round
-import util.clist_api as clist
-from util.common_utils import *
+from lv1.wrapper import *
+from lv0.paginator import *
+from lv0.constants import *
+from lv0.embeds_etc import *
+from lv0.time_utils import *
+from lv0.rounds import Round
+import lv1.clist_api as clist
 from database.firebase import reminder
-
 
 logger = logging.getLogger(__name__)
 
@@ -29,13 +26,11 @@ _FINISHED_CONTESTS_LIMIT = 10
 _CONTEST_REFRESH_PERIOD = 10 * 60  # seconds
 
 
-
 def _contest_start_time_format(contest, tz):
     start = contest.start_time.replace(tzinfo=dt.timezone.utc).astimezone(tz)
     tz = str(tz)
     tz_abbr = pytz.timezone(tz).localize(dt.datetime.now()).tzname()
     return f'{start.strftime("%d %b %y, %H:%M")} ({tz_abbr})'
-
 
 def _contest_duration_format(contest):
     duration_days, duration_hrs, duration_mins, _ = time_format(
@@ -45,19 +40,13 @@ def _contest_duration_format(contest):
         duration = f'{duration_days}d ' + duration
     return duration
 
-
-def _get_formatted_contest_desc(
-        start,
-        duration,
-        url,
-        max_duration_len):
+def _get_formatted_contest_desc(start, duration, url, max_duration_len):
     em = '\N{EN SPACE}'
     sq = '\N{WHITE SQUARE WITH UPPER RIGHT QUADRANT}'
     desc = (f'`{em}{start}{em}|'
             f'{em}{duration.rjust(max_duration_len, em)}{em}|'
             f'{em}`[`link {sq}`]({url} "Link to contest page")')
     return desc
-
 
 def _get_embed_fields_from_contests(contests, localtimezone):
     infos = [(contest.name,
@@ -73,7 +62,6 @@ def _get_embed_fields_from_contests(contests, localtimezone):
             start, duration, url, max_duration_len)
         fields.append((name, value))
     return fields
-
 
 async def _send_reminder_at(channel: disnake.TextChannel, role, contests, before_secs, send_time,
                             localtimezone: pytz.timezone):
@@ -91,13 +79,12 @@ async def _send_reminder_at(channel: disnake.TextChannel, role, contests, before
     before_str = ' '.join(make(value, label)
                           for label, value in zip(labels, values) if value > 0)
     desc = f'About to start in {before_str}'
-    embed = cf_color_embed(description=desc)
+    embed = embed_random(description=desc)
     for name, value in _get_embed_fields_from_contests(
             contests, localtimezone):
         embed.add_field(name=name, value=value)
     message = await channel.send(embed=embed)
     if role: await message.edit(role.mention)
-
 
 
 class Reminder(commands.Cog, description = "Follow upcoming CP contests with our contest reminders"):
@@ -107,8 +94,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         self.future_contests = None
         self.active_contests = None
         self.finished_contests = None
-        self.start_time_map = defaultdict(list)
         self.task_map = defaultdict(list)
+        self.start_time_map = defaultdict(list)
 
         self.member_converter = commands.MemberConverter()
         self.role_converter = commands.RoleConverter()
@@ -154,10 +141,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
     def _generate_contest_cache(self):
         clist.cache(forced=False)
         db_file = Path(CONTESTS_DB)
-        with db_file.open() as f:
-            data = json.load(f)
-        contests = [Round(contest) for contest in data['objects']]
-        self.contest_cache = contests
+        with db_file.open() as f: data = json.load(f)
+        self.contest_cache = [Round(contest) for contest in data['objects']]
 
     def _reschedule_all_tasks(self):
         for guild in self.bot.guilds:
@@ -199,7 +184,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         pages = []
         chunks = chunkify(contests, _CONTESTS_PER_PAGE)
         for chunk in chunks:
-            embed = cf_color_embed()
+            embed = embed_random()
             for name, value in _get_embed_fields_from_contests(
                     chunk, localtimezone):
                 embed.add_field(name=name, value=value, inline=False)

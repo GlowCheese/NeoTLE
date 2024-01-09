@@ -6,46 +6,21 @@ import asyncio
 from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
-# local imports
-import core.constants as constants
-from util import cf_api
-from typing import List
-from util.wrapper import *
+
+from lv1 import cf_api
+from lv0.common import *
+from lv1.wrapper import *
+from lv0 import constants
+from lv0.paginator import *
 from database.cache import *
-from util.paginator import *
-from util.cf_compos import *
-from util.embeds_etc import *
-from util.graph_common import *
-from util.common_utils import *
-from util.error_handler import *
+from lv0.components import *
+from lv0.embeds_etc import *
+from lv0.time_utils import *
+from lv0.graphs_utils import *
+from lv0.error_handler import *
+from lv1.api_utils import find_problem
 
 logger = logging.getLogger(__name__)
-
-
-async def find_problem(
-    handle: str,
-    minRating: int = 800,
-    maxRating: int = 3500,
-    tags: List[str] = [],
-    excluded: List[str] = [],
-    strict: bool = False,
-    mini: bool = False
-) -> List[Problem]:
-    # input validation
-    if minRating % 100 != 0: return []
-    if maxRating % 100 != 0: return []
-
-    # fetching problemset
-    submissions = await cf_api.user.status(handle=handle, silent=True)
-    Submission.filter(submissions, verdict='OK', unique=True)
-    problemset = problemdat.get(minRating=minRating, maxRating=maxRating)
-    blacklist = [sub.problem.alias for sub in submissions]
-
-    # filtering
-    problemset = [p for p in problemset if p.alias not in blacklist]
-    Problem.filter(problemset, tags=tags, excluded=excluded, strict=strict, mini=mini)
-
-    return problemset
 
 
 class Playground(commands.Cog, description = "Miscellaneous entertaining commands"):
@@ -74,7 +49,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         if rating % 100 != 0:
             raise OrdinaryError('Problem rating should be a multiple of 100.')
 
-        query_tags: List[str] = []
+        query_tags: list[str] = []
         if tags: query_tags = [tag.lower().strip() for tag in tags.split()]
 
         excluded_tags = [tag[1:] for tag in query_tags if tag[0] == '~']
@@ -195,7 +170,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         if hardest: submissions.sort(key=lambda sub: -sub.problem.rating if sub.problem.rating else 0)
 
         sub_chunk = chunkify(submissions[:100], 10)
-        pages: List[disnake.Embed] = []
+        pages: list[disnake.Embed] = []
         for chunk in sub_chunk:
             embed = embed_cheese(description="")
             for sub in chunk:
@@ -249,7 +224,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         player = 'X' if first else 'O'
         cmpter = 'O' if first else 'X'
 
-        def who_wins(board: List[str]) -> int:
+        def who_wins(board: list[str]) -> int:
             for i in range(3):
                 if board[i*3] == board[i*3+1] == board[i*3+2] != ' ':
                     return 1 if board[i*3] == 'X' else -1
@@ -261,7 +236,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 return 1 if board[2] == 'X' else -1
             return 0
 
-        def minimax(board: List[str], is_maximizing: bool) -> int:
+        def minimax(board: list[str], is_maximizing: bool) -> int:
             score = who_wins(board)
             if score != 0: return score
             if ' ' not in board: return 0
@@ -287,7 +262,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                         if score == 0: drawable = True
                 return 0 if drawable else 1
             
-        def cmpter_move(board: List[str]):
+        def cmpter_move(board: list[str]):
             move = -1
 
             order = list(range(9))
@@ -308,7 +283,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         if not first: cmpter_move(board)
         embed = embed_cheese(description="Your turn!")
 
-        async def set_tictactoe_image(board: List[str]):
+        async def set_tictactoe_image(board: list[str]):
             image = Image.new('RGB', (900, 900), color = (255, 255, 255))
             d = ImageDraw.Draw(image)
 

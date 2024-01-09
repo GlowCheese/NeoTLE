@@ -3,28 +3,25 @@ import logging
 import disnake
 import functools
 
-from typing import List
 from disnake.ext import commands
 
 logger = logging.getLogger(__name__)
 
 
 
-def chunkify(sequence: List[any], chunk_size: int) -> List[List[any]]:
+def chunkify(sequence: list[any], chunk_size: int) -> list[list[any]]:
     """Utility method to split a sequence into fixed size chunks."""
     return [sequence[i: i + chunk_size] for i in range(0, len(sequence), chunk_size)]
 
-def maketable(titles: List[str], matrix: List[List[str]], align: str = None) -> str:
+def maketable(titles: list[str], matrix: list[list[str]], align: str = None) -> str:
     N, M = len(matrix), len(matrix[0])
     maxlen = [max(len(matrix[i][j]) for i in range(N)) for j in range(M)]
     maxlen = [max(len(titles[i]), maxlen[i]) for i in range(M)]
 
-    def makeline(line: List[str]) -> str:
+    def makeline(line: list[str]) -> str:
         ans: str = ""
         for i, x in enumerate(line):
-            spaces = maxlen[i] - len(x)
-            if   align[i] == '<': ans += f"{x}{' ' * spaces}  "
-            elif align[i] == '>': ans += f"{' ' * spaces}{x}  "
+            ans += f"{x:{align[i]}{maxlen[i]}}  "
         return ans + "\n"
 
     ans = makeline(titles)
@@ -33,7 +30,7 @@ def maketable(titles: List[str], matrix: List[List[str]], align: str = None) -> 
 
     return ans
 
-def tableblock(titles: List[str], matrix: List[List[str]], align: str = None) -> str:
+def tableblock(titles: list[str], matrix: list[list[str]], align: str = None) -> str:
     """Utility method to create a table block."""
     return f"```\n{maketable(titles, matrix, align)}```"
 
@@ -52,7 +49,7 @@ _REACT_LAST = '\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}'
 async def paginate(
     author: disnake.Member,
     message: disnake.Message,
-    pages: List[disnake.Embed],
+    pages: list[disnake.Embed],
     bot: commands.AutoShardedInteractionBot
 ):
     size = len(pages)

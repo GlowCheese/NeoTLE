@@ -5,11 +5,10 @@ import functools
 
 logger = logging.getLogger(__name__)
 
-# local imports
-from typing import List
-from util.cf_compos import *
-from util.error_handler import *
-from util.common_utils import make_from_dict
+
+from lv0.components import *
+from lv0.error_handler import *
+from lv0.common import make_from_dict
 
 
 
@@ -24,7 +23,7 @@ def cf_ratelimit(f):
         for i in range(tries):
             try:
                 return await f(*args, **kwargs)
-            except (CfClientError, CallLimitExceededError) as e:
+            except (ApiClientError, CallLimitError) as e:
                 if i < tries - 1:
                     await asyncio.sleep(i+2)
                 else:
@@ -64,7 +63,7 @@ async def _query_api(path, data=None, silent=False):
         async with aiohttp.ClientSession() as session:
             async with session.post(url, data=data, headers=headers) as resp:
                 if resp.status in [503, 405]:
-                    raise CallLimitExceededError('Service Unavailable')
+                    raise CallLimitError("cf", "Service Unavailable")
                 
                 respjson = await resp.json()
                 if resp.status == 200:
@@ -72,19 +71,19 @@ async def _query_api(path, data=None, silent=False):
                 
                 comment = f'HTTP Error {resp.status}, {respjson.get("comment")}'
                 if 'limit exceeded' in comment:
-                    raise CallLimitExceededError(comment)
+                    raise CallLimitError("cf", comment)
 
                 raise TrueApiError(comment)
 
     except (aiohttp.ClientError, aiohttp.ContentTypeError) as e:
         logger.error(f'Request to CF API encountered error: {e!r}')
-        raise CfClientError from e
+        raise ApiClientError("cf") from e
     
 
 
 class problemset:
     @staticmethod
-    async def problems(*, tags=None, silent=False) -> tuple[List[Problem], List[ProblemStatistics]]:
+    async def problems(*, tags=None, silent=False) -> tuple[list[Problem], list[ProblemStatistics]]:
         params = {}
         if tags is not None:
             params['tags'] = ';'.join(tags)
@@ -96,7 +95,7 @@ class problemset:
     
 class user:
     @staticmethod
-    async def info(*, handles: List[str], silent: bool = False) -> List[User]:
+    async def info(*, handles: list[str], silent: bool = False) -> list[User]:
         params = {'handles': ';'.join(handles)}
 
         while True:
@@ -120,7 +119,7 @@ class user:
         return result
     
     @staticmethod
-    async def rating(*, handle: str, silent: bool = False) -> List[RatingChange]:
+    async def rating(*, handle: str, silent: bool = False) -> list[RatingChange]:
         params = {'handle': handle}
 
         while True:
@@ -138,7 +137,7 @@ class user:
         return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
     
     @staticmethod
-    async def status(*, handle: str, from_=None, count=None, silent=False) -> List[Submission]:
+    async def status(*, handle: str, from_=None, count=None, silent=False) -> list[Submission]:
         params = {'handle': handle}
         if from_ is not None:
             params['from'] = from_
@@ -166,14 +165,8 @@ class user:
 
 class contest:
     @staticmethod
-    async def list(*, silent=False) -> List[Contest]:
-        params = {}
-        resp = await _query_api('contest.list', params, silent=silent)
-        return [make_from_dict(Contest, contest_dict) for contest_dict in resp]
-
-    @staticmethod
     async def standings(*, contest_id, from_=None, count=None, handles=None, room=None,
-                        show_unofficial=None) -> tuple[Contest, List[Problem], List[RanklistRow]]:
+                        show_unofficial=None) -> tuple[Contest, list[Problem], list[RanklistRow]]:
         params = {'contestId': contest_id}
         if from_ is not None:
             params['from'] = from_
@@ -203,7 +196,7 @@ class contest:
         return contest_, problems, ranklist
     
     @staticmethod
-    async def ratingChanges(*, contest_id: int, silent: bool = False) -> List[RatingChange]:
+    async def ratingChanges(*, contest_id: int, silent: bool = False) -> list[RatingChange]:
         params = {'contestId': contest_id}
         try:
             resp = await _query_api('contest.ratingChanges', params, silent)
@@ -214,3 +207,9 @@ class contest:
                 raise RatingChangesUnavailable(e.comment, contest_id)
             raise
         return [make_from_dict(RatingChange, change_dict) for change_dict in resp]
+    
+    @staticmethod
+    async def list(*, silent=False) -> list[Contest]:
+        params = {}
+        resp = await _query_api('contest.list', params, silent=silent)
+        return [make_from_dict(Contest, contest_dict) for contest_dict in resp]

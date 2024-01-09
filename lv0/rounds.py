@@ -23,21 +23,5 @@ class Round:
         st = "(" + st[:-2] + ")"
         return st
 
-    def is_desired(
-            self,
-            website_allowed_patterns,
-            website_disallowed_patterns,
-            resources=None):
-        if resources!=None:
-            if self.website not in resources:
-                return False
-        for disallowed_pattern in website_disallowed_patterns[self.website]:
-            if disallowed_pattern in self.name.lower():
-                return False
-        for allowed_pattern in website_allowed_patterns[self.website]:
-            if allowed_pattern in self.name.lower():
-                return True
-        return False
-
     def __repr__(self):
         return "Round - " + self.name

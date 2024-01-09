@@ -1,8 +1,8 @@
 import disnake
 from disnake.ext import commands
 
-# local imports
-from util.error_handler import *
+
+from lv0.error_handler import *
 from database.cache import userdat
 
 

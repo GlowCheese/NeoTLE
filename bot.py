@@ -6,11 +6,11 @@ import asyncio
 from pathlib import Path
 from disnake.ext import commands
 
-# local imports
-from util import clist_api
-from core.constants import *
-from util.error_handler import *
-import core.font_loader as font_loader
+
+from lv0.constants import *
+from lv0 import font_loader
+from lv1 import clist_api
+from lv0.error_handler import *
 
 
 """ ================================================== """
@@ -26,7 +26,7 @@ bot = commands.AutoShardedInteractionBot(intents = intents)
 """ ===================================================== """
 
 # logger
-bot.load_extension('util.logger_etc')
+bot.load_extension('lv0.bot_logger')
 logging.info("NeoTLE. Power. Unleashed.")
 
 # database
@@ -66,12 +66,6 @@ async def on_ready():
         await bot.change_presence(activity=
             disnake.Game(f"{user.name} orz"))
         await asyncio.sleep(180)
-
-@bot.event  
-async def on_message(message: disnake.Message):
-    if message.author != bot.user and message.content: logging.info(
-        f"Message from {message.author.name}: {message.content}"
-    )
 
 
 """ ========================================== """

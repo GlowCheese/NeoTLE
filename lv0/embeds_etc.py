@@ -18,11 +18,11 @@ def embed_cheese(**kwargs):
 def embed_white(**kwargs):
     return disnake.Embed(**kwargs, color=0xffffff)
 
-def random_cf_color():
+def random_color():
     return random.choice(_CF_COLORS)
 
-def cf_color_embed(**kwargs):
-    return disnake.Embed(**kwargs, color=random_cf_color())
+def embed_random(**kwargs):
+    return disnake.Embed(**kwargs, color=random_color())
 
 def attach_image(embed: disnake.Embed, img_file: disnake.File):
     embed.set_image(url=f'attachment://{img_file.filename}')

@@ -3,19 +3,17 @@ import disnake
 import logging
 from disnake.ext import commands
 
-# local import
-from typing import List
-from util.wrapper import *
-from util.cf_compos import *
-from util.embeds_etc import *
-from util.common_utils import *
+from lv1.wrapper import *
+from lv0.time_utils import *
+from lv0.components import *
+from lv0.embeds_etc import *
 from database.cache import userdat
 from database.firebase import users
 
 logger = logging.getLogger(__name__)    
 
 
-async def update_members_role(guild: disnake.Guild, guild_users: List[tuple[disnake.Member, User]]) -> str:
+async def update_members_role(guild: disnake.Guild, guild_users: list[tuple[disnake.Member, User]]) -> str:
     rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_TITLE}
 
     for member, cfuser in guild_users:
@@ -89,7 +87,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         try:
             missing_role = await update_members_role(inter.guild, guild_users)
             if missing_role:
-                embeds: List[disnake.Embed] = []
+                embeds: list[disnake.Embed] = []
                 embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))
                 desc = f'**Hint:** Use </tle createrole:1124243514037911633> to create missing roles!'
                 embeds.append(embed_white(description=desc))

@@ -1,7 +1,8 @@
 import asyncio
 import logging
 import disnake
-from core.constants import *
+
+from .constants import *
 from disnake.ext import commands
 
 logging.basicConfig(

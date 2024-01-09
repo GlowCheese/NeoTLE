@@ -6,11 +6,9 @@ import matplotlib
 import seaborn as sns
 
 from PIL import Image
+from . import constants
 from cycler import cycler
-from matplotlib import pyplot as plt
-
-# local imports
-import core.constants as constants
+import matplotlib.pyplot as plt
 
 
 matplotlib.use('agg')
@@ -63,6 +61,7 @@ def plot_rating_bg(ranks):
     for loc in locs:
         plt.axvline(loc, color=bgcolor, linewidth=0.5)
     plt.ylim(ymin, ymax)
+
 
 def draw_line_graph(*, horz: list, vert: list, mark='o'):
     plt.plot(

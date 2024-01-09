@@ -1,3 +1,4 @@
+import math
 import disnake
 import logging
 import itertools
@@ -5,20 +6,20 @@ import collections
 import datetime as dt
 import matplotlib.dates as mdates
 
-from typing import List
 from disnake.ext import commands
 from matplotlib import pyplot as plt
 from matplotlib import lines as mlines
 from PIL import Image, ImageFont, ImageDraw
 from matplotlib.ticker import MultipleLocator
 
-# local imports
-from util import cf_api
+from lv1 import cf_api
+from lv0.common import *
 from database.cache import *
-from util.embeds_etc import *
-import util.graph_common as gc
-from util.error_handler import *
-import core.constants as constants
+from lv0.embeds_etc import *
+from lv0.time_utils import *
+from lv0.graphs_utils import *
+from lv0.error_handler import *
+import lv0.constants as constants
 
 logger = logging.getLogger(__name__)
 
@@ -28,22 +29,21 @@ logger = logging.getLogger(__name__)
 #    Plotting utils    #
 #----------------------#
 
-def get_party_types(args: List[str]):
+def _get_party_types(args: list[str]):
     partyTypes = []
     if '+contest' in args: args.remove('+contest'); partyTypes.append('CONTESTANT')
     if '+virtual' in args: args.remove('+virtual'); partyTypes.append('VIRTUAL')
     if '+practice' in args: args.remove('+practice'); partyTypes.append('PRACTICE')
     return partyTypes or ['CONTESTANT', 'OUT_OF_COMPETITION', 'VIRTUAL', 'PRACTICE']
 
-
-def nice_sub_type(types):
+def _nice_sub_type(types):
     nice_map = {'CONTESTANT':'Contest: {}',
                 'OUT_OF_COMPETITION':'Unofficial: {}',
                 'VIRTUAL':'Virtual: {}',
                 'PRACTICE':'Practice: {}'}
     return [nice_map[t] for t in types]
 
-def correct_rating_changes(resp: List[List[RatingChange]]):
+def _correct_rating_changes(resp: list[list[RatingChange]]):
     adaptO = [1400, 900, 550, 300, 150, 100, 50]
     adaptN = [900, 550, 300, 150, 100, 50, 0]
     for r in resp:
@@ -63,7 +63,7 @@ def correct_rating_changes(resp: List[List[RatingChange]]):
 #    Plotting functions    #
 #--------------------------#
 
-def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Image.Image:
+def _get_leaderboard_image(rows: list[tuple], font: ImageFont.FreeTypeFont) -> Image.Image:
     SMOKE_WHITE = (250, 250, 250)
     BLACK = (0, 0, 0)
     image = Image.new('RGB', (900, 450), color=SMOKE_WHITE)
@@ -111,7 +111,7 @@ def get_leaderboard_image(rows: List[tuple], font: ImageFont.FreeTypeFont) -> Im
     return image
 
 
-def plot_extreme(regular: list, fullsolves: list, nosolves: list, handle: str, rating: int):
+def _plot_extreme(regular: list, fullsolves: list, nosolves: list, handle: str, rating: int):
     solvedcolor = 'tab:orange'
     unsolvedcolor = 'tab:blue'
     linecolor = '#00000022'
@@ -139,13 +139,13 @@ def plot_extreme(regular: list, fullsolves: list, nosolves: list, handle: str, r
     if nosolves: scatter_outline(*zip(*nosolves), zorder=15, s=32, marker='X', color=unsolvedcolor)
 
     plt.legend(title=f'{handle}: {rating}', title_fontsize=plt.rcParams['legend.fontsize'], loc='upper left').set_zorder(20)
-    gc.plot_rating_bg(RATED_RANKS)
+    plot_rating_bg(RATED_RANKS)
 
     plt.gcf().autofmt_xdate()
-    return gc.get_current_figure_as_file()
+    return get_current_figure_as_file()
 
 
-def plot_hist(handles: List[str], resp: List[List[Submission]], partyTypes: List[str], phase_time: dt.timedelta):
+def _plot_hist(handles: list[str], resp: list[list[Submission]], partyTypes: list[str], phase_time: dt.timedelta):
     plt.clf()
     plt.xlabel('Time')
     plt.ylabel('Number solved')
@@ -156,7 +156,7 @@ def plot_hist(handles: List[str], resp: List[List[Submission]], partyTypes: List
         all_times = [[dt.datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_by_type[sub_type]]
                         for sub_type in partyTypes]
 
-        nice_names = nice_sub_type(partyTypes)
+        nice_names = _nice_sub_type(partyTypes)
         labels = [name.format(len(times)) for name, times in zip(nice_names, all_times)]
 
         dlo = min(itertools.chain.from_iterable(all_times)).date()
@@ -175,7 +175,7 @@ def plot_hist(handles: List[str], resp: List[List[Submission]], partyTypes: List
         all_times = [[dt.datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_subs]
                         for solved_subs in resp]
 
-        labels = [gc.StrWrap(f'{handle}: {len(times)}')
+        labels = [StrWrap(f'{handle}: {len(times)}')
                     for handle, times in zip(handles, all_times)]
 
         dlo = min(itertools.chain.from_iterable(all_times)).date()
@@ -192,19 +192,19 @@ def plot_hist(handles: List[str], resp: List[List[Submission]], partyTypes: List
     plt.gca().xaxis.set_major_formatter(mdates.AutoDateFormatter(locator))
 
     plt.gcf().autofmt_xdate()
-    return gc.get_current_figure_as_file()
+    return get_current_figure_as_file()
 
 
-def plot_performance(resp: List[List[RatingChange]], handles: List[str], current_ratings: List[int], zoom):
+def _plot_performance(resp: list[list[RatingChange]], handles: list[str], current_ratings: list[int], zoom):
     plt.clf()
-    plt.axes().set_prop_cycle(gc.rating_color_cycler)
+    plt.axes().set_prop_cycle(rating_color_cycler)
     for rating_changes in resp:
         ratings, times = [], []
         for rating_change in rating_changes:
             ratings.append(rating_change.oldRating)
             times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
 
-        gc.draw_line_graph(horz=times, vert=ratings, mark='o')
+        draw_line_graph(horz=times, vert=ratings, mark='o')
         
     if not zoom:
         min_rating = 9999
@@ -215,17 +215,17 @@ def plot_performance(resp: List[List[RatingChange]], handles: List[str], current
                 max_rating = max(max_rating, rating.oldRating)
         plt.ylim(min_rating - 100, max_rating + 200)
 
-    gc.plot_rating_bg(RATED_RANKS)
+    plot_rating_bg(RATED_RANKS)
     plt.gcf().autofmt_xdate()
-    labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
+    labels = [StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
     plt.legend(labels, bbox_to_anchor=(0, 1, 1, 0), loc='lower left', mode='expand', ncol=2)
 
-    return gc.get_current_figure_as_file()
+    return get_current_figure_as_file()
 
 
-def plot_rating(changes: List[List[RatingChange]], handles: List[str], zoom):
+def _plot_rating(changes: list[list[RatingChange]], handles: list[str], zoom):
     plt.clf()
-    plt.axes().set_prop_cycle(gc.rating_color_cycler)
+    plt.axes().set_prop_cycle(rating_color_cycler)
 
     for rating_changes in changes:
         ratings, times = [], []
@@ -233,9 +233,9 @@ def plot_rating(changes: List[List[RatingChange]], handles: List[str], zoom):
             ratings.append(rating_change.newRating)
             times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
 
-        gc.draw_line_graph(horz=times, vert=ratings, mark='o')
+        draw_line_graph(horz=times, vert=ratings, mark='o')
 
-    gc.plot_rating_bg(RATED_RANKS)
+    plot_rating_bg(RATED_RANKS)
     plt.gcf().autofmt_xdate()
 
     if not zoom:
@@ -248,13 +248,13 @@ def plot_rating(changes: List[List[RatingChange]], handles: List[str], zoom):
         plt.ylim(min_rating - 100, max_rating + 200)
 
     current_ratings = [rating_changes[-1].newRating for rating_changes in changes]
-    labels = [gc.StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
+    labels = [StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
     plt.legend(labels, bbox_to_anchor=(0, 1, 1, 0), loc='lower left', mode='expand', ncol=2)
 
-    return gc.get_current_figure_as_file()
+    return get_current_figure_as_file()
 
 
-def plot_solved(all_solved_subs: List[List[Submission]], handles: List[str], partyTypes: List[str],
+def _plot_solved(all_solved_subs: list[list[Submission]], handles: list[str], partyTypes: list[str],
             min_rating: int, max_rating: int):
     plt.clf()
     plt.xlabel('Problem rating')
@@ -265,7 +265,7 @@ def plot_solved(all_solved_subs: List[List[Submission]], handles: List[str], par
         all_ratings = [[sub.problem.rating for sub in solved_by_type[sub_type]]
                         for sub_type in partyTypes]
 
-        nice_names = nice_sub_type(partyTypes)
+        nice_names = _nice_sub_type(partyTypes)
         labels = [name.format(len(ratings)) for name, ratings in zip(nice_names, all_ratings)]
 
         step = 100
@@ -279,7 +279,7 @@ def plot_solved(all_solved_subs: List[List[Submission]], handles: List[str], par
     else:
         all_ratings = [[sub.problem.rating for sub in solved_subs]
                         for solved_subs in all_solved_subs]
-        labels = [gc.StrWrap(f'{handle}: {len(ratings)}')
+        labels = [StrWrap(f'{handle}: {len(ratings)}')
                     for handle, ratings in zip(handles, all_ratings)]
 
         step = 200 if max_rating - min_rating > 3000 // len(handles) else 100
@@ -287,10 +287,10 @@ def plot_solved(all_solved_subs: List[List[Submission]], handles: List[str], par
         plt.hist(all_ratings, bins=hist_bins)
         plt.legend(labels, loc='upper right')
 
-    return gc.get_current_figure_as_file()
+    return get_current_figure_as_file()
 
 
-def plot_speed(resp: List[List[Submission]], handles: List[str]):
+def _plot_speed(resp: list[list[Submission]], handles: list[str]):
     plt.clf()
     plt.xlabel('Rating')
     plt.ylabel('Minutes spent')
@@ -336,7 +336,7 @@ def plot_speed(resp: List[List[Submission]], handles: List[str]):
         max_time = max(max_time, max(ys, default=0))
         plt.plot(xs, ys)
 
-    labels = [gc.StrWrap(handle) for handle in handles]
+    labels = [StrWrap(handle) for handle in handles]
     plt.legend(labels)
     plt.ylim(0, max_time + 5)
 
@@ -345,10 +345,10 @@ def plot_speed(resp: List[List[Submission]], handles: List[str]):
     base = ticks[1] - ticks[0]
     plt.gca().get_xaxis().set_major_locator(MultipleLocator(base = max(base // 100 * 100, 100)))
 
-    return gc.get_current_figure_as_file()
+    return get_current_figure_as_file()
 
 
-def plot_visualrank(title: str, rating_changes: list[RatingChange]):
+def _plot_visualrank(title: str, rating_changes: list[RatingChange]):
     xmargin = ymargin = 50
 
     ylim = 200
@@ -376,7 +376,7 @@ def plot_visualrank(title: str, rating_changes: list[RatingChange]):
     plt.ylim(ymin - ymargin, ymax + ymargin)
     plt.scatter(ranks, delta, s=mark_size, c=color)
 
-    return gc.get_current_figure_as_file()
+    return get_current_figure_as_file()
 
 
 
@@ -403,7 +403,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         since = (dt.datetime.now() - dt.timedelta(days=7)).timestamp()
 
         CHUNK_SIZE = 100
-        result: List[dict] = []
+        result: list[dict] = []
         for cfuser in cfusers:
             count = points = average = 0
 
@@ -423,9 +423,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         result.sort(key=lambda row: row[3], reverse=True)
         result = result[: min(10, len(result))]
 
-        image = get_leaderboard_image(result, self.font)
-        image = gc.image_to_file(image)
-        embed = cf_color_embed()
+        image = _get_leaderboard_image(result, self.font)
+        image = image_to_file(image)
+        embed = embed_random()
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
 
@@ -455,7 +455,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         args = args.split() if args else []
         since = 0 if not since else parse_date(since)
 
-        changes: List[List[RatingChange]] = []
+        changes: list[list[RatingChange]] = []
         for handle in handles:
             rating_changes = await cf_api.user.rating(handle=handle, silent=True)
             RatingChange.filter(rating_changes, since=since)
@@ -471,9 +471,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
             
             changes.append(rating_changes)
 
-        image = plot_rating(changes, handles, 'zoom' in args)
+        image = _plot_rating(changes, handles, 'zoom' in args)
 
-        embed = cf_color_embed()
+        embed = embed_random()
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
@@ -519,9 +519,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
             elif mx: fullsolves.append((contest_date, mx))
             elif mn: nosolves.append((contest_date, mn))
 
-        image = plot_extreme(regular, fullsolves, nosolves, handle, cfuser.rating)
+        image = _plot_extreme(regular, fullsolves, nosolves, handle, cfuser.rating)
 
-        embed = cf_color_embed()
+        embed = embed_random()
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
@@ -556,9 +556,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         for x in resp: Submission.filter(x, since=since, rated=True, verdict='OK', unique=True,
                                             partyInclude=partyInclude, partyExclude=["PRACTICE"])
 
-        image = plot_speed(resp, handles)
+        image = _plot_speed(resp, handles)
 
-        embed = cf_color_embed(title='Plot of average time spent on a problem')
+        embed = embed_random(title='Plot of average time spent on a problem')
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
@@ -586,21 +586,21 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         args = args.split() if args else []
         since = 0 if not since else parse_date(since)
 
-        resp: List[List[RatingChange]] = []
+        resp: list[list[RatingChange]] = []
         for handle in handles:
             changes = await cf_api.user.rating(handle=handle, silent=True)
             resp.append(changes)
 
         # extract last rating before corrections
         current_ratings = [rating_changes[-1].newRating for rating_changes in resp]
-        correct_rating_changes(resp)
+        _correct_rating_changes(resp)
         for i, changes in enumerate(resp):
             RatingChange.filter(changes, since=since)
             if not changes: raise HandleNotRated(handles[i])
 
-        image = plot_performance(resp, handles, current_ratings, 'zoom' in args)
+        image = _plot_performance(resp, handles, current_ratings, 'zoom' in args)
         
-        embed = cf_color_embed()
+        embed = embed_random()
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
@@ -630,11 +630,11 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         else: handles = [userdat.get(user_id=inter.author.id).handle]
 
         args = args.split() if args else []
-        partyTypes = get_party_types(args)
+        partyTypes = _get_party_types(args)
         since = 0 if not since else parse_date(since)
         tags = translate_tags([arg[1:] for arg in args])
 
-        all_solved_subs: List[List[Submission]] = []
+        all_solved_subs: list[list[Submission]] = []
         for handle in handles:
             submissions = await cf_api.user.status(handle=handle, silent=True)
             Submission.filter(submissions,
@@ -645,9 +645,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
             all_solved_subs.append(submissions)
 
-        image = plot_solved(all_solved_subs, handles, partyTypes, min_rating, max_rating)
+        image = _plot_solved(all_solved_subs, handles, partyTypes, min_rating, max_rating)
 
-        embed = cf_color_embed(title='Histogram of problems solved on Codeforces')
+        embed = embed_random(title='Histogram of problems solved on Codeforces')
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
@@ -678,9 +678,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
             raise RatingChangesUnavailable(f'No rating changes for contest `{contest_id}`')
 
         title = rating_changes[0].contestName
-        image = plot_visualrank(title, rating_changes)
+        image = _plot_visualrank(title, rating_changes)
 
-        embed = cf_color_embed(title=title)
+        embed = embed_random(title=title)
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_message(embed=embed, file=image)
@@ -702,12 +702,12 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         if handles: handles = handles.split()
         else: handles = [userdat.get(user_id=inter.author.id).handle]
 
-        partyTypes = get_party_types([])
+        partyTypes = _get_party_types([])
         resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
         for submissions in resp: Submission.filter(submissions, verdict='OK')
 
-        image = plot_hist(handles, resp, partyTypes, phase_time)
-        embed = cf_color_embed(title='Histogram of number of solved problems over time')
+        image = _plot_hist(handles, resp, partyTypes, phase_time)
+        embed = embed_random(title='Histogram of number of solved problems over time')
 
         attach_image(embed, image)
         set_author_footer(embed, inter.author)

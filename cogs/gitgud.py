@@ -4,17 +4,15 @@ import random
 import disnake
 from disnake.ext import commands
 
-# local imports
-from typing import List
-from util import cf_api
-from util.wrapper import *
-from util.cf_compos import *
+from lv1 import cf_api
+from lv1.wrapper import *
+from lv0.paginator import *
+from lv0.time_utils import *
+from lv0.components import *
 from database.cache import *
-from util.paginator import *
-from util.embeds_etc import *
+from lv0.embeds_etc import *
 import database.firebase as db
-from util.common_utils import *
-from cogs.playground import find_problem
+from lv1.api_utils import find_problem
 from database.firebase import gitgud, gitlog
 
 logger = logging.getLogger(__name__)
@@ -51,7 +49,7 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
         )
 
 
-async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> List[disnake.Embed]:
+async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> list[disnake.Embed]:
     tag: str = gitgud.get_info(user_id)['curr_tag']
     old_stats = gitgud.get_info(user_id)['statistics'][tag]
     delta = gitgud.end(user_id, finish_time)
@@ -83,7 +81,7 @@ async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_
     return embeds
 
 
-async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> List[disnake.Embed]:
+async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> list[disnake.Embed]:
     tag: str = gitgud.get_info(user_id)['curr_tag']
     old_stats = gitgud.get_info(user_id)['statistics'][tag]
     delta = gitgud.end(user_id)
@@ -119,9 +117,7 @@ async def stats_table(member: disnake.Member) -> str:
     wins = [x for x in gitlog.fetch_logs(member.id) if x['status'] == "Ok"]
     # list of all log entries with status "Ok"
 
-    titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
     matrix = []
-
     for tag, x in stats:
         if (tot_tries := x['tries']) == 0: continue
 
@@ -134,7 +130,8 @@ async def stats_table(member: disnake.Member) -> str:
         tot = f"{tot_wins}/{tot_tries} ({win_percent}%)"
         matrix.extend([[tag, rating, streak, tot]])
 
-    if matrix: return tableblock(titles, matrix, '<<<<<<')
+    titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
+    if matrix: return tableblock(titles, matrix, '^<<<')
     else: return f"User `{member.name}` has not solved any challenge."
 
 
@@ -142,60 +139,6 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
 
-
-    @commands.slash_command(description="Increase challenges' difficulty")
-    @gitgud_register()
-    async def gitinc(self, inter: disnake.ApplicationCommandInteraction,
-                    tag: commands.option_enum(db.GITGUD_TAGS) = None):
-        """
-        Parameters
-        ----------
-        tag: Genre/Tag of the challenge.
-        """
-        await inter.response.defer()
-
-        stats = gitgud.get_info(inter.author.id)['statistics']
-
-        for x in db.GITGUD_TAGS:
-            if tag and tag != x: continue
-            if stats[x]['elo'] < 3500:
-                stats[x]['elo'] += 100
-            else:
-                stats[x]['rr'] = 79
-
-        gitgud.update_stats(inter.author.id, stats)
-        await inter.send(embeds=[
-            embed_success(description="Difficulty has been increased."),
-            embed_cheese(description=await stats_table(inter.author)
-        )])
-
-
-    @commands.slash_command(description="Decrease challenges' difficulty")
-    @gitgud_register()
-    async def gitdec(self, inter: disnake.ApplicationCommandInteraction,
-                    tag: commands.option_enum(db.GITGUD_TAGS) = None):
-        """
-        Parameters
-        ----------
-        tag: Genre/Tag of the challenge.
-        """
-        await inter.response.defer()
-
-        stats = gitgud.get_info(inter.author.id)['statistics']
-
-        for x in db.GITGUD_TAGS:
-            if tag and tag != x: continue
-            if stats[x]['elo'] > 800:
-                stats[x]['elo'] -= 100
-            else:
-                stats[x]['rr'] = 0
-
-        gitgud.update_stats(inter.author.id, stats)
-        await inter.send(embeds=[
-            embed_success(description="Difficulty has been decreased."),
-            embed_cheese(description=await stats_table(inter.author)
-        )])
-                
 
     @commands.slash_command(description="Start a challenge")
     @gitgud_register()
@@ -360,8 +303,8 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # make pages
         chunks = chunkify(fixed, 15)
         titles = ['#', 'Problem', 'Tag', 'Rating', 'Status', 'Time']
-        pages: List[disnake.Embed] = [
-            embed_cheese(description=tableblock(titles, chunk, '><<<<<<'))
+        pages: list[disnake.Embed] = [
+            embed_cheese(description=tableblock(titles, chunk, '>^^>^^'))
             for chunk in chunks
         ]
 

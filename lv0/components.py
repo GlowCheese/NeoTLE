@@ -1,13 +1,45 @@
 import logging
-
-from typing import List
+import disnake
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
-# local imports
-from util.common_utils import *
 
+@dataclass
+class Rank:
+    low: int
+    high: int
+    title: str
+    title_abbr: str
+    color_graph: str
+    color_embed: str
+    
+RATED_RANKS = (
+    Rank(   1, 1200, 'Newbie',                    'N',   '#CCCCCC', 0x808080),
+    Rank(1200, 1400, 'Pupil',                     'P',   '#77FF77', 0x008000),
+    Rank(1400, 1600, 'Specialist',                'S',   '#77DDBB', 0x03a89e),
+    Rank(1600, 1900, 'Expert',                    'E',   '#AAAAFF', 0x0000ff),
+    Rank(1900, 2100, 'Candidate Master',          'CM',  '#FF88FF', 0xaa00aa),
+    Rank(2100, 2300, 'Master',                    'M',   '#FFCC88', 0xff8c00),
+    Rank(2300, 2400, 'International Master',      'IM',  '#FFBB55', 0xf57500),
+    Rank(2400, 2600, 'Grandmaster',               'GM',  '#FF7777', 0xff3030),
+    Rank(2600, 3000, 'International Grandmaster', 'IGM', '#FF3333', 0xff0000),
+    Rank(3000, 9999, 'Legendary Grandmaster',     'LGM', '#AA0000', 0xcc0000)
+)
+UNRATED_RANK = Rank(-9999, 1, 'Unrated', 'U', '#101010', 0x101010)
+
+ALL_RANKS = RATED_RANKS + (UNRATED_RANK,)
+ALL_RANKS_TITLE = [rank.title for rank in ALL_RANKS]
+
+def rating2rank(rating) -> Rank:
+    for rank in RATED_RANKS:
+        if rank.low <= rating < rank.high:
+            return rank
+    return UNRATED_RANK
+
+def get_rating_color(rating) -> disnake.Colour:
+    rank = rating2rank(rating)
+    return disnake.Colour(rank.color_embed)
 
 
 @dataclass
@@ -48,9 +80,11 @@ class User:
         return 'Unrated' if self.rating == 0 \
         else f"{str(self.rating)} ({self.rank.title_abbr})" 
 
+
 @dataclass
 class Member:
     handle: str
+
 
 @dataclass
 class Problem:
@@ -60,7 +94,7 @@ class Problem:
     type: str
     points: float
     rating: int
-    tags: List[str]
+    tags: list[str]
 
     @property
     def alias(self) -> str:
@@ -74,7 +108,7 @@ class Problem:
     def url(self) -> str:
         return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
 
-    def matching_tags(self, query_tags) -> List[str]:
+    def matching_tags(self, query_tags) -> list[str]:
         matches = set()
         for query_tag in query_tags:
             if query_tag in self.tags:
@@ -86,12 +120,12 @@ class Problem:
     
     @staticmethod
     def filter(
-        problems: List,
+        problems: list,
         *,
         min_rating: int = 800,
         max_rating: int = 3500,
-        tags: List[str] = [],
-        excluded: List[str] = [],
+        tags: list[str] = [],
+        excluded: list[str] = [],
         strict: bool = False,
         mini: bool = False,
     ):
@@ -126,10 +160,11 @@ class ProblemStatistics:
     index: str
     solvedCount: int
 
+
 @dataclass
 class Party:
     contestId: int
-    members: List[Member]
+    members: list[Member]
     participantType: str
     teamId: int
     teamName: str
@@ -138,6 +173,7 @@ class Party:
     startTimeSeconds: int
 
     PARTICIPANT_TYPES = 'CONTESTANT PRACTICE VIRTUAL MANAGER OUT_OF_COMPETITION'.split()
+
 
 @dataclass
 class Contest:
@@ -163,6 +199,7 @@ class Contest:
     def register_url(self) -> str:
         return f'https://codeforces.com/contests/{self.id}'
 
+
 @dataclass
 class Submission:
     id: int
@@ -176,7 +213,7 @@ class Submission:
 
     @staticmethod
     def filter(
-        submissions: List,
+        submissions: list,
         *,
         since: int = None,
         rated: bool = False,
@@ -185,9 +222,9 @@ class Submission:
         partyType: str = None,
         min_rating: int = 800,
         max_rating: int = 3500,
-        tags: List[str] = None,
-        partyInclude: List[str] = None,
-        partyExclude: List[str] = None,
+        tags: list[str] = None,
+        partyInclude: list[str] = None,
+        partyExclude: list[str] = None,
     ):
         clone, vis = submissions.copy(), set()
         submissions.clear()  
@@ -209,7 +246,7 @@ class Submission:
             submissions.append(s)
     
     @staticmethod
-    def classify_by_type(submissions: List) -> dict[str, List]:
+    def classify_by_type(submissions: list) -> dict[str, list]:
         subs_by_type = {sub_type: [] for sub_type in Party.PARTICIPANT_TYPES}
         for submission in submissions:
             assert isinstance(submission, Submission)
@@ -217,12 +254,13 @@ class Submission:
         return subs_by_type
     
     @staticmethod
-    def classify_by_contest(submissions: List) -> dict[int, List]:
+    def classify_by_contest(submissions: list) -> dict[int, list]:
         subs_by_contest = {contest_id: [] for contest_id in set(sub.contestId for sub in submissions)}
         for submission in submissions:
             assert isinstance(submission, Submission)
             subs_by_contest[submission.contestId].append(submission)
         return subs_by_contest
+
 
 @dataclass
 class ProblemResult:
@@ -232,13 +270,15 @@ class ProblemResult:
    type: str 
    bestSubmissionTimeSeconds: int 
 
+
 @dataclass 
 class RanklistRow:
    party: Party
    rank: int
    points: int 
    penalty: int 
-   problemResults: List[ProblemResult]
+   problemResults: list[ProblemResult]
+
 
 @dataclass
 class RatingChange:
@@ -252,9 +292,9 @@ class RatingChange:
 
     @staticmethod
     def filter(
-        changes: List, *,
+        changes: list, *,
         since: int = None,
-        handles: List[str] = None
+        handles: list[str] = None
     ):
         clone = changes.copy()
         changes.clear()

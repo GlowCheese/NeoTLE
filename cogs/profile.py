@@ -5,18 +5,16 @@ import logging
 import datetime as dt
 from disnake.ext import commands
 
-# local imports
-from typing import List
-from util import cf_api
-from util.wrapper import *
+from lv1 import cf_api
+from lv1.wrapper import *
+from lv0.paginator import *
 from database.cache import *
-from util.paginator import *
-from util.embeds_etc import *
-from util.cf_compos import User
-from util.common_utils import *
-from util.error_handler import *
+from lv0.embeds_etc import *
+from lv0.time_utils import *
+from lv0.error_handler import *
+from lv0.components import User
 from database.firebase import users
-from cogs.playground import find_problem
+from lv1.api_utils import find_problem
 
 logger = logging.getLogger(__name__)
 
@@ -25,12 +23,12 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
 
-    def check_handle_availability(self, author_id: int, handle: str):
-        user_id = users.retrieve_userid(handle=handle)
+    def _check_handle_availability(self, author_id: int, handle: str):
+        user_id = users.retrieve_userid(handle)
         if user_id and user_id != author_id:
             raise OrdinaryError(f"This handle is already taken by <@{user_id}>")
 
-    def profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
+    def _profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
         invoker = member.mention
         description = f"Handle for {invoker} is currently set to [{cfuser.handle}]({cfuser.url})"
 
@@ -51,31 +49,6 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     async def handle(self, inter):
         pass
 
-    @handle.sub_command(description="List server members handle")
-    async def list(self, inter: disnake.ApplicationCommandInteraction):
-        await inter.response.defer()
-        
-        users_info = userdat.fetch_guild_users(guild=inter.guild)
-
-        if not users_info:
-            desc = "No handle set for any member in this server."
-            await inter.send(embed=embed_alert(description=desc))
-            return
-            
-        users_info.sort(key=lambda user: user[1].rating, reverse=True)
-        fixed = [[str(i+1), x[0].name, x[1].handle,
-                  x[1].ratingrank] for i, x in enumerate(users_info)]
-
-        chunks: List[List[List[str]]] = chunkify(fixed, 15)
-        titles = ['#', 'Name', 'Handle', 'Rating']
-        pages: List[disnake.Embed] = [
-            embed_cheese(description=tableblock(titles, chunk, '><<<'))
-            for chunk in chunks
-        ]
-
-        await inter.edit_original_message(content="List of server members\' handle")
-        await paginate(inter.author, await inter.original_message(), pages, self.bot)
-
     @handle.sub_command(description="Set a handle for someone")
     @is_owner("**Hint:** Try using </handle identify:1122947470578692126> command instead!")
     async def set(self, inter: disnake.ApplicationCommandInteraction, handle: str, member: disnake.Member = None):
@@ -91,11 +64,13 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
         # fetch user info
         if not member: member = inter.author
-        self.check_handle_availability(member.id, handle)
+
+        handle = await cf_api.handle_unmagic(handle)
+        self._check_handle_availability(member.id, handle)
         cfuser, = await cf_api.user.info(handles=[handle], silent=True)
 
         userdat.set_handle(member.id, cfuser)
-        await inter.send(embed = self.profile_embed(member, cfuser))
+        await inter.send(embed = self._profile_embed(member, cfuser))
 
     @handle.sub_command(description="Identify yourself")
     @user_guard(group = 'handle', msg = 'Identification is already running for you')
@@ -108,8 +83,9 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
         await inter.response.defer()
         invoker = inter.author.mention
-        self.check_handle_availability(inter.author.id, handle)
 
+        handle = await cf_api.handle_unmagic(handle)
+        self._check_handle_availability(inter.author.id, handle)
         cfuser, = await cf_api.user.info(handles=[handle], silent=True)
         
         problem: Problem = None
@@ -221,9 +197,34 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         if not member: member = inter.author
 
         cfuser = userdat.get(user_id=member.id)
-        embed = self.profile_embed(member, cfuser)
+        embed = self._profile_embed(member, cfuser)
 
         await inter.send(embed = embed)
+
+    @handle.sub_command(description="List server members handle")
+    async def list(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.response.defer()
+        
+        users_info = userdat.fetch_guild_users(guild=inter.guild)
+
+        if not users_info:
+            desc = "No handle set for any member in this server."
+            await inter.send(embed=embed_alert(description=desc))
+            return
+            
+        users_info.sort(key=lambda user: user[1].rating, reverse=True)
+        fixed = [[str(i+1), x[0].name, x[1].handle,
+                  x[1].ratingrank] for i, x in enumerate(users_info)]
+
+        chunks: list[list[list[str]]] = chunkify(fixed, 15)
+        titles = ['#', 'Name', 'Handle', 'Rating']
+        pages: list[disnake.Embed] = [
+            embed_cheese(description=tableblock(titles, chunk, '><<>'))
+            for chunk in chunks
+        ]
+
+        await inter.edit_original_message(content="List of server members\' handle")
+        await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))

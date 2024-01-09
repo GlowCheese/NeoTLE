@@ -3,17 +3,13 @@ import logging
 import urllib.request
 
 from io import BytesIO
+from lv0 import constants
 from zipfile import ZipFile
 
-# local imports
-import core.constants as constants
 
 logger = logging.getLogger(__name__)
-
-URL_BASE = 'https://noto-website-2.storage.googleapis.com/pkgs/'
 FONTS = [constants.CJK_BOLD, constants.CJK_REGULAR]
-
-
+URL_BASE = 'https://noto-website-2.storage.googleapis.com/pkgs/'
 
 def _unzip(font, archive):
     with ZipFile(archive) as zipfile:

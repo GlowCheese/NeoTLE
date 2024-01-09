@@ -3,9 +3,8 @@ import asyncio
 import logging
 from disnake.ext import commands
 
-# local imports
 from database.cache import *
-from util.error_handler import *
+from lv0.error_handler import *
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +30,7 @@ class CacheSystem(commands.Cog, description = "Bot API caching system"):
                 await problemdat.self_cache()
                 await contestdat.self_cache()
                 logger.info(f'Data cached successfully from Codeforces API.')
-            except (CfClientError, CallLimitExceededError):
+            except (ApiClientError, CallLimitError):
                 logger.error(f'Unable to renew database: Codeforces API Error.')
                 logger.error(f'Proceeding to restart...')
 

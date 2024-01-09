@@ -1,10 +1,11 @@
 import logging
+
+from .embeds_etc import *
 from disnake.ext import commands
 
-# local imports
-from util.embeds_etc import *
-
 logger = logging.getLogger(__name__)
+mp_api = {'cf': 'Codeforces API', 'clist': 'Clist API'}
+
 
 class OrdinaryError(commands.CommandError):
     """Any error caused by a known reason"""
@@ -17,19 +18,16 @@ class TrueApiError(OrdinaryError):
         super().__init__(message)
         self.comment = comment
 
-class CfClientError(OrdinaryError):
+class ApiClientError(OrdinaryError):
     """An error caused by a request to the API failing."""
-    def __init__(self):
-        super().__init__('Error connecting to Codeforces API')
+    def __init__(self, resource: str):
+        resource = mp_api[resource]
+        super().__init__(f'Error connecting to {resource}')
 
-class ClistClientError(OrdinaryError):
-    """An error caused by a request to the API failing."""
-    def __init__(self):
-        super().__init__('Error connecting to Clist API')
-
-class CallLimitExceededError(TrueApiError):
-    def __init__(self, comment):
-        super().__init__(comment, 'Codeforces API call limit exceeded')
+class CallLimitError(TrueApiError):
+    def __init__(self, resource: str, comment=None):
+        resource = mp_api[resource]
+        super().__init__(comment, f'{resource} call limit exceeded')
 
 class HandleNotFoundError(OrdinaryError):
     def __init__(self, handle):
@@ -63,11 +61,10 @@ class UnauthorizedInteraction(OrdinaryError):
         if message: super().__init__(message)
         else: super().__init__("Hey, don't press this button!")
 
+
 async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     if getattr(exception, 'handled', False):
-        # Errors already handled in cogs should have .handled = True
-        return
-    
+        pass
     elif isinstance(exception, UnauthorizedInteraction):
         desc = str(exception)
         await inter.send(embed=embed_alert(description=desc), ephemeral=True, delete_after=5)

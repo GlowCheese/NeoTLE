@@ -5,15 +5,14 @@ import logging
 import warnings
 import firebase_admin
 
-from typing import List
 from google.cloud.firestore_v1 import Client
 from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.query import Query
 from google.cloud.firestore_v1.query import DocumentSnapshot
 
-# local imports
-from util.cf_compos import Problem
-from core.constants import CREDENTIALS_JSON
+
+from lv0.components import Problem
+from lv0.constants import CREDENTIALS
 
 logger = logging.getLogger(__name__)
 
@@ -24,12 +23,12 @@ message="Detected filter using positional arguments. "
 "Prefer using the 'filter' keyword argument instead.")
 
 
-cred_dict = json.loads(CREDENTIALS_JSON)
-cred = credentials.Certificate(cred_dict)
+_cred = json.loads(CREDENTIALS)
+_cred = credentials.Certificate(_cred)
 if not firebase_admin._apps:
-    firebase_admin.initialize_app(cred)
+    firebase_admin.initialize_app(_cred)
     
-client: Client = firestore.client()
+_client: Client = firestore.client()
 
     
 
@@ -38,7 +37,7 @@ client: Client = firestore.client()
 #------------------#
     
 class users:
-    db = client.collection('users')
+    db = _client.collection('users')
 
 
     @staticmethod
@@ -81,7 +80,7 @@ class users:
 
 
     @staticmethod
-    def fetchall() -> List[tuple[int, str]]:
+    def fetchall() -> list[tuple[int, str]]:
         """
         Return a `list` of all pairs `(user_id, handle)` from Firestore.
         """
@@ -103,11 +102,11 @@ class users:
 #-------------------#
 
 class gitlog:
-    db = client.collection('gitlog')
+    db = _client.collection('gitlog')
 
 
     @staticmethod
-    def fetch_raw_logs(user_id: int, status: str = None) -> List[dict]:
+    def fetch_raw_logs(user_id: int, status: str = None) -> list[dict]:
         """
         Return raw gitgud logs for current `user_id`.
         """
@@ -120,7 +119,7 @@ class gitlog:
 
 
     @staticmethod
-    def fetch_logs(user_id: int) -> List[dict]:
+    def fetch_logs(user_id: int) -> list[dict]:
         """
         Return all gitgud logs for current `user_id`.
         """
@@ -209,28 +208,16 @@ class gitlog:
 # gitgud db methods #
 #-------------------#
 
-MAX_RR = 80
-AVG_DELTA = 20
-INITIAL_TRIES = 10
-GITGUD_TAGS = [
-    "probabilities",
-    "brute force",
-    "geometry",
-    "dp",
-    "combinatorics",
-    "graphs",
-    "interactive",
-    "math",
-    "matrices",
-    "data structures",
-    "strings",
-    "games",
-    "greedy"
-]
+_MAX_RR = 80
+_AVG_DELTA = 20
+_INITIAL_TRIES = 10
+GITGUD_TAGS = "probabilities;brute force;geometry;dp;" \
+    "combinatorics;graphs;interactive;math;matrices;" \
+    "data structures;strings;games;greedy".split(";")
+
 
 class gitgud:
-    db = client.collection('gitgud')
-
+    db = _client.collection('gitgud')
 
     @staticmethod
     def new_user(user_id: int, ielo: int):
@@ -303,9 +290,9 @@ class gitgud:
         stats = info['statistics'][info['curr_tag']]
 
         randnum = random.randint(-3, 3)
-        if w: delta = max(4, AVG_DELTA + 3*stats['coef'] + randnum)
+        if w: delta = max(4, _AVG_DELTA + 3*stats['coef'] + randnum)
         else:
-            delta = min(-4, -AVG_DELTA + 3*stats['coef'] + randnum)
+            delta = min(-4, -_AVG_DELTA + 3*stats['coef'] + randnum)
             if stats['rr'] > 0 or stats['elo'] == 800:
                 delta = max(delta, -stats['rr'])
 
@@ -313,9 +300,9 @@ class gitgud:
         if w: stats['streak'] += 1
         else: stats['cnt'] = stats['streak'] = 0
 
-        if stats['rr'] >= MAX_RR:
+        if stats['rr'] >= _MAX_RR:
             stats['elo'] += 100
-            stats['rr'] -= MAX_RR
+            stats['rr'] -= _MAX_RR
             
             if randnum >= 1: pass
             elif stats['cnt'] == 2:
@@ -327,10 +314,10 @@ class gitgud:
 
         elif stats['rr'] < 0:
             stats['elo'] -= 100
-            stats['rr'] += MAX_RR
+            stats['rr'] += _MAX_RR
 
         stats['tries'] += 1
-        if stats['tries'] < INITIAL_TRIES:
+        if stats['tries'] < _INITIAL_TRIES:
             if w: stats['coef'] += 2
             else: stats['coef'] -= 4
             stats['coef'] = min( 10, stats['coef'])
@@ -371,7 +358,7 @@ class gitgud:
 #------------------#
 
 class reminder:
-    db = client.collection('reminder')
+    db = _client.collection('reminder')
 
     @staticmethod
     def create(guild_id: int, channel_id: int, role_id: int, before: int, timezone: str):
