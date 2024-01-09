@@ -1,6 +1,6 @@
 import math
 import time
-import datetime
+from datetime import datetime
 
 def time_format(seconds):
     seconds = int(seconds)

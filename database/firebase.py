@@ -27,7 +27,6 @@ _cred = json.loads(CREDENTIALS)
 _cred = credentials.Certificate(_cred)
 if not firebase_admin._apps:
     firebase_admin.initialize_app(_cred)
-    
 _client: Client = firestore.client()
 
     

@@ -6,7 +6,6 @@ import asyncio
 from pathlib import Path
 from disnake.ext import commands
 
-
 from lv0.constants import *
 from lv0 import font_loader
 from lv1 import clist_api
@@ -17,6 +16,7 @@ from lv0.error_handler import *
 """ |                 BOT DEFINITION                 | """
 """ ================================================== """
 
+if BOT_TOKEN is None: print('Token required'); exit(0)
 intents = disnake.Intents.default(); intents.members = True
 bot = commands.AutoShardedInteractionBot(intents = intents)
 
@@ -30,9 +30,9 @@ bot.load_extension('lv0.bot_logger')
 logging.info("NeoTLE. Power. Unleashed.")
 
 # database
+from database import cachesys
 import database.firebase as db
-bot.load_extension('database.cachesys')
-logging.info('Successfully connected to Google Firebase')
+cachesys.renew_database_task.start()
 
 # error handler
 bot.add_listener(bot_error_handler, name='on_user_command_error')
@@ -49,7 +49,6 @@ font_loader.maybe_download()
 
 cogs = [file.stem for file in Path('cogs').glob('*.py')]
 for extension in cogs: bot.load_extension(f'cogs.{extension}')
-logging.info(f'Cogs loaded: {", ".join(bot.cogs)}')
 
 
 """ =============================================== """
@@ -72,8 +71,4 @@ async def on_ready():
 """ |                 DEPLOY                 | """
 """ ========================================== """
 
-if BOT_TOKEN is None:
-    logging.error('Token required')
-else:
-    logging.info('Deploying...')
-    bot.run(BOT_TOKEN)
+bot.run(BOT_TOKEN)
