@@ -163,7 +163,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     @tle.sub_command(description='Prints bot uptime')
     async def uptime(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with how long TLE has been up."""
-        await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time) + '.')
+        await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time, significant=2) + '.')
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

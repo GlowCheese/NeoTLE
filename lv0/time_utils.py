@@ -9,7 +9,7 @@ def time_format(seconds):
     minutes, seconds = divmod(seconds, 60)
     return days, hours, minutes, seconds
 
-def pretty_time_format(seconds, *, shorten=False, only_most_significant=False, always_seconds=False):
+def pretty_time_format(seconds, *, shorten=False, significant=4, always_seconds=True):
     days, hours, minutes, seconds = time_format(seconds)
     timespec = [
         (days, 'day', 'days'),
@@ -19,8 +19,8 @@ def pretty_time_format(seconds, *, shorten=False, only_most_significant=False, a
     timeprint = [(cnt, singular, plural) for cnt, singular, plural in timespec if cnt]
     if not timeprint or always_seconds:
         timeprint.append((seconds, 'second', 'seconds'))
-    if only_most_significant:
-        timeprint = [timeprint[0]]
+    if significant > 0:
+        timeprint = timeprint[:significant]
 
     def format_(triple):
         cnt, singular, plural = triple

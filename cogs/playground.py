@@ -11,7 +11,7 @@ from lv1 import cf_api
 from lv0.common import *
 from lv1.wrapper import *
 from lv0 import constants
-from lv1.subfilter import *
+from lv0.subfilter import *
 from lv0.paginator import *
 from database.cache import *
 from lv0.components import *

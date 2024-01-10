@@ -131,7 +131,7 @@ async def stats_table(member: disnake.Member) -> str:
         matrix.extend([[tag, rating, streak, tot]])
 
     titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
-    if matrix: return tableblock(titles, matrix, '^<<<')
+    if matrix: return tableblock(titles, matrix, '<<<<')
     else: return f"User `{member.name}` has not solved any challenge."
 
 
@@ -299,7 +299,10 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # reformat informations
         for x in history: x['name'] = x['name'].split('.')[0]
         def time_spent(x: dict) -> str:
-            return pretty_time_format(x['time_spent'], shorten=True) if x['time_spent'] else ''
+            return '' if not x['time_spent'] else pretty_time_format(
+                x['time_spent'],
+                shorten=True, significant=2, always_seconds=False 
+            )
         fixed = [[str(i+1), x['name'], x['tag'], str(x['rating']),
                   x['status'], time_spent(x)] for i, x in enumerate(history)]
         
@@ -307,13 +310,13 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         chunks = chunkify(fixed, 15)
         titles = ['#', 'Problem', 'Tag', 'Rating', 'Status', 'Time']
         pages: list[disnake.Embed] = [
-            embed_cheese(description=tableblock(titles, chunk, '>^^>^^'))
+            embed_cheese(description=tableblock(titles, chunk, '><^>^<'))
             for chunk in chunks
         ]
 
         # show pages
         await inter.edit_original_message(f"Gitgud history of `{member.name}`")
-        await paginate(member, await inter.original_message(), pages, self.bot)
+        await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
 
     @commands.slash_command(description="Show gitgud statistics")

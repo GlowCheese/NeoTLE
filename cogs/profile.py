@@ -6,7 +6,7 @@ import datetime as dt
 from disnake.ext import commands
 
 from lv1 import cf_api
-from lv1.subfilter import SubFilter
+from lv0.subfilter import SubFilter
 from lv1.wrapper import *
 from lv0.paginator import *
 from database.cache import *

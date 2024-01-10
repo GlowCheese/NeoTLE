@@ -20,7 +20,7 @@ from lv0.time_utils import *
 from lv0.graphs_utils import *
 from lv0.error_handler import *
 import lv0.constants as constants
-from lv1.subfilter import SubFilter
+from lv0.subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
 
