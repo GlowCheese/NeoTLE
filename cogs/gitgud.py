@@ -18,8 +18,6 @@ from database.firebase import gitgud, gitlog
 logger = logging.getLogger(__name__)
 
 
-
-
 async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, tag: str, timer: int):
     await asyncio.sleep(timer*60)
     prob = {'name': prob.long_name, 'url': prob.url}
@@ -98,7 +96,7 @@ async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> li
     embed.add_field("ΔRR", f"`{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
     embed.description = f"RR left until rank-up: `{80-new_stats['rr']}RR`"
-    embed.description += "\nCome on! I know you will do better :pensive:"
+    embed.description += "\nCome on! I know you will do better :pleading_face:"
 
     embeds.append(embed)
     return embeds
@@ -109,13 +107,8 @@ async def stats_table(member: disnake.Member) -> str:
     assert isinstance(stats, dict)
 
     stats = list(stats.items())
-    # list of tuple (tag, tag_stats)
-
     stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
-    # sort stats in decreasing order of elo and rr
-
     wins = [x for x in gitlog.fetch_logs(member.id) if x['status'] == "Ok"]
-    # list of all log entries with status "Ok"
 
     matrix = []
     for tag, x in stats:
