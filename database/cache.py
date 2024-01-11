@@ -49,7 +49,7 @@ class problemdat:
             x for x in problemdat.problems
             if (not contest_id or x.contestId == contest_id)
         ]
-        if args: SubFilter(args).filter_problems(resp)
+        return resp if not args else SubFilter(args).filter_problems(resp)
     
     @staticmethod
     async def self_cache():

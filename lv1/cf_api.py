@@ -217,5 +217,5 @@ class contest:
     @staticmethod
     async def list() -> list[Contest]:
         params = {}
-        resp = await _query_api('contest.list', params, )
+        resp = await _query_api('contest.list', params)
         return [make_from_dict(Contest, contest_dict) for contest_dict in resp]
