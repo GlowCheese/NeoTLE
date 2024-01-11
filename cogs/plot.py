@@ -403,12 +403,13 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         CHUNK_SIZE = 100
         result: list[dict] = []
+        args = f"+ac +unique +rated df>={since}"
         for cfuser in cfusers:
             count = points = average = 0
 
             for start in range(1, 9999, CHUNK_SIZE):
-                chunk = await cf_api.user.status(handle=cfuser.handle, from_=start, count=CHUNK_SIZE, silent=True)
-                SubFilter(f"+ac +unique +rated df>={since}").filter_submissions(chunk)
+                chunk = await cf_api.user.status(
+                    cfuser.handle, from_=start, count=CHUNK_SIZE, args=args)
                 if not chunk: break
 
                 count += len(chunk)
@@ -457,8 +458,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         changes: list[list[RatingChange]] = []
         for handle in handles:
-            rating_changes = await cf_api.user.rating(handle=handle, silent=True)
-            SubFilter(period).filter_rating_changes(rating_changes)
+            rating_changes = await cf_api.user.rating(handle, args=period)
             if not rating_changes: raise HandleNotRated(handle)
 
             if '+peak' in args:
@@ -499,10 +499,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
             cfuser = userdat.get(user_id=inter.author.id)
             handle = cfuser.handle
         else:
-            cfuser, = await cf_api.user.info(handles=[handle], silent=True)
+            cfuser, = await cf_api.user.info([handle])
 
-        submissions = await cf_api.user.status(handle=handle, silent=True)
-        SubFilter(f"+rated +contest {period}").filter_submissions(submissions)
+        submissions = await cf_api.user.status(handle, args=f"+rated +contest {period}")
 
         regular, fullsolves, nosolves = [], [], []
         subs_by_contest = Submission.classify_by_contest(submissions)
@@ -548,12 +547,11 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         if handles: handles = handles.split()
         else: handles = [userdat.get(user_id=inter.author.id).handle]
 
-        if '+contest' not in args and '+virtual' not in args: args += ' +contest +virtual'
-        resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
+        args += f" {period} +rated +ac +unique"
+        if '+contest' not in args and '+virtual' not in args:
+            args += ' +contest +virtual'
+        resp = [await cf_api.user.status(handle, args=args) for handle in handles]
         
-        filt = SubFilter(f"{args} {period} +rated +ac +unique")
-        for x in resp: filt.filter_submissions(x)
-
         image = _plot_speed(resp, handles)
 
         embed = embed_random(title='Plot of average time spent on a problem')
@@ -587,7 +585,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         resp: list[list[RatingChange]] = []
         for handle in handles:
-            changes = await cf_api.user.rating(handle=handle, silent=True)
+            changes = await cf_api.user.rating(handle)
             if not changes: raise HandleNotRated(handle)
             resp.append(changes)
 
@@ -632,7 +630,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         all_solved_subs: list[list[Submission]] = []
         for handle in handles:
-            submissions = await cf_api.user.status(handle=handle, silent=True)
+            submissions = await cf_api.user.status(handle)
             filt.filter_submissions(submissions)
             if not submissions: raise OrdinaryError(f'No problems solved by `{handle}`')
 
@@ -663,7 +661,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
         args = args.split() if args else []
         
-        rating_changes = await cf_api.contest.ratingChanges(contest_id=contest_id, silent=True)
+        rating_changes = await cf_api.contest.ratingChanges(contest_id)
         if '+server' in args:
             handles = [f"!{user.handle}" for _, user in userdat.fetch_guild_users(guild=inter.guild)]
             SubFilter(" ".join(handles)).filter_rating_changes(rating_changes)
@@ -701,7 +699,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         filt = SubFilter(f"{period} +ac +unique")
         filt.types = _get_party_types([])
 
-        resp = [await cf_api.user.status(handle=handle, silent=True) for handle in handles]
+        resp = [await cf_api.user.status(handle) for handle in handles]
         for submissions in resp: filt.filter_submissions(submissions)
 
         image = _plot_hist(handles, resp, filt.types, phase_time)

@@ -27,7 +27,7 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
     # check if challenge status is still ongoing
     if gitlog.get_active_problem(user.id) != prob: return
 
-    submissions = await cf_api.user.status(handle=cfuser.handle, count=100, silent=True)
+    submissions = await cf_api.user.status(cfuser.handle, count=100)
     submissions = [
         sub for sub in submissions
         if sub.verdict == "OK"
@@ -252,7 +252,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         tag = gitgud.get_info(user_id)['curr_tag']
         cfuser = userdat.get(user_id=user_id)
 
-        for sub in await cf_api.user.status(handle=cfuser.handle, count=100, silent=True):
+        for sub in await cf_api.user.status(cfuser.handle, count=100):
             if sub.verdict == "OK" and sub.problem.long_name == prob['name']:
                 finish_time = sub.creationTimeSeconds
                 embeds = await gitgud_ok(user_id, cfuser, prob, tag, finish_time)

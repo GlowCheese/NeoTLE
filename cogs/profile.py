@@ -68,7 +68,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
         handle = await cf_api.handle_unmagic(handle)
         self._check_handle_availability(member.id, handle)
-        cfuser, = await cf_api.user.info(handles=[handle], silent=True)
+        cfuser, = await cf_api.user.info([handle])
 
         userdat.set_handle(member.id, cfuser)
         await inter.send(embed = self._profile_embed(member, cfuser))
@@ -87,7 +87,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
         handle = await cf_api.handle_unmagic(handle)
         self._check_handle_availability(inter.author.id, handle)
-        cfuser, = await cf_api.user.info(handles=[handle], silent=True)
+        cfuser, = await cf_api.user.info([handle])
         
         problem: Problem = None
         if problems := await find_problem([handle], "r<=1200"):
@@ -145,8 +145,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
             cancel_wait.cancel()
             since = (dt.datetime.now() - dt.timedelta(seconds=60)).timestamp()
-            submissions = await cf_api.user.status(handle=handle, count=5, silent=True)
-            SubFilter(f"+ce df>={since}").filter_submissions(submissions)
+            submissions = await cf_api.user.status(handle, count=5, args=f"+ce df>={since}")
             
             if any(sub.problem.alias == problem.alias for sub in submissions):
                 userdat.set_handle(inter.author.id, cfuser)

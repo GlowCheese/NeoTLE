@@ -83,7 +83,7 @@ class SubFilter:
         return rest
     
 
-    def filter_problems(self, problems: list[Problem]):
+    def filter_problems(self, problems: list[Problem]) -> list[Problem]:
         clone = problems.copy()
         problems.clear()
 
@@ -97,8 +97,10 @@ class SubFilter:
 
             problems.append(p)
 
+        return problems
 
-    def filter_submissions(self, submissions: list[Submission]):
+
+    def filter_submissions(self, submissions: list[Submission]) -> list[Submission]:
         clone, vis = submissions.copy(), set()
         submissions.clear()
 
@@ -120,7 +122,9 @@ class SubFilter:
             submissions.append(s)
             if self.unique: vis.add(s.problem.alias)
 
-    def filter_rating_changes(self, rating_changes: list[RatingChange]):
+        return submissions
+
+    def filter_rating_changes(self, rating_changes: list[RatingChange]) -> list[RatingChange]:
         clone = rating_changes.copy()
         rating_changes.clear()
 
@@ -132,3 +136,5 @@ class SubFilter:
             if self.handles and r.handle not in self.handles: continue
 
             rating_changes.append(r)
+
+        return rating_changes

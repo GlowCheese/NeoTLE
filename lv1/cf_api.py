@@ -3,6 +3,8 @@ import logging
 import aiohttp
 import functools
 
+from lv0.subfilter import SubFilter
+
 logger = logging.getLogger(__name__)
 
 
@@ -53,12 +55,11 @@ async def handle_unmagic(handle) -> str:
 """ ================================================= """
 
 @cf_ratelimit
-async def _query_api(path, data=None, silent=False):
+async def _query_api(path, data=None):
     url = f'https://codeforces.com/api/{path}'
 
     try:
         headers = {'Accept-Encoding': 'gzip'}
-        if not silent: logger.info(f'Querying CF API at {url} with {data}')
 
         async with aiohttp.ClientSession() as session:
             async with session.post(url, data=data, headers=headers) as resp:
@@ -83,11 +84,11 @@ async def _query_api(path, data=None, silent=False):
 
 class problemset:
     @staticmethod
-    async def problems(*, tags=None, silent=False) -> tuple[list[Problem], list[ProblemStatistics]]:
+    async def problems(*, tags=None) -> tuple[list[Problem], list[ProblemStatistics]]:
         params = {}
         if tags is not None:
             params['tags'] = ';'.join(tags)
-        resp = await _query_api('problemset.problems', params, silent)
+        resp = await _query_api('problemset.problems', params)
         problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
         problemstats = [make_from_dict(ProblemStatistics, problemstat_dict) for problemstat_dict in
                         resp['problemStatistics']]
@@ -95,12 +96,12 @@ class problemset:
     
 class user:
     @staticmethod
-    async def info(*, handles: list[str], silent: bool = False) -> list[User]:
+    async def info(handles: list[str]) -> list[User]:
         params = {'handles': ';'.join(handles)}
 
         while True:
             try:
-                resp = await _query_api('user.info', params, silent)
+                resp = await _query_api('user.info', params)
                 break
             except TrueApiError as e:
                 if 'not found' in e.comment:
@@ -119,12 +120,12 @@ class user:
         return result
     
     @staticmethod
-    async def rating(*, handle: str, silent: bool = False) -> list[RatingChange]:
+    async def rating(handle: str, args: str = None) -> list[RatingChange]:
         params = {'handle': handle}
 
         while True:
             try:
-                resp = await _query_api('user.rating', params, silent)
+                resp = await _query_api('user.rating', params)
                 break
             except TrueApiError as e:
                 if 'should contain' in e.comment:
@@ -134,10 +135,11 @@ class user:
                 else:
                     raise
         
-        return [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
-    
+        resp = [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
+        return resp if not args else SubFilter(args).filter_rating_changes(resp)
+
     @staticmethod
-    async def status(*, handle: str, from_=None, count=None, silent=False) -> list[Submission]:
+    async def status(handle: str, *, from_=None, count=None, args: str = None) -> list[Submission]:
         params = {'handle': handle}
         if from_ is not None:
             params['from'] = from_
@@ -146,7 +148,7 @@ class user:
         
         while True:
             try:
-                resp = await _query_api('user.status', params, silent)
+                resp = await _query_api('user.status', params)
                 break
             except TrueApiError as e:
                 if 'should contain' in e.comment:
@@ -161,11 +163,13 @@ class user:
             submission['author']['members'] = [make_from_dict(Member, member)
                                                for member in submission['author']['members']]
             submission['author'] = make_from_dict(Party, submission['author'])
-        return [make_from_dict(Submission, submission_dict) for submission_dict in resp]
+        
+        resp = [make_from_dict(Submission, submission_dict) for submission_dict in resp]
+        return resp if not args else SubFilter(args).filter_submissions(resp)
 
 class contest:
     @staticmethod
-    async def standings(*, contest_id, from_=None, count=None, handles=None, room=None,
+    async def standings(contest_id, *, from_=None, count=None, handles=None, room=None,
                         show_unofficial=None) -> tuple[Contest, list[Problem], list[RanklistRow]]:
         params = {'contestId': contest_id}
         if from_ is not None:
@@ -196,20 +200,22 @@ class contest:
         return contest_, problems, ranklist
     
     @staticmethod
-    async def ratingChanges(*, contest_id: int, silent: bool = False) -> list[RatingChange]:
-        params = {'contestId': contest_id}
+    async def ratingChanges(contest_id: int, *, args: str = None) -> list[RatingChange]:
         try:
-            resp = await _query_api('contest.ratingChanges', params, silent)
+            params = {'contestId': contest_id}
+            resp = await _query_api('contest.ratingChanges', params)
         except TrueApiError as e:
             if 'not found' in e.comment:
                 raise ContestNotFoundError(e.comment, contest_id)
             if 'Rating changes are unavailable' in e.comment:
                 raise RatingChangesUnavailable(e.comment, contest_id)
             raise
-        return [make_from_dict(RatingChange, change_dict) for change_dict in resp]
+
+        resp = [make_from_dict(RatingChange, change_dict) for change_dict in resp]
+        return resp if not args else SubFilter(args).filter_rating_changes(resp)
     
     @staticmethod
-    async def list(*, silent=False) -> list[Contest]:
+    async def list() -> list[Contest]:
         params = {}
-        resp = await _query_api('contest.list', params, silent=silent)
+        resp = await _query_api('contest.list', params, )
         return [make_from_dict(Contest, contest_dict) for contest_dict in resp]

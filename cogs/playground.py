@@ -144,10 +144,8 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             cfuser = userdat.get(user_id=inter.author.id)
             handle = cfuser.handle
 
-        filt = SubFilter("+ac +unique")
-        hardest = 'hardest' in filt.parse(f"{args} {period}")
-        submissions = await cf_api.user.status(handle=handle, silent=True)
-        filt.filter_submissions(submissions)
+        hardest = 'hardest' in args
+        submissions = await cf_api.user.status(handle, args=f"{args} {period} +ac +unique")
 
         if not submissions:
             await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))

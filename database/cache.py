@@ -1,11 +1,11 @@
 import logging
 import asyncio
 
-
 from lv1 import cf_api
 from lv0.components import * 
 from lv0.error_handler import *
 from lv0.paginator import chunkify
+from lv0.subfilter import SubFilter
 from database.firebase import users
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ class contestdat:
     @staticmethod
     async def self_cache():
         try:
-            contestdat.contests = await cf_api.contest.list(silent=True)
+            contestdat.contests = await cf_api.contest.list()
         except Exception as e:
             logger.error(f'Unable to cache contests: {e!r}')
             raise
@@ -44,16 +44,17 @@ class problemdat:
     problems: list[Problem] = []
 
     @staticmethod
-    def get(*, contest_id: int = None) -> list[Problem]:
-        return [
+    def get(*, contest_id: int = None, args: str = None) -> list[Problem]:
+        resp = [
             x for x in problemdat.problems
             if (not contest_id or x.contestId == contest_id)
         ]
+        if args: SubFilter(args).filter_problems(resp)
     
     @staticmethod
     async def self_cache():
         try:
-            problemdat.problems, _ = await cf_api.problemset.problems(silent=True)
+            problemdat.problems, _ = await cf_api.problemset.problems()
         except Exception as e:
             logger.error(f'Unable to cache problemset: {e!r}')
             raise
@@ -110,7 +111,7 @@ class userdat:
 
         for chunk in chunkify(user_pairs, 100):
             handles = [x[1] for x in chunk]
-            resp = await cf_api.user.info(handles=handles, silent=True)
+            resp = await cf_api.user.info(handles)
 
             for (user_id, handle), cfuser in zip(chunk, resp):
                 if handle == cfuser.handle: continue
