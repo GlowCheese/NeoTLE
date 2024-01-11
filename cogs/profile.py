@@ -42,7 +42,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
         last_active = time.time() - cfuser.lastOnlineTimeSeconds
         if last_active < 3600: last_active = "Online now"
-        else: last_active = pretty_time_format(last_active, only_most_significant=True)
+        else: last_active = pretty_time_format(last_active, significant=1)
 
         return embed.set_footer(text=f"Last active: {last_active}", icon_url=member.display_avatar)
 

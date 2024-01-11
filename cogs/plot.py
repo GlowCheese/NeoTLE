@@ -588,6 +588,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         resp: list[list[RatingChange]] = []
         for handle in handles:
             changes = await cf_api.user.rating(handle=handle, silent=True)
+            if not changes: raise HandleNotRated(handle)
             resp.append(changes)
 
         # extract last rating before corrections
