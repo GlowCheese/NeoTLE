@@ -7,9 +7,6 @@ import firebase_admin
 
 from google.cloud.firestore_v1 import Client
 from firebase_admin import credentials, firestore
-from google.cloud.firestore_v1.query import Query
-from google.cloud.firestore_v1.query import DocumentSnapshot
-
 
 from lv0.components import Problem
 from lv0.constants import CREDENTIALS
@@ -219,21 +216,18 @@ class gitgud:
     db = _client.collection('gitgud')
 
     @staticmethod
-    def new_user(user_id: int, ielo: int):
+    def new_user(user_id: int, elo: int):
         """
         Create new gitgud user.
         """
 
-        stats = {tag: {
-            "elo": ielo, "rr": 0, "tries": 0,
-            "streak": 0, "coef": 0, "cnt": 0
-        } for tag in GITGUD_TAGS}
+        stats = { "elo": elo, "rr": 0, "tries": 0, "streak": 0, "coef": 0}
 
         gitgud.db.document(str(user_id)).set({
             'prev_tag': None,
             'curr_tag': None,
             'logs': [],
-            'statistics': stats,
+            'statistics': { tag: stats for tag in GITGUD_TAGS },
         })
 
 
@@ -296,20 +290,16 @@ class gitgud:
                 delta = max(delta, -stats['rr'])
 
         stats['rr'] += delta
-        if w: stats['streak'] += 1
-        else: stats['cnt'] = stats['streak'] = 0
+        stats['streak'] = w * (stats['streak'] + 1)
 
         if stats['rr'] >= _MAX_RR:
             stats['elo'] += 100
             stats['rr'] -= _MAX_RR
             
-            if randnum >= 1: pass
-            elif stats['cnt'] == 2:
+            if randnum >= 0: pass
+            if stats['streak'] >= 7:
                 delta += 80
-                stats['cnt'] = 1
                 stats['elo'] += 100
-            else:
-                stats['cnt'] += 1
 
         elif stats['rr'] < 0:
             stats['elo'] -= 100
