@@ -16,6 +16,7 @@ class Help(commands.Cog):
         self.bot = bot
 
     @commands.slash_command()
+    @commands.bot_has_permissions(add_reactions=True)
     async def help(self, inter: disnake.ApplicationCommandInteraction,
                    plugin: commands.option_enum(_COGS_NAMES) = None):
         """
@@ -43,7 +44,7 @@ class Help(commands.Cog):
         # create embed
         embed = embed_cheese()
         avatar = self.bot.user.display_avatar
-        embed.set_author(name = 'TLE Plugins Commands', icon_url = avatar)
+        embed.set_author(name = 'NeoTLE Plugins Commands', icon_url = avatar)
         for name in _COGS_NAMES:
             embed.add_field(name = name, value = f"`/help {name.lower()}`")
 

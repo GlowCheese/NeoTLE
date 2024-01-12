@@ -79,6 +79,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
 
     @tle.sub_command(description='Update roles for Codeforces handles')
     @is_admin()
+    @commands.bot_has_permissions(manage_roles=True)
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 

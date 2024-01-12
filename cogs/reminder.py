@@ -416,6 +416,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
     async def clist(self, inter: disnake.ApplicationCommandInteraction):
         pass
 
+    @commands.bot_has_permissions(add_reactions=True)
     @clist.sub_command(description='List future contests')
     async def future(self, inter: disnake.ApplicationCommandInteraction):
         """List future contests."""
@@ -426,6 +427,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             inter, contests, title='Future contests',
             empty_msg='No future contests scheduled')
 
+    @commands.bot_has_permissions(add_reactions=True)
     @clist.sub_command(description='List active contests')
     async def active(self, inter):
         """List active contests."""
@@ -436,6 +438,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             inter, contests, title='Active contests',
             empty_msg='No contests currently active')
 
+    @commands.bot_has_permissions(add_reactions=True)
     @clist.sub_command(description='List recent finished contests')
     async def finished(self, inter):
         """List recently concluded contests."""

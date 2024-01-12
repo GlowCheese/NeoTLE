@@ -54,7 +54,7 @@ def handle_check():
 #    ADMIN CHECK    #
 #-------------------#
 
-def is_admin(message: str = None):
+def is_admin():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
@@ -67,9 +67,8 @@ def is_admin(message: str = None):
                 or inter.author.guild_permissions.administrator
             ):
                 return await fun(self, inter, *args, **kwargs)
-            embeds = [embed_alert(description="Administrator permission is required to use this command")]
-            if message: embeds.append(embed_white(description=message))
-            await inter.send(embeds=embeds, ephemeral=True)
+            desc="Administrator permission is required to use this command"
+            await inter.send(embed=embed_alert(description=desc), ephemeral=True)
         return f
     return guard
 

@@ -12,9 +12,9 @@ from lv1 import clist_api
 from lv0.error_handler import *
 
 
-""" ================================================== """
-""" |                 BOT DEFINITION                 | """
-""" ================================================== """
+""" =================================================== """
+""" |                 BOT DECLARATION                 | """
+""" =================================================== """
 
 if BOT_TOKEN is None: print('Token required'); exit(0)
 intents = disnake.Intents.default(); intents.members = True

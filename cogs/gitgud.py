@@ -275,6 +275,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
     @commands.slash_command(description="Show gitgud history")
     @gitgud_register()
+    @commands.bot_has_permissions(add_reactions=True)
     async def gitlog(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         """
         Parameters
