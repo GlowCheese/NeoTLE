@@ -45,10 +45,10 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
 
 
 async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> list[disnake.Embed]:
-    tag: str = gitgud.get_info(user_id)['curr_tag']
-    old_stats = gitgud.get_info(user_id)['statistics'][tag]
+    tag: str = gitgud.fetch(user_id)['curr_tag']
+    old_stats = gitgud.fetch(user_id)['statistics'][tag]
     delta = gitgud.end(user_id, finish_time)
-    new_stats = gitgud.get_info(user_id)['statistics'][tag]
+    new_stats = gitgud.fetch(user_id)['statistics'][tag]
 
     embeds = []
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
@@ -77,10 +77,10 @@ async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_
 
 
 async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> list[disnake.Embed]:
-    tag: str = gitgud.get_info(user_id)['curr_tag']
-    old_stats = gitgud.get_info(user_id)['statistics'][tag]
+    tag: str = gitgud.fetch(user_id)['curr_tag']
+    old_stats = gitgud.fetch(user_id)['statistics'][tag]
     delta = gitgud.end(user_id)
-    new_stats = gitgud.get_info(user_id)['statistics'][tag]
+    new_stats = gitgud.fetch(user_id)['statistics'][tag]
 
     embeds = []
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
@@ -100,7 +100,7 @@ async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> li
 
 
 async def stats_table(member: disnake.Member) -> str:
-    stats = gitgud.get_info(member.id)['statistics']
+    stats = gitgud.fetch(member.id)['statistics']
     assert isinstance(stats, dict)
 
     stats = list(stats.items())
@@ -157,7 +157,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             return await inter.send(embed=embed_alert(description=desc))
         
         # fetch user's gitgud information
-        info = gitgud.get_info(user_id)
+        info = gitgud.fetch(user_id)
         if not tag: tag = gitgud.next_tag(user_id)
         stats = info['statistics'][tag]
         rating = max(800, min(3500, stats['elo']))
@@ -239,7 +239,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             desc = "You don't have any active challenge."
             return await inter.send(embed=embed_alert(description=desc))
         
-        tag = gitgud.get_info(user_id)['curr_tag']
+        tag = gitgud.fetch(user_id)['curr_tag']
         cfuser = userdat.get(user_id=user_id)
 
         for sub in await cf_api.user.status(cfuser.handle, count=100):
@@ -264,7 +264,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             desc = "You don't have any active challenge"
             return await inter.send(embed=embed_alert(description=desc))
         
-        tag = gitgud.get_info(user_id)['curr_tag']
+        tag = gitgud.fetch(user_id)['curr_tag']
         cfuser = userdat.get(user_id=user_id)
 
         await inter.send(embeds=await gitgud_fail(user_id, cfuser, prob, tag))

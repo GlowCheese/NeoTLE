@@ -26,11 +26,18 @@ if not firebase_admin._apps:
     firebase_admin.initialize_app(_cred)
 _client: Client = firestore.client()
 
+
+# constants
+_MAX_RR, _AVG_DELTA, _INITIAL_TRIES = 80, 20, 10
+GITGUD_TAGS = "probabilities;brute force;geometry;dp;" \
+    "combinatorics;graphs;interactive;math;matrices;" \
+    "data structures;strings;games;greedy".split(";")
+
     
 
-#------------------#
-# users db methods #
-#------------------#
+#----------------#
+# users db class #
+#----------------#
     
 class users:
     db = _client.collection('users')
@@ -93,9 +100,9 @@ class users:
     
 
 
-#-------------------#
-# gitlog db methods #
-#-------------------#
+#-----------------#
+# gitlog db class #
+#-----------------#
 
 class gitlog:
     db = _client.collection('gitlog')
@@ -200,20 +207,13 @@ class gitlog:
 
 
 
-#-------------------#
-# gitgud db methods #
-#-------------------#
-
-_MAX_RR = 80
-_AVG_DELTA = 20
-_INITIAL_TRIES = 10
-GITGUD_TAGS = "probabilities;brute force;geometry;dp;" \
-    "combinatorics;graphs;interactive;math;matrices;" \
-    "data structures;strings;games;greedy".split(";")
-
+#-----------------#
+# gitgud db class #
+#-----------------#
 
 class gitgud:
     db = _client.collection('gitgud')
+
 
     @staticmethod
     def new_user(user_id: int, elo: int):
@@ -277,17 +277,17 @@ class gitgud:
         if w: gitlog.update_log_status(user_id, "Ok", finish_time)
         else: gitlog.update_log_status(user_id, "Fail")
 
-        info = gitgud.get_info(user_id)
+        info = gitgud.fetch(user_id)
 
         delta = 0
         stats = info['statistics'][info['curr_tag']]
 
         randnum = random.randint(-3, 3)
-        if w: delta = max(4, _AVG_DELTA + 3*stats['coef'] + randnum)
-        else:
+        if not w:
             delta = min(-4, -_AVG_DELTA + 3*stats['coef'] + randnum)
             if stats['rr'] > 0 or stats['elo'] == 800:
                 delta = max(delta, -stats['rr'])
+        else: delta = max(4, _AVG_DELTA + 3*stats['coef'] + randnum)
 
         stats['rr'] += delta
         stats['streak'] = w * (stats['streak'] + 1)
@@ -332,7 +332,7 @@ class gitgud:
         
     
     @staticmethod
-    def get_info(user_id: int) -> dict | None:
+    def fetch(user_id: int) -> dict | None:
         """
         Return a `dict` containing gitgud info of current `user_id`.
         """
@@ -342,12 +342,13 @@ class gitgud:
 
 
 
-#------------------#
-# reminder methods #
-#------------------#
+#----------------#
+# reminder class #
+#----------------#
 
 class reminder:
     db = _client.collection('reminder')
+
 
     @staticmethod
     def create(guild_id: int, channel_id: int, role_id: int, before: int, timezone: str):
@@ -386,6 +387,7 @@ class reminder:
         if timezone is not None:
             docref.update({'timezone': timezone})
 
+
     @staticmethod
     def fetch(guild_id: int) -> dict[str, int | str] | None:
         """
@@ -395,6 +397,7 @@ class reminder:
         doc = reminder.db.document(str(guild_id)).get()
         return doc.to_dict() if doc.exists else None
     
+
     @staticmethod
     def remove(guild_id: int):
         """
@@ -402,3 +405,62 @@ class reminder:
         """
 
         reminder.db.document(str(guild_id)).delete()
+
+
+
+#---------------#
+# duelist class #
+#---------------#
+
+class duelist:
+    db = _client.collection('duelist')
+
+
+    @staticmethod
+    def create_new(user_id: int, elo: int):
+        """
+        Create new duelist profile.
+        """
+
+        duelist.db.document(str(user_id)).set({
+            'elo': elo,
+            'wins': 0,
+            'losses': 0,
+            'draws': 0,
+            'fans': 0,
+            'views': 0,
+            'logs': []
+        })
+
+    
+    @staticmethod
+    def fetch(user_id: int) -> dict | None:
+        """
+        Return duelist info for specified `user_id`.
+        """
+
+        doc = duelist.db.document(str(user_id)).get()
+        return doc.to_dict()
+    
+
+    @staticmethod
+    def update(user_id: int, *,
+               delta: int = 0,
+               result: str = None,
+               new_fans: int = 0,
+               new_views: int = 0):
+        """
+        Update duelist info for specified `user_id`.
+        """
+
+        docref = duelist.db.document(str(user_id))
+
+        if result == "win":
+            docref.update({'wins': firestore.Increment(1)})
+        elif result == "loss":
+            docref.update({'losses': firestore.Increment(1)})
+        elif result == "draw":
+            docref.update({'draws': firestore.Increment(1)})
+        docref.update({'elo': firestore.Increment(delta)})
+        docref.update({'fans': firestore.Increment(new_fans)})
+        docref.update({'views': firestore.Increment(new_views)})
