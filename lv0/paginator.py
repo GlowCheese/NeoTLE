@@ -8,7 +8,6 @@ from disnake.ext import commands
 logger = logging.getLogger(__name__)
 
 
-
 def chunkify(sequence: list[any], chunk_size: int) -> list[list[any]]:
     """Utility method to split a sequence into fixed size chunks."""
     return [sequence[i: i + chunk_size] for i in range(0, len(sequence), chunk_size)]

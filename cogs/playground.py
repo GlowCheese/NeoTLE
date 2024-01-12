@@ -7,18 +7,10 @@ from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
 
+from lv0 import *
 from lv1 import cf_api
-from lv0.common import *
 from lv1.wrapper import *
-from lv0 import constants
-from lv0.subfilter import *
-from lv0.paginator import *
 from database.cache import *
-from lv0.components import *
-from lv0.embeds_etc import *
-from lv0.time_utils import *
-from lv0.graphs_utils import *
-from lv0.error_handler import *
 from lv1.api_utils import find_problem
 
 logger = logging.getLogger(__name__)
@@ -27,7 +19,7 @@ logger = logging.getLogger(__name__)
 class Playground(commands.Cog, description = "Miscellaneous entertaining commands"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
-        self.font = ImageFont.truetype(constants.CJK_REGULAR, size=150)
+        self.font = ImageFont.truetype(CJK_REGULAR, size=150)
 
     @commands.slash_command(description = "Suggest Codeforces problem")
     async def gimme(self, inter: disnake.ApplicationCommandInteraction,

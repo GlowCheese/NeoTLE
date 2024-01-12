@@ -12,15 +12,9 @@ from matplotlib import lines as mlines
 from PIL import Image, ImageFont, ImageDraw
 from matplotlib.ticker import MultipleLocator
 
+from lv0 import *
 from lv1 import cf_api
-from lv0.common import *
 from database.cache import *
-from lv0.embeds_etc import *
-from lv0.time_utils import *
-from lv0.graphs_utils import *
-from lv0.error_handler import *
-import lv0.constants as constants
-from lv0.subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
 
@@ -384,7 +378,7 @@ def _plot_visualrank(title: str, rating_changes: list[RatingChange]):
 class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
     def __init__(self, bot: commands.AutoShardedInteractionBot) -> None:
         self.bot = bot
-        self.font = ImageFont.truetype(constants.CJK_BOLD, size=26)
+        self.font = ImageFont.truetype(CJK_BOLD, size=26)
 
 
     @commands.slash_command(description="Plot group")

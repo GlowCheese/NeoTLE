@@ -4,7 +4,7 @@ from .embeds_etc import *
 from disnake.ext import commands
 
 logger = logging.getLogger(__name__)
-mp_api = {'cf': 'Codeforces API', 'clist': 'Clist API'}
+_api_map = {'cf': 'Codeforces API', 'clist': 'Clist API'}
 
 
 class OrdinaryError(commands.CommandError):
@@ -21,12 +21,12 @@ class TrueApiError(OrdinaryError):
 class ApiClientError(OrdinaryError):
     """An error caused by a request to the API failing."""
     def __init__(self, resource: str):
-        resource = mp_api[resource]
+        resource = _api_map[resource]
         super().__init__(f'Error connecting to {resource}')
 
 class CallLimitError(TrueApiError):
     def __init__(self, resource: str, comment=None):
-        resource = mp_api[resource]
+        resource = _api_map[resource]
         super().__init__(comment, f'{resource} call limit exceeded')
 
 class HandleNotFoundError(OrdinaryError):

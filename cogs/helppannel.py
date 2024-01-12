@@ -3,9 +3,8 @@ import logging
 from disnake import OptionType
 from disnake.ext import commands
 
-from lv0 import paginator
+from lv0 import *
 from lv1.wrapper import *
-from lv0.embeds_etc import *
 
 logger = logging.getLogger(__name__)
 _COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile", "Reminder"]

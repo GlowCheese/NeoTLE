@@ -3,10 +3,8 @@ import disnake
 import logging
 from disnake.ext import commands
 
+from lv0 import *
 from lv1.wrapper import *
-from lv0.time_utils import *
-from lv0.components import *
-from lv0.embeds_etc import *
 from database.cache import userdat
 from database.firebase import users
 

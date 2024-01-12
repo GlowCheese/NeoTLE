@@ -8,8 +8,8 @@ from zipfile import ZipFile
 
 
 logger = logging.getLogger(__name__)
-FONTS = [constants.CJK_BOLD, constants.CJK_REGULAR]
-URL_BASE = 'https://noto-website-2.storage.googleapis.com/pkgs/'
+_FONTS = [constants.CJK_BOLD, constants.CJK_REGULAR]
+_URL_BASE = 'https://noto-website-2.storage.googleapis.com/pkgs/'
 
 def _unzip(font, archive):
     with ZipFile(archive) as zipfile:
@@ -20,10 +20,10 @@ def _unzip(font, archive):
 def _download(font_path):
     font = os.path.basename(font_path)
     logger.info(f'Downloading font `{font}`.')
-    with urllib.request.urlopen(f'{URL_BASE}{font}.zip') as resp:
+    with urllib.request.urlopen(f'{_URL_BASE}{font}.zip') as resp:
         _unzip(font, BytesIO(resp.read()))
 
 def maybe_download():
-    for font_path in FONTS:
+    for font_path in _FONTS:
         if not os.path.isfile(font_path):
             _download(font_path)
