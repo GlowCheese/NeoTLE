@@ -10,8 +10,10 @@ from disnake.ext import commands
 from collections import defaultdict
 
 from lv0 import *
+from lv1 import cf_api
 from lv1.wrapper import *
 import lv1.clist_api as clist
+from database.firebase import users
 from database.firebase import reminder
 
 logger = logging.getLogger(__name__)
@@ -28,9 +30,16 @@ def _contest_start_time_format(contest, tz):
     tz_abbr = pytz.timezone(tz).localize(dt.datetime.now()).tzname()
     return f'{start.strftime("%d %b %y, %H:%M")} ({tz_abbr})'
 
-def _contest_duration_format(contest):
+def _round_duration_format(contest):
     duration_days, duration_hrs, duration_mins, _ = time_format(
         contest.duration.total_seconds())
+    duration = f'{duration_hrs}h {duration_mins}m'
+    if duration_days > 0:
+        duration = f'{duration_days}d ' + duration
+    return duration
+
+def _contest_duration_format(contest):
+    duration_days, duration_hrs, duration_mins, _ = time_format(contest.durationSeconds)
     duration = f'{duration_hrs}h {duration_mins}m'
     if duration_days > 0:
         duration = f'{duration_days}d ' + duration
@@ -48,7 +57,7 @@ def _get_embed_fields_from_contests(contests, localtimezone):
     infos = [(contest.name,
               _contest_start_time_format(contest,
                                          localtimezone),
-              _contest_duration_format(contest),
+              _round_duration_format(contest),
               contest.url) for contest in contests]
     max_duration_len = max(len(duration) for _, _, duration, _ in infos)
 
@@ -92,9 +101,6 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         self.finished_contests = None
         self.task_map = defaultdict(list)
         self.start_time_map = defaultdict(list)
-
-        self.member_converter = commands.MemberConverter()
-        self.role_converter = commands.RoleConverter()
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -444,6 +450,223 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await self._send_contest_list(
             inter, contests, title='Recently finished contests',
             empty_msg='No finished contests found')
+        
+    @commands.bot_has_permissions(add_reactions=True)
+    @commands.slash_command(description="Show ranklist for given contest")
+    async def ranklist(
+        self, inter: disnake.ApplicationCommandInteraction,
+        contest_id: commands.Range[int, 1, ...] = None, args: str = ""
+    ):
+        """
+        Parameters
+        ----------
+        contest_id: Contest's ID (or ongoing contest if blank)
+        args: (server) (!handles...)
+        """
+        await inter.response.defer()
+
+        if not contest_id:
+            if self.active_contests:
+                contest_id = self.active_contests[0].id
+            else:
+                desc = 'No contests currently running.'
+                embed = embed_neutral(description=desc)
+                return await inter.edit_original_message(embed=embed)
+            
+        filt = SubFilter()
+        if server := 'server' in filt.parse(args):
+            for userid, cfuser in userdat._users:
+                if inter.guild.get_member(userid):
+                    filt.handles.append(cfuser.handle)
+
+        if not filt.handles and server:
+            desc = "No member of this server has participated in this contest."
+            await inter.edit_original_message(embed=embed_neutral(description=desc))
+            return
+
+        contest, problems, ranklist = await cf_api.contest.standings(contest_id)
+        if contest.phase == 'BEFORE':
+            raise OrdinaryError(f'Contest `{contest.name}` has not started.')
+
+        ratingChanges = None
+        rated = predicted = False
+        delta_by_handle = {}
+        try:
+            ratingChanges = await cf_api.contest.ratingChanges(contest_id)
+            rated = True
+            delta_by_handle = {
+                change.handle: change.newRating - change.oldRating
+                for change in ratingChanges
+            }
+        except RatingChangesUnavailable:
+            has_teams = any(row.party.teamId is not None for row in ranklist)
+            if not contest.is_nonstandard and not has_teams:
+                predicted = True
+                current_ratings = []
+                all_handles = [row.party.members[0].handle for row in ranklist]
+                for chunk in chunkify(all_handles, 10000):
+                    resp = await cf_api.user.info(handles=chunk)
+                    current_ratings.extend([user.rating for user in resp])
+                standings = []
+                for (row, rating) in zip(ranklist, current_ratings):
+                    assert isinstance(row, RanklistRow)
+                    standings.append((
+                        row.party.members[0].handle,
+                        row.points, row.penalty, rating
+                    ))
+                delta_by_handle = CodeforcesRatingCalculator(standings).calculate_rating_changes()
+        now = time.time()
+
+        #-----------------------#
+        # create embed number 1 #
+        #-----------------------#
+
+        embed = embed_random(title=contest.name, url=contest.url)
+        phase = contest.phase.capitalize().replace('_', ' ')
+        embed.add_field(name='Phase', value=phase)
+        if rated: embed.add_field('Deltas', 'Final')
+        elif predicted: embed.add_field('Deltas', 'Predicted')
+
+        if contest.phase == 'CODING':
+            elapsed = pretty_time_format(now - contest.startTimeSeconds, shorten=True)
+            remaining = pretty_time_format(contest.end_time - now, shorten=True)
+            msg = f'{elapsed} elapsed | {remaining} remaining'
+            embed.add_field(name='Tick tock', value=msg)
+        else:
+            duration = _contest_duration_format(contest)
+            since = pretty_time_format(now - contest.end_time, significant=1)
+            msg = f'Ended {since} ago | Lasted {duration}'
+            embed.add_field(name='When', value=msg, inline=False)
+
+        #-----------------------#
+        # create embed number 2 #
+        #-----------------------#
+
+        temp: list[RanklistRow] = []
+        for row in ranklist:
+            handle = row.party.members[0].handle
+            if not filt.handles or handle in filt.handles:
+                temp.append(row)
+        ranklist = temp
+        filt.handles = [row.party.members[0].handle for row in ranklist]
+
+        if not ranklist:
+            desc = f"None of the handles are present in `{contest.name}`'s ranklist."
+            embed2 = embed_neutral(description=desc)
+            return await inter.edit_original_message(embeds=[embed, embed2])
+        ranklist = ranklist[:100]
+
+        ranklist.sort(key=lambda row: row.rank)
+        
+        deltas = None
+        if rated or predicted:
+            deltas = [delta_by_handle[handle] for handle in filt.handles]
+
+        problem_indices = [problem.index for problem in problems]
+        pages = self._make_standings_pages(contest, problem_indices, ranklist, deltas)
+        await paginate(inter.author, await inter.original_message(), pages, self.bot, [embed]   )
+
+    def _make_standings_pages(self, contest: Contest, problem_indices: list[str], ranklist: list[RanklistRow], deltas=None):
+        pages = []
+        ranklist_chunks = paginator.chunkify(ranklist, 15)
+        num_chunks = len(ranklist_chunks)
+        delta_chunks = paginator.chunkify(deltas, 15) if deltas else [None] * num_chunks
+
+        if contest.type == 'CF':
+            get_table = functools.partial(self._get_cf_or_ioi_standings_table, mode='cf')
+        elif contest.type == 'ICPC':
+            get_table = self._get_icpc_standings_table
+        elif contest.type == 'IOI':
+            get_table = functools.partial(self._get_cf_or_ioi_standings_table, mode='ioi')
+        else:
+            raise OrdinaryError(f'Unexpected contest type {contest.type}')
+
+        num_pages = 1
+        for ranklist_chunk, delta_chunk in zip(ranklist_chunks, delta_chunks):
+            header_style, body_style, header, body = get_table(problem_indices,
+                                                               ranklist_chunk,
+                                                               delta_chunk)
+            t = table.Table(table.Style(header=header_style, body=body_style))
+            t += table.Header(*header)
+            t += table.Line('\N{EM DASH}')
+            for row in body:
+                t += table.Data(*row)
+            t += table.Line('\N{EM DASH}')
+            page_num_footer = f' # Page: {num_pages} / {num_chunks}' if num_chunks > 1 else ''
+
+            # We use yaml to get nice colors in the ranklist.
+            content = f'```yaml\n{t}\n{page_num_footer}```'
+            pages.append(embed_random(description=content))
+            num_pages += 1
+
+        return pages
+    
+    @staticmethod
+    def _get_cf_or_ioi_standings_table(problem_indices, ranklist, deltas=None, *, mode):
+        assert mode in ('cf', 'ioi')
+
+        def maybe_int(value):
+            return int(value) if mode == 'cf' else value
+
+        header_style = '{:>} {:<}    {:^}  ' + '  '.join(['{:^}'] * len(problem_indices))
+        body_style = '{:>} {:<}    {:>}  ' + '  '.join(['{:>}'] * len(problem_indices))
+        header = ['#', 'Handle', '='] + problem_indices
+        if deltas:
+            header_style += '  {:^}'
+            body_style += '  {:>}'
+            header += ['\N{INCREMENT}']
+
+        body = []
+        for row in ranklist:
+            assert isinstance(row, RanklistRow)
+            handle = row.party.members[0].handle
+            handle = shrink(handle, 12)
+            virtual = '#' if row.party.participantType == 'VIRTUAL' else ''
+            tokens = [row.rank, handle + ':' + virtual, maybe_int(row.points)]
+            for problem_result in row.problemResults:
+                score = ''
+                if problem_result.points:
+                    score = str(maybe_int(problem_result.points))
+                tokens.append(score)
+            body.append(tokens)
+
+        if deltas:
+            for tokens, delta in zip(body, deltas):
+                tokens.append('' if delta is None else f'{delta:+}')
+        return header_style, body_style, header, body
+    
+    @staticmethod
+    def _get_icpc_standings_table(problem_indices, ranklist, deltas=None):
+        header_style = '{:>} {:<}    {:^}  {:^}  ' + '  '.join(['{:^}'] * len(problem_indices))
+        body_style = '{:>} {:<}    {:>}  {:>}  ' + '  '.join(['{:<}'] * len(problem_indices))
+        header = ['#', 'Handle', '=', '-'] + problem_indices
+        if deltas:
+            header_style += '  {:^}'
+            body_style += '  {:>}'
+            header += ['\N{INCREMENT}']
+
+        body = []
+        for row in ranklist:
+            assert isinstance(row, RanklistRow)
+            handle = row.party.members[0].handle
+            handle = shrink(handle, 12)
+            virtual = '#' if row.party.participantType == 'VIRTUAL' else ''
+            tokens = [row.rank, handle + ':' + virtual, int(row.points), int(row.penalty)]
+            for problem_result in row.problemResults:
+                score = '+' if problem_result.points else ''
+                if problem_result.rejectedAttemptCount:
+                    penalty = str(problem_result.rejectedAttemptCount)
+                    if problem_result.points:
+                        score += penalty
+                    else:
+                        score = '-' + penalty
+                tokens.append(score)
+            body.append(tokens)
+
+        if deltas:
+            for tokens, delta in zip(body, deltas):
+                tokens.append('' if delta is None else f'{delta:+}')
+        return header_style, body_style, header, body
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

@@ -20,3 +20,6 @@ def translate_tags(arr: list[str]) -> list[str]:
 def make_from_dict(classname, json):
     field_vals = [json.get(field.name) for field in classname.__dataclass_fields__.values()]
     return classname(*field_vals) # helper function to convert a json to dictionary
+
+def shrink(s: str, maxlen: int) -> str:
+    return s if len(s) <= maxlen else s[:maxlen-3] + '...'

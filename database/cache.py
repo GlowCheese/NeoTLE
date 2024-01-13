@@ -62,57 +62,98 @@ class problemdat:
 #---------------#
 
 class userdat:
-    users: list[User] = []
+    _total: int = 0
+    _users: list[(int, User)] = []
+    _from_userid: dict[int, int] = {}
+    _from_handle: dict[str, int] = {}
+
+    @staticmethod
+    def _clear():
+        userdat._total = 0
+        userdat._users.clear()
+        userdat._from_userid.clear()
+        userdat._from_handle.clear()
+
+    @staticmethod
+    def _new_entry(userid: int, cfuser: User):
+        handle = cfuser.handle
+        userdat._users.append((userid, cfuser))
+        userdat._from_userid[userid] = userdat._total
+        userdat._from_handle[handle] = userdat._total
+        userdat._total += 1
+
+    @staticmethod
+    def _del_entry(userid: int = None, cfuser: User = None):
+        if not userid: userid = userdat.get_userid(cfuser.handle)
+        handle = userdat.get_handle(userid)
+        userdat._users[userdat._get_index(userid)] = None
+        del userdat._from_userid[userid]
+        del userdat._from_handle[handle]
+
+    @staticmethod
+    def _get_index(userid: int = None, handle: str = None) -> int:
+        if userid in userdat._from_userid:
+            return userdat._from_userid[userid]
+        if handle in userdat._from_handle:
+            return userdat._from_handle[handle]
+        return None
+    
+    @staticmethod
+    def get_userid(handle: str) -> int:
+        idx = userdat._get_index(handle=handle)
+        return userdat._users[idx][0] if idx else None
+    
+    @staticmethod
+    def get_handle(userid: int) -> str:
+        idx = userdat._get_index(userid=userid)
+        return userdat._users[idx][1].handle if idx else None
 
     @staticmethod
     def get(*, handle: str = None, user_id: int = None) -> User | None:
-        if user_id: handle = users.fetch_handle(user_id=user_id)
-        if handle:
-            for cfuser in userdat.users:
-                if cfuser.handle == handle:
-                    return cfuser
-        if user_id: raise NoHandleSet(user_id)
-        return None
+        idx = userdat._get_index(user_id=user_id, handle=handle)
+        if not idx and user_id: raise NoHandleSet(user_id)
+        return userdat._users[idx][1] if idx else None
 
     @staticmethod
-    def set_handle(user_id: int, cfuser: User):
+    def set_handle(userid: int, cfuser: User):
         try:
-            userdat.remove_handle(user_id=user_id)
+            userdat.remove_handle(userid=userid)
+            userdat._new_entry(userid, cfuser)
+            users.set_handle(userid, cfuser.handle)
         except NoHandleSet:
             pass
-        users.set_handle(user_id, cfuser.handle)
-        userdat.users.append(cfuser)
 
     @staticmethod
-    def remove_handle(*, user_id = None, handle = None):
-        if user_id: handle = users.fetch_handle(user_id)
-        if handle:
+    def remove_handle(*, userid = None, handle = None):
+        if userid:
+            handle = userdat.get_handle(userid)
+            if not handle: raise NoHandleSet(userid)
             users.remove_handle(handle)
-            userdat.users = [x for x in userdat.users if x.handle != handle]
-        elif user_id:
-            raise NoHandleSet(user_id)
+            userdat._del_entry(userid)
+        elif handle:
+            userid = userdat.get_userid(handle)
+            users.remove_handle(handle)
+            userdat._del_entry(userid)
 
     @staticmethod
-    def fetch_guild_users(*, guild: disnake.Guild) -> list[tuple[disnake.Member, User]]:
+    def fetch_guild_users(guild: disnake.Guild) -> list[tuple[disnake.Member, User]]:
         return [
-            (member, userdat.get(user_id=user_id))
-            for user_id, _ in users.fetchall()
-            for member in [guild.get_member(user_id)]
-            if member
+            (member, userdat._users[idx][1])
+            for userid, idx in userdat._from_userid.items()
+            if (member := guild.get_member(userid))
         ]
 
     @staticmethod
     async def self_cache():
-        user_pairs = users.fetchall()
-        userdat.users.clear()
+        userdat._clear()
 
-        for chunk in chunkify(user_pairs, 100):
+        for chunk in chunkify(users.fetchall(), 10000):
             handles = [x[1] for x in chunk]
             resp = await cf_api.user.info(handles)
 
-            for (user_id, handle), cfuser in zip(chunk, resp):
+            for (userid, handle), cfuser in zip(chunk, resp):
+                userdat._new_entry(userid, cfuser)
                 if handle == cfuser.handle: continue
-                users.set_handle(user_id, cfuser.handle)
+                users.set_handle(userid, cfuser.handle)
 
-            userdat.users.extend(resp)
             await asyncio.sleep(1)

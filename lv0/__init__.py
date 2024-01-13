@@ -10,3 +10,5 @@ from .graphs_utils import *
 from .rounds import *
 from .subfilter import *
 from .time_utils import *
+from .rating_calculator import *
+from .table import *

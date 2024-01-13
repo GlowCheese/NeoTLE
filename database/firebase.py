@@ -307,13 +307,13 @@ class gitgud:
 
         stats['tries'] += 1
         if stats['tries'] < _INITIAL_TRIES:
-            if w: stats['coef'] += 2
+            if w: stats['coef'] += 3
             else: stats['coef'] -= 4
             stats['coef'] = min( 10, stats['coef'])
             stats['coef'] = max(-12, stats['coef'])
         else:
-            if w: stats['coef'] += 1
-            else: stats['coef'] -= 2
+            if w: stats['coef'] += 2
+            else: stats['coef'] -= 3
             stats['coef'] = min( 5, stats['coef'])
             stats['coef'] = max(-5, stats['coef'])
 

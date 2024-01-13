@@ -20,9 +20,9 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         self.bot = bot
 
     def _check_handle_availability(self, author_id: int, handle: str):
-        user_id = users.retrieve_userid(handle)
-        if user_id and user_id != author_id:
-            raise OrdinaryError(f"This handle is already taken by <@{user_id}>")
+        user_id = userdat.get_userid(handle)
+        if not user_id or user_id == author_id: return
+        raise OrdinaryError(f"This handle is already taken by <@{user_id}>")
 
     def _profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
         invoker = member.mention
@@ -165,13 +165,13 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     async def remove(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         if member is None or member.id == inter.author.id:
             invoker = inter.author.mention
-            userdat.remove_handle(user_id=inter.author.id)
+            userdat.remove_handle(userid=inter.author.id)
             desc = f'Handle for {invoker} has been removed.'
             return await inter.send(embed = embed_success(description=desc))
         
         if await self.bot.is_owner(inter.author):
             invoker = member.mention
-            userdat.remove_handle(user_id=member.id)
+            userdat.remove_handle(userid=member.id)
             desc = f'Handle for {invoker} has been removed.'
             return await inter.send(embed = embed_success(description=desc))
         
@@ -201,7 +201,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     async def list(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
-        users_info = userdat.fetch_guild_users(guild=inter.guild)
+        users_info = userdat.fetch_guild_users(inter.guild)
 
         if not users_info:
             desc = "No handle set for any member in this server."

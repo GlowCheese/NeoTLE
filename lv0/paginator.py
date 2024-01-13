@@ -49,7 +49,8 @@ async def paginate(
     author: disnake.Member,
     message: disnake.Message,
     pages: list[disnake.Embed],
-    bot: commands.AutoShardedInteractionBot
+    bot: commands.AutoShardedInteractionBot,
+    extras: list[disnake.Embed] = []
 ):
     size = len(pages)
     current_index: int = 1
@@ -59,7 +60,7 @@ async def paginate(
         current_index = index
 
         embed = pages[current_index - 1]
-        await message.edit(embed=embed)
+        await message.edit(embeds=extras + [embed])
 
     # pagify embeds
     for i, embed in enumerate(pages):

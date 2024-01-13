@@ -81,7 +81,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        guild_users = userdat.fetch_guild_users(guild=inter.guild)
+        guild_users = userdat.fetch_guild_users(inter.guild)
 
         try:
             missing_role = await update_members_role(inter.guild, guild_users)

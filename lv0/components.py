@@ -140,6 +140,10 @@ class Party:
     PARTICIPANT_TYPES = 'CONTESTANT PRACTICE VIRTUAL MANAGER OUT_OF_COMPETITION'.split()
 
 
+_NONSTANDARD_CONTEST_INDICATORS = \
+    'wild fools surprise unknown friday q# testing' \
+    'marathon kotlin onsite experimental abbyy'.split()
+
 @dataclass
 class Contest:
     id: int
@@ -163,6 +167,10 @@ class Contest:
     @property
     def register_url(self) -> str:
         return f'https://codeforces.com/contests/{self.id}'
+    
+    @property
+    def is_nonstandard(self) -> bool:
+        return any(indicator in self.name.lower() for indicator in _NONSTANDARD_CONTEST_INDICATORS)
 
 
 @dataclass
