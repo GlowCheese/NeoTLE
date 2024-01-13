@@ -35,7 +35,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await inter.response.defer()
 
         # process inputs
-        cfuser = userdat.get(user_id=inter.author.id)
+        cfuser = userdat.get(userid=inter.author.id)
         handle = cfuser.handle
 
         if not rating: rating = cfuser.opt_rating
@@ -134,7 +134,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await inter.response.defer()
 
         if not handle:
-            cfuser = userdat.get(user_id=inter.author.id)
+            cfuser = userdat.get(userid=inter.author.id)
             handle = cfuser.handle
 
         hardest = 'hardest' in args

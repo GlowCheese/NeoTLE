@@ -20,9 +20,9 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         self.bot = bot
 
     def _check_handle_availability(self, author_id: int, handle: str):
-        user_id = userdat.get_userid(handle)
-        if not user_id or user_id == author_id: return
-        raise OrdinaryError(f"This handle is already taken by <@{user_id}>")
+        userid = userdat.get_userid(handle)
+        if not userid or userid == author_id: return
+        raise OrdinaryError(f"This handle is already taken by <@{userid}>")
 
     def _profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
         invoker = member.mention
@@ -191,7 +191,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         await inter.response.defer()
         if not member: member = inter.author
 
-        cfuser = userdat.get(user_id=member.id)
+        cfuser = userdat.get(userid=member.id)
         embed = self._profile_embed(member, cfuser)
 
         await inter.send(embed = embed)

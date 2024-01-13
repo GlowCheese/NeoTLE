@@ -22,8 +22,8 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
     #         await inter.send("You can't challenge yourself!", ephemeral=True)
     #         return
         
-    #     challenger_handle = userdat.get(user_id=challenger.id).handle
-    #     challengee_handle = userdat.get(user_id=challengee.id).handle
+    #     challenger_handle = userdat.get(userid=challenger.id).handle
+    #     challengee_handle = userdat.get(userid=challengee.id).handle
         
         
 

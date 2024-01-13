@@ -44,7 +44,7 @@ def handle_check():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            userdat.get(user_id=inter.author.id)
+            userdat.get(userid=inter.author.id)
             await fun(self, inter, *args, **kwargs)
         return f
     return guard
@@ -99,11 +99,11 @@ def gitgud_register():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            user_id = inter.author.id
-            if not gitgud.fetch(user_id):
-                cfuser = userdat.get(user_id=user_id)
+            userid = inter.author.id
+            if not gitgud.fetch(userid):
+                cfuser = userdat.get(userid=userid)
                 rating = cfuser.opt_rating
-                gitgud.new_user(user_id, rating)
+                gitgud.new_user(userid, rating)
             await fun(self, inter, *args, **kwargs)
         return handle_check()(f)
     return guard

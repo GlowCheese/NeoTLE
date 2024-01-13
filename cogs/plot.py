@@ -446,7 +446,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
         
         if handles: handles = handles.split()
-        else: handles = [userdat.get(user_id=inter.author.id).handle]
+        else: handles = [userdat.get(userid=inter.author.id).handle]
 
         args = args.split() if args else []
 
@@ -490,7 +490,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
     
         if not handle:
-            cfuser = userdat.get(user_id=inter.author.id)
+            cfuser = userdat.get(userid=inter.author.id)
             handle = cfuser.handle
         else:
             cfuser, = await cf_api.user.info([handle])
@@ -539,7 +539,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
 
         if handles: handles = handles.split()
-        else: handles = [userdat.get(user_id=inter.author.id).handle]
+        else: handles = [userdat.get(userid=inter.author.id).handle]
 
         args += f" {period} +rated +ac +unique"
         if '+contest' not in args and '+virtual' not in args:
@@ -573,7 +573,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
 
         if handles: handles = handles.split()
-        else: handles = [userdat.get(user_id=inter.author.id).handle]
+        else: handles = [userdat.get(userid=inter.author.id).handle]
 
         args = args.split() if args else []
 
@@ -617,7 +617,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         await inter.response.defer()
 
         if handles: handles = handles.split()
-        else: handles = [userdat.get(user_id=inter.author.id).handle]
+        else: handles = [userdat.get(userid=inter.author.id).handle]
 
         filt = SubFilter(f"{args} {period} +ac +rated +unique")
         filt.types = _get_party_types(filt.types)
@@ -688,7 +688,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         phase_time = dt.timedelta(days=1)
 
         if handles: handles = handles.split()
-        else: handles = [userdat.get(user_id=inter.author.id).handle]
+        else: handles = [userdat.get(userid=inter.author.id).handle]
 
         filt = SubFilter(f"{period} +ac +unique")
         filt.types = _get_party_types([])

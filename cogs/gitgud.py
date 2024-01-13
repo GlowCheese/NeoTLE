@@ -44,11 +44,11 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
         )
 
 
-async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> list[disnake.Embed]:
-    tag: str = gitgud.fetch(user_id)['curr_tag']
-    old_stats = gitgud.fetch(user_id)['statistics'][tag]
-    delta = gitgud.end(user_id, finish_time)
-    new_stats = gitgud.fetch(user_id)['statistics'][tag]
+async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> list[disnake.Embed]:
+    tag: str = gitgud.fetch(userid)['curr_tag']
+    old_stats = gitgud.fetch(userid)['statistics'][tag]
+    delta = gitgud.end(userid, finish_time)
+    new_stats = gitgud.fetch(userid)['statistics'][tag]
 
     embeds = []
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
@@ -60,7 +60,7 @@ async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_
     embed.add_field("Query Tag", tag)
     embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
 
-    time_spent = gitlog.fetch_last_log(user_id)['time_spent']
+    time_spent = gitlog.fetch_last_log(userid)['time_spent']
     embed.add_field("ΔRR", f"`+{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
     embed.add_field("Time Spent", pretty_time_format(time_spent))
@@ -76,11 +76,11 @@ async def gitgud_ok(user_id: int, cfuser: User, prob: Problem, tag: str, finish_
     return embeds
 
 
-async def gitgud_fail(user_id: int, cfuser: User, prob: Problem, tag: str) -> list[disnake.Embed]:
-    tag: str = gitgud.fetch(user_id)['curr_tag']
-    old_stats = gitgud.fetch(user_id)['statistics'][tag]
-    delta = gitgud.end(user_id)
-    new_stats = gitgud.fetch(user_id)['statistics'][tag]
+async def gitgud_fail(userid: int, cfuser: User, prob: Problem, tag: str) -> list[disnake.Embed]:
+    tag: str = gitgud.fetch(userid)['curr_tag']
+    old_stats = gitgud.fetch(userid)['statistics'][tag]
+    delta = gitgud.end(userid)
+    new_stats = gitgud.fetch(userid)['statistics'][tag]
 
     embeds = []
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
@@ -147,18 +147,18 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         
         await inter.response.defer()
 
-        user_id = inter.author.id
+        userid = inter.author.id
         invoker = inter.author.mention
-        cfuser = userdat.get(user_id=user_id)
+        cfuser = userdat.get(userid=userid)
         
         # check if user has active challenge
-        if prob := gitlog.get_active_problem(user_id):
+        if prob := gitlog.get_active_problem(userid):
             desc = f"You have an active challenge [{prob['name']}]({prob['url']})."
             return await inter.send(embed=embed_alert(description=desc))
         
         # fetch user's gitgud information
-        info = gitgud.fetch(user_id)
-        if not tag: tag = gitgud.next_tag(user_id)
+        info = gitgud.fetch(userid)
+        if not tag: tag = gitgud.next_tag(userid)
         stats = info['statistics'][tag]
         rating = max(800, min(3500, stats['elo']))
 
@@ -220,7 +220,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         await inter.edit_original_message(view=view)
 
         # assign active problem to user
-        gitgud.set_active_problem(user_id, problem, tag)
+        gitgud.set_active_problem(userid, problem, tag)
 
         # start timer
         if not timer: return
@@ -234,18 +234,18 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         await inter.response.defer()
         
         # fetch active challenge
-        user_id = inter.author.id
-        if not (prob := gitlog.get_active_problem(user_id)):
+        userid = inter.author.id
+        if not (prob := gitlog.get_active_problem(userid)):
             desc = "You don't have any active challenge."
             return await inter.send(embed=embed_alert(description=desc))
         
-        tag = gitgud.fetch(user_id)['curr_tag']
-        cfuser = userdat.get(user_id=user_id)
+        tag = gitgud.fetch(userid)['curr_tag']
+        cfuser = userdat.get(userid=userid)
 
         for sub in await cf_api.user.status(cfuser.handle, count=100):
             if sub.verdict == "OK" and sub.problem.long_name == prob['name']:
                 finish_time = sub.creationTimeSeconds
-                embeds = await gitgud_ok(user_id, cfuser, prob, tag, finish_time)
+                embeds = await gitgud_ok(userid, cfuser, prob, tag, finish_time)
                 return await inter.send(embeds=embeds)
 
         desc = "You have not solved this problem."
@@ -259,15 +259,15 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         await inter.response.defer()
         
         # fetch active challenge
-        user_id = inter.author.id
-        if not (prob := gitlog.get_active_problem(user_id)):
+        userid = inter.author.id
+        if not (prob := gitlog.get_active_problem(userid)):
             desc = "You don't have any active challenge"
             return await inter.send(embed=embed_alert(description=desc))
         
-        tag = gitgud.fetch(user_id)['curr_tag']
-        cfuser = userdat.get(user_id=user_id)
+        tag = gitgud.fetch(userid)['curr_tag']
+        cfuser = userdat.get(userid=userid)
 
-        await inter.send(embeds=await gitgud_fail(user_id, cfuser, prob, tag))
+        await inter.send(embeds=await gitgud_fail(userid, cfuser, prob, tag))
 
 
     @commands.slash_command(description="Show gitgud history")

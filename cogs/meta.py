@@ -119,8 +119,8 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
 
     @tle.sub_command(description = 'This is owner-only command.')
     @is_owner()
-    async def send(self, inter: disnake.ApplicationCommandInteraction, user_id: str, msg: str):
-        user = await self.bot.fetch_user(int(user_id))
+    async def send(self, inter: disnake.ApplicationCommandInteraction, userid: str, msg: str):
+        user = await self.bot.fetch_user(int(userid))
         await user.create_dm()
         await user.send(msg)
         await inter.send("Sent!", ephemeral = True, delete_after=1)

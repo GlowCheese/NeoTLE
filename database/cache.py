@@ -109,9 +109,9 @@ class userdat:
         return userdat._users[idx][1].handle if idx else None
 
     @staticmethod
-    def get(*, handle: str = None, user_id: int = None) -> User | None:
-        idx = userdat._get_index(user_id=user_id, handle=handle)
-        if not idx and user_id: raise NoHandleSet(user_id)
+    def get(*, handle: str = None, userid: int = None) -> User | None:
+        idx = userdat._get_index(userid, handle=handle)
+        if not idx and userid: raise NoHandleSet(userid)
         return userdat._users[idx][1] if idx else None
 
     @staticmethod
