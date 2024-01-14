@@ -81,7 +81,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        guild_users = userdat.fetch_guild_users(inter.guild)
+        guild_users = userdat.from_guild(inter.guild)
 
         try:
             missing_role = await update_members_role(inter.guild, guild_users)
@@ -164,6 +164,12 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         """Replies with how long TLE has been up."""
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time, significant=2) + '.')
 
+    @tle.sub_command(description='Test')
+    @is_owner()
+    async def test(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.send(dt.datetime.utcnow())
+        await inter.send(None, embed_random(description='test'))
+        await inter.send(None, embed_random())
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Meta(bot))

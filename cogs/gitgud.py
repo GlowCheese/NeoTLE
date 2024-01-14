@@ -63,7 +63,7 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_t
     time_spent = gitlog.fetch_last_log(userid)['time_spent']
     embed.add_field("ΔRR", f"`+{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
-    embed.add_field("Time Spent", pretty_time_format(time_spent))
+    embed.add_field("Time Spent", pretty_time_format(time_spent, significant=2))
     embed.description = f"RR left until rank-up: `{80-new_stats['rr']}RR`\n"
     embed.description += "Well done! You have accomplished this challenge!"
 

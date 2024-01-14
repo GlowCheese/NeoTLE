@@ -2,6 +2,8 @@ import logging
 import disnake
 from dataclasses import dataclass
 
+from .time_utils import *
+
 logger = logging.getLogger(__name__)
 
 
@@ -172,6 +174,10 @@ class Contest:
     def is_nonstandard(self) -> bool:
         return any(indicator in self.name.lower() for indicator in _NONSTANDARD_CONTEST_INDICATORS)
 
+    def duration_format(self):
+        days, hrs, mins, _ = time_format(self.durationSeconds)
+        duration = f'{hrs}h {mins}m'
+        return duration if days == 0 else f'{days}d {duration}'
 
 @dataclass
 class Submission:

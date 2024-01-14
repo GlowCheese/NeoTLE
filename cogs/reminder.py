@@ -1,10 +1,10 @@
 import pytz
-import json
 import logging
 import disnake
 import asyncio
 import datetime as dt
 
+from pytz import tzinfo
 from pathlib import Path
 from disnake.ext import commands
 from collections import defaultdict
@@ -12,7 +12,8 @@ from collections import defaultdict
 from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
-import lv1.clist_api as clist
+from lv1 import clist_api
+from database.cache import *
 from database.firebase import users
 from database.firebase import reminder
 
@@ -20,74 +21,46 @@ logger = logging.getLogger(__name__)
 
 
 _CONTESTS_PER_PAGE = 5
-_FINISHED_CONTESTS_LIMIT = 10
 _CONTEST_REFRESH_PERIOD = 10 * 60  # seconds
 
 
-def _contest_start_time_format(contest, tz):
-    start = contest.start_time.replace(tzinfo=dt.timezone.utc).astimezone(tz)
-    tz = str(tz)
-    tz_abbr = pytz.timezone(tz).localize(dt.datetime.now()).tzname()
-    return f'{start.strftime("%d %b %y, %H:%M")} ({tz_abbr})'
+def _contests_embed_fields(contests: list[ContestRound], tz: tzinfo.DstTzInfo):
+    max_duration_len = max(len(x.duration_format()) for x in contests)
+    return [
+        (contest.name, desc) for contest in contests
+        for desc in [contest.description(max_duration_len, tz)]
+    ]
 
-def _round_duration_format(contest):
-    duration_days, duration_hrs, duration_mins, _ = time_format(
-        contest.duration.total_seconds())
-    duration = f'{duration_hrs}h {duration_mins}m'
-    if duration_days > 0:
-        duration = f'{duration_days}d ' + duration
-    return duration
-
-def _contest_duration_format(contest):
-    duration_days, duration_hrs, duration_mins, _ = time_format(contest.durationSeconds)
-    duration = f'{duration_hrs}h {duration_mins}m'
-    if duration_days > 0:
-        duration = f'{duration_days}d ' + duration
-    return duration
-
-def _get_formatted_contest_desc(start, duration, url, max_duration_len):
-    em = '\N{EN SPACE}'
-    sq = '\N{WHITE SQUARE WITH UPPER RIGHT QUADRANT}'
-    desc = (f'`{em}{start}{em}|'
-            f'{em}{duration.rjust(max_duration_len, em)}{em}|'
-            f'{em}`[`link {sq}`]({url} "Link to contest page")')
-    return desc
-
-def _get_embed_fields_from_contests(contests, localtimezone):
-    infos = [(contest.name,
-              _contest_start_time_format(contest,
-                                         localtimezone),
-              _round_duration_format(contest),
-              contest.url) for contest in contests]
-    max_duration_len = max(len(duration) for _, _, duration, _ in infos)
-
-    fields = []
-    for name, start, duration, url in infos:
-        value = _get_formatted_contest_desc(
-            start, duration, url, max_duration_len)
-        fields.append((name, value))
-    return fields
-
-async def _send_reminder_at(channel: disnake.TextChannel, role, contests, before_secs, send_time,
-                            localtimezone: pytz.timezone):
+async def _send_reminder(
+    channel: disnake.TextChannel,
+    role: disnake.Role,
+    contests: ContestRound,
+    before_secs: int, send_time: int,
+    localtimezone: tzinfo.DstTzInfo
+):
     delay = send_time - dt.datetime.utcnow().timestamp()
-    if delay <= 0:
-        return
+    if delay <= 0: return
+
     await asyncio.sleep(delay)
     values = time_format(before_secs)
 
     def make(value, label):
+        if value == 0: return ''
         tmp = f'{value} {label}'
         return tmp if value == 1 else tmp + 's'
 
     labels = 'day hr min sec'.split()
-    before_str = ' '.join(make(value, label)
-                          for label, value in zip(labels, values) if value > 0)
+    before_str = ' '.join(
+        make(value, label)
+        for label, value in zip(labels, values)
+    )
+
     desc = f'About to start in {before_str}'
     embed = embed_random(description=desc)
-    for name, value in _get_embed_fields_from_contests(
-            contests, localtimezone):
-        embed.add_field(name=name, value=value)
+    contests = _contests_embed_fields(contests, localtimezone)
+    for name, value in contests: embed.add_field(name, value)
+    
+    # await channel.send(role.mention, embed=embed)
     message = await channel.send(embed=embed)
     if role: await message.edit(role.mention)
 
@@ -95,62 +68,29 @@ async def _send_reminder_at(channel: disnake.TextChannel, role, contests, before
 class Reminder(commands.Cog, description = "Follow upcoming CP contests with our contest reminders"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
-        self.contest_cache = None
-        self.future_contests = None
-        self.active_contests = None
-        self.finished_contests = None
-        self.task_map = defaultdict(list)
-        self.start_time_map = defaultdict(list)
+        self.task_map: dict[int, asyncio.Task] = defaultdict(list)
+        self.start_time_map: dict[int, ContestRound] = defaultdict(list)
 
     @commands.Cog.listener()
     async def on_ready(self):
         asyncio.create_task(self._update_task())
 
     async def _update_task(self):
-        self._generate_contest_cache()
-        current_time = dt.datetime.utcnow()
-
-        self.future_contests = [
-            contest for contest in self.contest_cache
-            if contest.start_time > current_time
-        ]
-        self.finished_contests = [
-            contest for contest in self.contest_cache
-            if contest.start_time + contest.duration < current_time
-        ]
-        self.active_contests = [
-            contest for contest in self.contest_cache
-            if contest.start_time <= current_time <= contest.start_time + contest.duration
-        ]
-
-        self.active_contests.sort(key=lambda contest: contest.start_time)
-        self.finished_contests.sort(
-            key=lambda contest: contest.start_time + contest.duration,
-            reverse=True
-        )
-        self.future_contests.sort(key=lambda contest: contest.start_time)
-        # Keep most recent _FINISHED_LIMIT
-        self.finished_contests = self.finished_contests[:_FINISHED_CONTESTS_LIMIT]
         self.start_time_map.clear()
-        for contest in self.future_contests:
-            self.start_time_map[time.mktime(contest.start_time.timetuple())].append(contest)
+        for contest in rounddat.future_contests():
+            start_time = time.mktime(contest.start_time.timetuple())
+            self.start_time_map[start_time].append(contest)
         self._reschedule_all_tasks()
 
         logger.info(f'Reminder tasks updated.')
         await asyncio.sleep(_CONTEST_REFRESH_PERIOD)
         asyncio.create_task(self._update_task())
 
-    def _generate_contest_cache(self):
-        clist.cache(forced=False)
-        db_file = Path(CONTESTS_DB)
-        with db_file.open() as f: data = json.load(f)
-        self.contest_cache = [Round(contest) for contest in data['objects']]
-
     def _reschedule_all_tasks(self):
         for guild in self.bot.guilds:
             self._reschedule_tasks(guild.id)
 
-    def _reschedule_tasks(self, guild_id):
+    def _reschedule_tasks(self, guild_id: int):
         for task in self.task_map[guild_id]:
             task.cancel()
         self.task_map[guild_id].clear()
@@ -167,31 +107,26 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         guild = self.bot.get_guild(guild_id)
         channel, role = guild.get_channel(channel_id), guild.get_role(role_id)
         for start_time, contests in self.start_time_map.items():
-            if not contests:
-                continue
+            if not contests: continue
             before_secs = 60 * before
             task = asyncio.create_task(
-                _send_reminder_at(
-                    channel,
-                    role,
-                    contests,
-                    before_secs,
-                    start_time -
-                    before_secs, localtimezone)
+                _send_reminder(
+                    channel, role, contests, before_secs,
+                    start_time - before_secs, localtimezone
+                )
             )
             self.task_map[guild_id].append(task)
 
     @staticmethod
-    def _make_contest_pages(contests, localtimezone):
+    def _make_contest_pages(contests, localtimezone: tzinfo.DstTzInfo):
         pages = []
         chunks = chunkify(contests, _CONTESTS_PER_PAGE)
         for chunk in chunks:
             embed = embed_random()
-            for name, value in _get_embed_fields_from_contests(
-                    chunk, localtimezone):
-                embed.add_field(name=name, value=value, inline=False)
-            
+            contests = _contests_embed_fields(chunk, localtimezone)
+            for name, value in contests: embed.add_field(name, value)
             pages.append(embed)
+            
         return pages
 
     async def _send_contest_list(self, inter: disnake.ApplicationCommandInteraction,
@@ -424,7 +359,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         """List future contests."""
         await inter.response.defer()
 
-        contests = self.future_contests
+        contests = rounddat.future_contests()
         await self._send_contest_list(
             inter, contests, title='Future contests',
             empty_msg='No future contests scheduled')
@@ -435,7 +370,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         """List active contests."""
         await inter.response.defer()
 
-        contests = self.active_contests
+        contests = rounddat.active_contests()
         await self._send_contest_list(
             inter, contests, title='Active contests',
             empty_msg='No contests currently active')
@@ -446,7 +381,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         """List recently concluded contests."""
         await inter.response.defer()
 
-        contests = self.finished_contests
+        contests = rounddat.finished_contests()
         await self._send_contest_list(
             inter, contests, title='Recently finished contests',
             empty_msg='No finished contests found')
@@ -466,9 +401,9 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await inter.response.defer()
 
         if not contest_id:
-            if self.active_contests:
-                contest_id = self.active_contests[0].id
-            else:
+            try:
+                contest_id = rounddat.active_contests()[0].id
+            except IndexError:
                 desc = 'No contests currently running.'
                 embed = embed_neutral(description=desc)
                 return await inter.edit_original_message(embed=embed)
@@ -514,7 +449,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                         row.party.members[0].handle,
                         row.points, row.penalty, rating
                     ))
-                delta_by_handle = CodeforcesRatingCalculator(standings).calculate_rating_changes()
+                delta_by_handle = RatingCalculator(standings).fetch()
         now = time.time()
 
         #-----------------------#
@@ -533,7 +468,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             msg = f'{elapsed} elapsed | {remaining} remaining'
             embed.add_field(name='Tick tock', value=msg)
         else:
-            duration = _contest_duration_format(contest)
+            duration = contest.duration_format()
             since = pretty_time_format(now - contest.end_time, significant=1)
             msg = f'Ended {since} ago | Lasted {duration}'
             embed.add_field(name='When', value=msg, inline=False)

@@ -163,26 +163,25 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
     @handle.sub_command(description = "Remove your handle")
     async def remove(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
-        if member is None or member.id == inter.author.id:
-            invoker = inter.author.mention
-            userdat.remove_handle(userid=inter.author.id)
-            desc = f'Handle for {invoker} has been removed.'
-            return await inter.send(embed = embed_success(description=desc))
-        
-        if await self.bot.is_owner(inter.author):
-            invoker = member.mention
+        """
+        Parameters
+        ----------
+        member: (owner-only option)
+        """
+        await inter.response.defer()
+
+        member = member or inter.author
+        if member.id == inter.author.id or await self.bot.is_owner(inter.author):
             userdat.remove_handle(userid=member.id)
-            desc = f'Handle for {invoker} has been removed.'
-            return await inter.send(embed = embed_success(description=desc))
-        
-        desc = f'You\'re not allowed to remove other\'s handle!'
-        await inter.send(embed = embed_alert(description=desc))
+            desc = f'Handle for {member.mention} has been removed.'
+            await inter.send(embed = embed_success(description=desc))
+        else:
+            desc = f"You're not allowed to remove other's handle!"
+            await inter.send(embed = embed_alert(description=desc))
     
     @handle.sub_command(description = "Get your handle")
     async def get(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         """
-        Show your Codeforces profile
-
         Parameters
         ----------
         member: Whose profile do you want to show?
@@ -201,7 +200,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     async def list(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
-        users_info = userdat.fetch_guild_users(inter.guild)
+        users_info = userdat.from_guild(inter.guild)
 
         if not users_info:
             desc = "No handle set for any member in this server."

@@ -57,7 +57,6 @@ for extension in cogs: bot.load_extension(f'cogs.{extension}')
 
 @bot.event
 async def on_ready():
-    clist_api.cache(forced=True)
     user_pairs = db.users.fetchall()
     while True:
         userid, _ = random.choice(user_pairs)

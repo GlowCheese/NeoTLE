@@ -1,49 +1,55 @@
+import json
 import logging
 import asyncio
+from pathlib import Path
 
 from lv0 import *
-from lv1 import cf_api
+from lv1 import cf_api, clist_api
 from database.firebase import users
 
 logger = logging.getLogger(__name__)
 
 
 #---------------#
-# contest cache #
+# Contest cache #
 #---------------#
 
 class contestdat:
-    contests: list[Contest] = []
+    _contests: list[Contest] = []
+    _index: dict[int, int] = {}
 
     @staticmethod
-    def get(contest_id: int = None, phase: str = None) -> list[Contest]:
-        if contest_id:
-            return [x for x in contestdat.contests if x.id == contest_id]
-        elif phase:
-            return [x for x in contestdat.contests if x.phase == phase]
-        else:
-            return contestdat.contests
+    def get(contest_id: int = None) -> Contest | None:
+        try:
+            idx = contestdat._index[contest_id]
+            return contestdat._contests[idx]
+        except KeyError:
+            return None
         
     @staticmethod
     async def self_cache():
         try:
-            contestdat.contests = await cf_api.contest.list()
+            contestdat._contests = await cf_api.contest.list()
+            contestdat._index = {
+                contest.id: idx
+                for idx, contest in enumerate(contestdat._contests)
+            }
         except Exception as e:
             logger.error(f'Unable to cache contests: {e!r}')
             raise
 
 
 #---------------#
-# problem cache #
+# Problem cache #
 #---------------#
 
 class problemdat:
-    problems: list[Problem] = []
+    _problems: list[Problem] = []
 
     @staticmethod
     def get(*, contest_id: int = None, args: str = None) -> list[Problem]:
         resp = [
-            x for x in problemdat.problems
+            x for x in problemdat._problems
             if (not contest_id or x.contestId == contest_id)
         ]
         return resp if not args else SubFilter(args).filter_problems(resp)
@@ -51,7 +57,7 @@ class problemdat:
     @staticmethod
     async def self_cache():
         try:
-            problemdat.problems, _ = await cf_api.problemset.problems()
+            problemdat._problems, _ = await cf_api.problemset.problems()
         except Exception as e:
             logger.error(f'Unable to cache problemset: {e!r}')
             raise
@@ -64,31 +70,32 @@ class problemdat:
 class userdat:
     _total: int = 0
     _users: list[(int, User)] = []
-    _from_userid: dict[int, int] = {}
-    _from_handle: dict[str, int] = {}
+    _index: dict[int | str, int] = {}
 
     @staticmethod
     def _clear():
         userdat._total = 0
         userdat._users.clear()
-        userdat._from_userid.clear()
-        userdat._from_handle.clear()
+        userdat._index.clear()
 
     @staticmethod
     def _new_entry(userid: int, cfuser: User):
         handle = cfuser.handle
         userdat._users.append((userid, cfuser))
-        userdat._from_userid[userid] = userdat._total
-        userdat._from_handle[handle] = userdat._total
+        userdat._index[userid] = userdat._total
+        userdat._index[handle] = userdat._total
         userdat._total += 1
 
     @staticmethod
-    def _del_entry(userid: int = None, cfuser: User = None):
-        if not userid: userid = userdat.get_userid(cfuser.handle)
-        handle = userdat.get_handle(userid)
-        userdat._users[userdat._get_index(userid)] = None
-        del userdat._from_userid[userid]
-        del userdat._from_handle[handle]
+    def _del_entry(userid: int):
+        try:
+            idx = userdat._index[userid]
+            handle = userdat.get_handle(userid)
+            del userdat._index[handle]
+            del userdat._index[userid]
+            userdat._users[idx] = None
+        except KeyError:
+            pass
 
     @staticmethod
     def _get_index(userid: int = None, handle: str = None) -> int:
@@ -99,44 +106,45 @@ class userdat:
         return None
     
     @staticmethod
-    def get_userid(handle: str) -> int:
-        idx = userdat._get_index(handle=handle)
-        return userdat._users[idx][0] if idx else None
+    def get_userid(handle: str) -> int | None:
+        try:
+            idx = userdat._index[handle]
+            return userdat._users[idx][0]
+        except KeyError:
+            return None
     
     @staticmethod
-    def get_handle(userid: int) -> str:
-        idx = userdat._get_index(userid=userid)
-        return userdat._users[idx][1].handle if idx else None
+    def get_handle(userid: int) -> str | None:
+        try:
+            idx = userdat._index[userid]
+            return userdat._users[idx][1].handle
+        except KeyError:
+            return None
 
     @staticmethod
     def get(*, handle: str = None, userid: int = None) -> User | None:
-        idx = userdat._get_index(userid, handle=handle)
-        if not idx and userid: raise NoHandleSet(userid)
-        return userdat._users[idx][1] if idx else None
+        try:
+            idx = userdat._index[handle or userid]
+            return userdat._users[idx][1]
+        except KeyError:
+            return None
 
     @staticmethod
     def set_handle(userid: int, cfuser: User):
-        try:
-            userdat.remove_handle(userid=userid)
-            userdat._new_entry(userid, cfuser)
-            users.set_handle(userid, cfuser.handle)
-        except NoHandleSet:
-            pass
+        userdat._del_entry(userid)
+        userdat._new_entry(userid, cfuser)
+        users.set_handle(userid, cfuser.handle)
 
     @staticmethod
-    def remove_handle(*, userid = None, handle = None):
-        if userid:
-            handle = userdat.get_handle(userid)
-            if not handle: raise NoHandleSet(userid)
-            users.remove_handle(handle)
-            userdat._del_entry(userid)
-        elif handle:
-            userid = userdat.get_userid(handle)
-            users.remove_handle(handle)
-            userdat._del_entry(userid)
+    def remove_handle(userid: int):
+        handle = userdat.get_handle(userid)
+        if not handle: raise NoHandleSet(userid)
+        userdat._del_entry(userid)
+        users.remove_handle(handle)
 
     @staticmethod
-    def fetch_guild_users(guild: disnake.Guild) -> list[tuple[disnake.Member, User]]:
+    def from_guild(guild: disnake.Guild) -> list[tuple[disnake.Member, User]]:
+        """Returns a list of `(member, cfuser)` for all members in a guild"""
         return [
             (member, userdat._users[idx][1])
             for userid, idx in userdat._from_userid.items()
@@ -145,15 +153,60 @@ class userdat:
 
     @staticmethod
     async def self_cache():
+        user_pairs = users.fetchall()
+        handles = chunkify([x[1] for x in users.fetchall()], 10000)
+        resp = [x for chunk in handles for x in await cf_api.user.info(chunk)]
+
         userdat._clear()
+        for (userid, handle), cfuser in zip(user_pairs, resp):
+            userdat._new_entry(userid, cfuser)
+            if handle == cfuser.handle: continue
+            users.set_handle(userid, cfuser.handle)
 
-        for chunk in chunkify(users.fetchall(), 10000):
-            handles = [x[1] for x in chunk]
-            resp = await cf_api.user.info(handles)
+        await asyncio.sleep(1)
 
-            for (userid, handle), cfuser in zip(chunk, resp):
-                userdat._new_entry(userid, cfuser)
-                if handle == cfuser.handle: continue
-                users.set_handle(userid, cfuser.handle)
+#--------------------#
+# ContestRound cache #
+#--------------------#
+        
+class rounddat:
+    _contests: list[ContestRound] = []
+    _future: dict[int, int] = {}
+    _active: dict[int, int] = {}
+    _finished: dict[int, int] = {}
 
-            await asyncio.sleep(1)
+    @staticmethod
+    def future_contests():
+        return [rounddat._contests[idx] for idx in rounddat._future.values()]
+    
+    @staticmethod
+    def active_contests():
+        return [rounddat._contests[idx] for idx in rounddat._active.values()]
+    
+    @staticmethod
+    def finished_contests():
+        return [rounddat._contests[idx] for idx in rounddat._finished.values()]
+
+    @staticmethod
+    async def self_cache():
+        db_file = Path(CONTESTS_DB)
+        with db_file.open() as f: data = json.load(f)
+        rounddat._contests = [ContestRound(contest) for contest in data['objects']]
+        rounddat._contests.sort(key=lambda x: x.start_time)
+
+        current_time = dt.datetime.utcnow()
+        rounddat._future = {
+            contest.id: id for id, contest
+            in enumerate(rounddat._contests)
+            if contest.start_time > current_time
+        }
+        rounddat._active = {
+            contest.id: id for id, contest
+            in enumerate(rounddat._contests)
+            if contest.start_time <= current_time <= contest.start_time + contest.duration
+        }
+        rounddat._finished = {
+            contest.id: id for id, contest
+            in enumerate(rounddat._contests[-10:])
+            if contest.start_time + contest.duration < current_time
+        }

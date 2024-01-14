@@ -391,7 +391,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
     async def leaderboard(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        cfusers = userdat.fetch_guild_users(inter.guild)
+        cfusers = userdat.from_guild(inter.guild)
         cfusers = [cfuser for _, cfuser in cfusers]
         since = (dt.datetime.now() - dt.timedelta(days=7)).timestamp()
 
@@ -657,7 +657,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         
         rating_changes = await cf_api.contest.ratingChanges(contest_id)
         if '+server' in args:
-            handles = [f"!{user.handle}" for _, user in userdat.fetch_guild_users(inter.guild)]
+            handles = [f"!{user.handle}" for _, user in userdat.from_guild(inter.guild)]
             SubFilter(" ".join(handles)).filter_rating_changes(rating_changes)
 
         if not rating_changes:

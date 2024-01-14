@@ -9,10 +9,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.fft import fft, ifft
 
-
 def intdiv(x, y):
     return -(-x // y) if x < 0 else x // y
-
 
 @dataclass
 class Contestant:
@@ -26,7 +24,7 @@ class Contestant:
     seed: float = 0.0
 
 
-class CodeforcesRatingCalculator:
+class RatingCalculator:
     def __init__(self, standings):
         """Calculate Codeforces rating changes and seeds given contest and user information."""
         self.contestants = [Contestant(handle, points, penalty, rating)
@@ -36,7 +34,7 @@ class CodeforcesRatingCalculator:
         self._process()
         self._update_delta()
 
-    def calculate_rating_changes(self):
+    def fetch(self):
         """Return a mapping between contestants and their corresponding delta."""
         return {contestant.party: contestant.delta for contestant in self.contestants}
 
