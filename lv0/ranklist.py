@@ -8,13 +8,12 @@ class Ranklist:
         self, contest: Contest,
         problems: list[Problem],
         standings: list[RanklistRow],
-        fetch_time: int, *, is_rated: bool
+        is_rated: bool = False
     ):
         self.contest = contest
         self.is_rated = is_rated
         self.problems = problems
         self.standings = standings
-        self.fetch_time = fetch_time
 
         self.standing_by_id = {}
         for row in self.standings:

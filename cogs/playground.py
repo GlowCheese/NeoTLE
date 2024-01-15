@@ -62,7 +62,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             contest_id = problem.contestId
             
             embed = embed_cheese(title=problem.long_name, url=problem.url)
-            embed.description = contestdat.get(contest_id=contest_id)[0].name
+            embed.description = contestdat.get_by_id(contest_id=contest_id)[0].name
             embed.add_field("Rating", f"`{rating}`")
             
             if filt.tags:

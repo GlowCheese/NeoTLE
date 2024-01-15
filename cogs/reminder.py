@@ -5,16 +5,13 @@ import asyncio
 import datetime as dt
 
 from pytz import tzinfo
-from pathlib import Path
 from disnake.ext import commands
 from collections import defaultdict
 
 from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
-from lv1 import clist_api
 from database.cache import *
-from database.firebase import users
 from database.firebase import reminder
 
 logger = logging.getLogger(__name__)
@@ -281,7 +278,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         if await self.bot.is_owner(inter.author) or ok:
             await inter.response.defer()
 
-            if not (settings := reminder.fetch(inter.guild.id)):
+            if not reminder.fetch(inter.guild.id):
                 return await inter.edit_original_message(embed=embed_neutral(
                     description="Contest reminder has not been set in this server.\n"
                     "Set a contest reminder by using `/remind here` or `/remind inchannel`."
@@ -299,7 +296,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             return await inter.edit_original_message(embed=embed_alert(description=desc))
         else:
             await inter.send(ephemeral=True, embed=embed_alert(description=
-                "This feature is undermaintenence.\nPlease come back later!"
+                "This feature is not fully functioned.\nPlease come back later!"
             ))
 
     #     """
@@ -400,13 +397,12 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         """
         await inter.response.defer()
 
-        if not contest_id:
-            try:
-                contest_id = rounddat.active_contests()[0].id
-            except IndexError:
-                desc = 'No contests currently running.'
-                embed = embed_neutral(description=desc)
-                return await inter.edit_original_message(embed=embed)
+        try:
+            contest_id = contest_id or rounddat.active_contests()[0].id
+        except IndexError:
+            desc = 'No contests currently running.'
+            embed = embed_neutral(description=desc)
+            return await inter.edit_original_message(embed=embed)
             
         filt = SubFilter()
         if server := 'server' in filt.parse(args):

@@ -8,8 +8,10 @@ from disnake.ext import commands
 
 from lv0.constants import *
 from lv0 import font_loader
-from lv1 import clist_api
 from lv0.error_handler import *
+
+from lv1 import clist_api
+from database import cachesys
 
 
 """ =================================================== """
@@ -30,9 +32,9 @@ bot.load_extension('lv0.bot_logger')
 logging.info("NeoTLE. Power. Unleashed.")
 
 # database
-from database import cachesys
+clist_api.start_caching()
+cachesys.start_caching()
 import database.firebase as db
-cachesys.renew_database_task.start()
 
 # error handler
 bot.add_listener(bot_error_handler, name='on_user_command_error')

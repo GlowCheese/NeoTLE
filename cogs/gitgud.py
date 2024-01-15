@@ -175,7 +175,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         
         # create embed
         embed = embed_cheese(title=problem.long_name, url=problem.url)
-        embed.description = contestdat.get(contest_id=problem.contestId)[0].name
+        embed.description = contestdat.get_by_id(contest_id=problem.contestId)[0].name
         embed.add_field("Rating", f"`{rating}`")
         embed.add_field("Query Tag", tag)
         embed.add_field("Win Streak", f"`{stats['streak']}` in a row")

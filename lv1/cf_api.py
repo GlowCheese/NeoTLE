@@ -8,9 +8,7 @@ from lv0.subfilter import SubFilter
 logger = logging.getLogger(__name__)
 
 
-from lv0.components import *
-from lv0.error_handler import *
-from lv0.common import make_from_dict
+from lv0 import *
 
 
 
@@ -167,21 +165,25 @@ class user:
         resp = [make_from_dict(Submission, submission_dict) for submission_dict in resp]
         return resp if not args else SubFilter(args).filter_submissions(resp)
 
+    @staticmethod
+    async def ratedList(handles: list[str]):
+        result = []
+        for chunk in chunkify(handles, 10000):
+            resp = await user.info(chunk)
+            result.extend(x.rating or 1500 for x in resp)
+        return result
+
 class contest:
     @staticmethod
     async def standings(contest_id, *, from_=None, count=None, handles=None, room=None,
                         show_unofficial=None) -> tuple[Contest, list[Problem], list[RanklistRow]]:
         params = {'contestId': contest_id}
-        if from_ is not None:
-            params['from'] = from_
-        if count is not None:
-            params['count'] = count
-        if handles is not None:
-            params['handles'] = ';'.join(handles)
-        if room is not None:
-            params['room'] = room
+        if room is not None: params['room'] = room
+        if from_ is not None: params['from'] = from_
+        if count is not None: params['count'] = count
+        if handles is not None: params['handles'] = ';'.join(handles)
         if show_unofficial is not None:
-            params['showUnofficial'] = 'true' if show_unofficial else 'false'
+            params['showUnofficial'] = str(show_unofficial).lower()
         try:
             resp = await _query_api('contest.standings', params)
         except TrueApiError as e:

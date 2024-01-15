@@ -1,7 +1,5 @@
-import json
 import logging
 import asyncio
-from pathlib import Path
 
 from lv0 import *
 from lv1 import cf_api, clist_api
@@ -16,27 +14,37 @@ logger = logging.getLogger(__name__)
 
 class contestdat:
     _contests: list[Contest] = []
-    _index: dict[int, int] = {}
+    _byid: dict[int, int] = {}
+    _byphase: dict[str, list[int]] = {
+        phase: [] for phase in Contest.PHASES
+    }
+    _byphase['RUNNING'] = []
 
     @staticmethod
-    def get(contest_id: int = None) -> Contest | None:
+    def get_by_id(contest_id: int = None) -> Contest | None:
         try:
-            idx = contestdat._index[contest_id]
+            idx = contestdat._byid[contest_id]
             return contestdat._contests[idx]
         except KeyError:
             return None
         
     @staticmethod
+    def get_by_phase(phase: str) -> list[Contest]:
+        return [
+            contestdat._contests[idx]
+            for idx in contestdat._byphase[phase]
+        ]
+        
+    @staticmethod
     async def self_cache():
-        try:
-            contestdat._contests = await cf_api.contest.list()
-            contestdat._index = {
-                contest.id: idx
-                for idx, contest in enumerate(contestdat._contests)
-            }
-        except Exception as e:
-            logger.error(f'Unable to cache contests: {e!r}')
-            raise
+        contestdat._contests = await cf_api.contest.list()
+        contestdat._byid = {}
+        contestdat._byphase = {phase: [] for phase in Contest.PHASES}
+        for idx, contest in enumerate(contestdat._contests):
+            contestdat._byid[contest.id] = idx
+            contestdat._byphase[contest.phase].append(idx)
+            if contest.phase in Contest.RUNNING_PHASES:
+                contestdat._byphase['RUNNING'].append(idx)
 
 
 #---------------#
@@ -56,11 +64,7 @@ class problemdat:
     
     @staticmethod
     async def self_cache():
-        try:
-            problemdat._problems, _ = await cf_api.problemset.problems()
-        except Exception as e:
-            logger.error(f'Unable to cache problemset: {e!r}')
-            raise
+        problemdat._problems, _ = await cf_api.problemset.problems()
 
 
 #---------------#
@@ -165,15 +169,16 @@ class userdat:
 
         await asyncio.sleep(1)
 
+
 #--------------------#
 # ContestRound cache #
 #--------------------#
         
 class rounddat:
-    _contests: list[ContestRound] = []
     _future: dict[int, int] = {}
     _active: dict[int, int] = {}
     _finished: dict[int, int] = {}
+    _contests: list[ContestRound] = []
 
     @staticmethod
     def future_contests():
@@ -189,9 +194,7 @@ class rounddat:
 
     @staticmethod
     async def self_cache():
-        db_file = Path(CONTESTS_DB)
-        with db_file.open() as f: data = json.load(f)
-        rounddat._contests = [ContestRound(contest) for contest in data['objects']]
+        rounddat._contests = clist_api.fetch()
         rounddat._contests.sort(key=lambda x: x.start_time)
 
         current_time = dt.datetime.utcnow()
@@ -210,3 +213,41 @@ class rounddat:
             in enumerate(rounddat._contests[-10:])
             if contest.start_time + contest.duration < current_time
         }
+
+        ranklistdat.self_cache()
+
+
+#----------------#
+# Ranklist cache #
+#----------------#
+        
+class ranklistdat:
+    _ranklists: list[Ranklist] = []
+
+    @staticmethod
+    async def generate(contest_id: int) -> Ranklist:
+        contest, problems, standings = \
+            await cf_api.contest.standings(contest_id)
+        has_teams = any(row.party.teamId is not None
+                        for row in standings)
+        is_rated = not (contest.is_nonstandard or has_teams)
+        
+        ranklist = Ranklist(contest, problems, standings, is_rated)
+        if is_rated:
+            edu = 'Educational' in contest.name
+            handles = [row.party.members[0].handle for row in standings]
+            current_ratings = await cf_api.user.ratedList(handles)
+            current_ratings = {
+                handle: rating for handle, rating
+                in zip(handles, current_ratings)
+                if not edu or rating < 2100
+            }
+            ranklist.predict(current_ratings)
+        return ranklist
+
+    @staticmethod
+    async def self_cache():
+        ranklistdat._ranklists.clear()
+        for contest_id in rounddat._active.keys():
+            ranklist = await ranklistdat.generate(contest_id)
+            ranklistdat._ranklists.append(ranklist)

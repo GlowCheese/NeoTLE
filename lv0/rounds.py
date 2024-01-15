@@ -38,9 +38,8 @@ class ContestRound:
         return f'{start.strftime("%d %b %y, %H:%M")} ({tz_abbr})'
 
     def duration_format(self):
-        days, hrs, mins, _ = time_format(self.duration.total_seconds())
-        duration = f'{hrs}h {mins}m'
-        return duration if days == 0 else f'{days}d {duration}'
+        duration = self.duration.total_seconds()
+        return pretty_time_format(duration, shorten=True, significant=2)
     
     def description(self, max_duration_len: int = 0, tz: tzinfo.DstTzInfo = None):
         em = '\N{EN SPACE}'

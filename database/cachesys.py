@@ -2,7 +2,7 @@ import os
 import asyncio
 import logging
 
-from lv1 import clist_api
+
 from database.cache import *
 from disnake.ext import tasks
 from lv0.error_handler import *
@@ -16,11 +16,10 @@ logger = logging.getLogger(__name__)
 
 _forced = True
 
-@tasks.loop(hours=2)
+@tasks.loop(hours=1)
 async def renew_database_task():
     global _forced
     try:
-        clist_api.cache(_forced)
         await userdat.self_cache()
         await rounddat.self_cache()
         await problemdat.self_cache()
@@ -44,3 +43,10 @@ async def renew_database_task():
         os._exit(0)
 
     _forced = False
+
+
+def start_caching():
+    renew_database_task.start()
+
+def stop_caching():
+    renew_database_task.stop()
