@@ -121,7 +121,7 @@ async def stats_table(member: disnake.Member) -> str:
         matrix.extend([[tag, rating, streak, tot]])
 
     titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
-    if matrix: return tableblock(titles, matrix, '<<<<')
+    if matrix: return tableblock(titles, matrix, '^^^^', '<<<<')
     else: return f"User `{member.name}` has not solved any challenge."
 
 
@@ -175,7 +175,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         
         # create embed
         embed = embed_cheese(title=problem.long_name, url=problem.url)
-        embed.description = contestdat.get_by_id(contest_id=problem.contestId)[0].name
+        embed.description = contestdat.get_by_id(contest_id=problem.contestId).name
         embed.add_field("Rating", f"`{rating}`")
         embed.add_field("Query Tag", tag)
         embed.add_field("Win Streak", f"`{stats['streak']}` in a row")
@@ -301,7 +301,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         chunks = chunkify(fixed, 15)
         titles = ['#', 'Problem', 'Tag', 'Rating', 'Status', 'Time']
         pages: list[disnake.Embed] = [
-            embed_cheese(description=tableblock(titles, chunk, '><^>^<'))
+            embed_cheese(description=tableblock(titles, chunk, '>^^^^^', '><<^^<'))
             for chunk in chunks
         ]
 

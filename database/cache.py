@@ -40,6 +40,7 @@ class contestdat:
         contestdat._contests = await cf_api.contest.list()
         contestdat._byid = {}
         contestdat._byphase = {phase: [] for phase in Contest.PHASES}
+        contestdat._byphase['RUNNING'] = []
         for idx, contest in enumerate(contestdat._contests):
             contestdat._byid[contest.id] = idx
             contestdat._byphase[contest.phase].append(idx)
@@ -102,14 +103,6 @@ class userdat:
             pass
 
     @staticmethod
-    def _get_index(userid: int = None, handle: str = None) -> int:
-        if userid in userdat._from_userid:
-            return userdat._from_userid[userid]
-        if handle in userdat._from_handle:
-            return userdat._from_handle[handle]
-        return None
-    
-    @staticmethod
     def get_userid(handle: str) -> int | None:
         try:
             idx = userdat._index[handle]
@@ -151,8 +144,9 @@ class userdat:
         """Returns a list of `(member, cfuser)` for all members in a guild"""
         return [
             (member, userdat._users[idx][1])
-            for userid, idx in userdat._from_userid.items()
-            if (member := guild.get_member(userid))
+            for userid, idx in userdat._index.items()
+            if isinstance(userid, int)
+            and (member := guild.get_member(userid))
         ]
 
     @staticmethod
@@ -214,7 +208,7 @@ class rounddat:
             if contest.start_time + contest.duration < current_time
         }
 
-        ranklistdat.self_cache()
+        await ranklistdat.self_cache()
 
 
 #----------------#
@@ -223,31 +217,69 @@ class rounddat:
         
 class ranklistdat:
     _ranklists: list[Ranklist] = []
+    _index: dict[int, int] = {}
+
+    @staticmethod
+    def _clear():
+        ranklistdat._index.clear()
+        ranklistdat._ranklists.clear()
+
+    @staticmethod
+    def _new_entry(contest_id: int, ranklist: Ranklist):
+        ranklistdat._ranklists.append(ranklist)
+        ranklistdat._index[contest_id] = len(ranklistdat._ranklists) - 1
+
+    @staticmethod
+    def get(contest_id: int) -> Ranklist | None:
+        try:
+            idx = ranklistdat._index[contest_id]
+            return ranklistdat._ranklists[idx]
+        except KeyError:
+            return None
+        
+    @staticmethod
+    def empty() -> bool:
+        return not ranklistdat._ranklists
+    
+    @staticmethod
+    def top() -> Ranklist:
+        return ranklistdat._ranklists[0]
 
     @staticmethod
     async def generate(contest_id: int) -> Ranklist:
         contest, problems, standings = \
             await cf_api.contest.standings(contest_id)
-        has_teams = any(row.party.teamId is not None
-                        for row in standings)
-        is_rated = not (contest.is_nonstandard or has_teams)
         
-        ranklist = Ranklist(contest, problems, standings, is_rated)
-        if is_rated:
-            edu = 'Educational' in contest.name
-            handles = [row.party.members[0].handle for row in standings]
-            current_ratings = await cf_api.user.ratedList(handles)
-            current_ratings = {
-                handle: rating for handle, rating
-                in zip(handles, current_ratings)
-                if not edu or rating < 2100
-            }
-            ranklist.predict(current_ratings)
+        try:
+            if contest.phase != 'FINISHED':
+                raise RatingChangesUnavailable("", contest_id)
+            changes = await cf_api.contest.ratingChanges(contest_id)
+            changes = {change.handle: change.newRating - change.oldRating
+                       for change in changes}
+            ranklist = Ranklist(contest, problems, standings, True)
+            ranklist.set_deltas(changes)
+        except RatingChangesUnavailable:
+            has_teams = any(row.party.teamId is not None
+                            for row in standings)
+            is_rated = not (contest.is_nonstandard or has_teams)
+            
+            ranklist = Ranklist(contest, problems, standings, is_rated)
+            if is_rated:
+                edu = 'Educational' in contest.name
+                handles = [row.party.members[0].handle for row in standings]
+                current_ratings = await cf_api.user.ratedList(handles)
+                current_ratings = {
+                    handle: rating for handle, rating
+                    in zip(handles, current_ratings)
+                    if not edu or rating < 2100
+                }
+                ranklist.predict(current_ratings)
+
         return ranklist
 
     @staticmethod
     async def self_cache():
-        ranklistdat._ranklists.clear()
+        ranklistdat._clear()
         for contest_id in rounddat._active.keys():
             ranklist = await ranklistdat.generate(contest_id)
-            ranklistdat._ranklists.append(ranklist)
+            ranklistdat._new_entry(contest_id, ranklist)

@@ -32,23 +32,23 @@ class ContestRound:
     def __repr__(self):
         return "Round - " + self.name
     
-    def start_time_format(self, tz: tzinfo.DstTzInfo = None):
-        start = self.start_time.replace(tzinfo=dt.timezone.utc).astimezone(tz)
-        tz_abbr = tz.localize(dt.datetime.now()).tzname()
+    def start_time_format(self, localtz: tzinfo.DstTzInfo = None):
+        start = self.start_time.replace(tzinfo=dt.timezone.utc).astimezone(localtz)
+        tz_abbr = localtz.localize(dt.datetime.now()).tzname()
         return f'{start.strftime("%d %b %y, %H:%M")} ({tz_abbr})'
 
     def duration_format(self):
         duration = self.duration.total_seconds()
         return pretty_time_format(duration, shorten=True, significant=2)
     
-    def description(self, max_duration_len: int = 0, tz: tzinfo.DstTzInfo = None):
+    def description(self, max_duration_len: int = 0, localtz: tzinfo.DstTzInfo = None):
         em = '\N{EN SPACE}'
         sq = '\N{WHITE SQUARE WITH UPPER RIGHT QUADRANT}'
 
         duration = self.duration_format()
 
         return (
-            f'`{em}{self.start_time_format(tz)}{em}|'
+            f'`{em}{self.start_time_format(localtz)}{em}|'
             f'{em}{duration.rjust(max_duration_len, em)}{em}|'
             f'{em}`[`link {sq}`]({self.url} "Link to contest page")'
         )

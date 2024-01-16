@@ -50,8 +50,7 @@ class users:
         """
         query = users.db.where('handle', '==', handle).get()
 
-        for doc in query:
-            doc.reference.delete()
+        for doc in query: doc.reference.delete()
             
             
     @staticmethod
@@ -78,8 +77,7 @@ class users:
         """
         Remove old `handle` and set new `handle` for specified `userid`.
         """
-        doc_ref = users.db.document(str(userid))
-        doc_ref.set({'handle': handle})
+        users.db.document(str(userid)).set({'handle': handle})
 
 
     @staticmethod
@@ -351,41 +349,31 @@ class reminder:
 
 
     @staticmethod
-    def create(guild_id: int, channel_id: int, role_id: int, before: int, timezone: str):
+    def create(guild_id: int, channel_id: int, role_id: int, before: int):
         """
         Create reminder settings for guild
         """
 
         reminder.db.document(str(guild_id)).set({
-            'channel_id': channel_id,
-            'role_id': role_id,
             'before': before,
-            'timezone': timezone
+            'role_id': role_id,
+            'channel_id': channel_id
         })
+        reminder.update_timezone(guild_id)
 
 
     @staticmethod
-    def update(
-        guild_id: int, *,
-        channel_id: int = None,
-        role_id: int = None,
-        before: int = None,
-        timezone: str = None
-    ):
+    def update_timezone(guild_id: int, timezone: str = None):
         """
-        Update reminder settings for guild
+        Update timezone for guild.
         """
 
-        docref = reminder.db.document(str(guild_id))
-
-        if channel_id is not None:
-            docref.update({'channel_id': channel_id})
-        if role_id is not None:
-            docref.update({'role_id': role_id})
-        if before is not None:
-            docref.update({'before': before})
-        if timezone is not None:
-            docref.update({'timezone': timezone})
+        doc_ref = reminder.db.document(str(guild_id))
+        data = doc_ref.get().to_dict()
+        if timezone is None and 'timezone' not in data:
+            doc_ref.update({'timezone': 'UTC'})
+        elif timezone is not None:
+            doc_ref.update({'timezone': timezone})
 
 
     @staticmethod

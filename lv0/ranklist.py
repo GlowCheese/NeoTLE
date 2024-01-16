@@ -15,7 +15,7 @@ class Ranklist:
         self.problems = problems
         self.standings = standings
 
-        self.standing_by_id = {}
+        self.standing_by_id: dict[str, RanklistRow] = {}
         for row in self.standings:
             if row.party.ghost:
                 id = row.party.teamName
@@ -23,8 +23,8 @@ class Ranklist:
                 id = row.party.teamId or row.party.members[0].handle
             self.standing_by_id[id] = row
 
-        self.deltas_status = None
-        self.delta_by_handle = None
+        self.deltas_status: str = None
+        self.delta_by_handle: dict[str, int] = None
 
 
     def set_deltas(self, delta_by_handle: dict[str, int]):
@@ -46,7 +46,7 @@ class Ranklist:
         self.deltas_status = 'Predicted'
 
 
-    def get_delta(self, handle):
+    def get_delta(self, handle: str) -> int:
         if not self.is_rated:
             raise ContestNotRatedError(self.contest)
         if handle not in self.standing_by_id:
@@ -54,7 +54,7 @@ class Ranklist:
         return self.delta_by_handle.get(handle)
 
 
-    def get_standing_row(self, handle):
+    def get_standing_row(self, handle: str) -> RanklistRow:
         try:
             return self.standing_by_id[handle]
         except KeyError:

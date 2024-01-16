@@ -1,5 +1,6 @@
 import logging
 
+from .constants import *
 from .embeds_etc import *
 from disnake.ext import commands
 
@@ -97,7 +98,12 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     elif isinstance(exception, OrdinaryError):
         await inter.send(embed=embed_alert(description=exception))
     else:
-        await inter.send(embed=embed_alert(description='Unexpected error!?'))
+        embed = embed_alert(description='Opps! Something went wrong!')
+        embed.set_footer(text='Whatever happened, it was probably our fault. Please try again!')
+        with open(FAIL_GIFS, 'r') as f:
+            lines = f.readlines()
+            embed.set_image(random.choice(lines))
+        await inter.send(embed=embed)
 
         extra = {'jump_url': (await inter.original_message()).jump_url}
         msg = f'Ignoring exception in command {inter.application_command.name}:'

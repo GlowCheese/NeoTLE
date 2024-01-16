@@ -167,9 +167,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     @tle.sub_command(description='Test')
     @is_owner()
     async def test(self, inter: disnake.ApplicationCommandInteraction):
-        await inter.send(dt.datetime.utcnow())
-        await inter.send(None, embed_random(description='test'))
-        await inter.send(None, embed_random())
+        raise Exception("test")
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Meta(bot))

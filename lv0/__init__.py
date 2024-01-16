@@ -1,4 +1,3 @@
-from .table import *
 from .common import *
 from .rounds import *
 from .ranklist import *

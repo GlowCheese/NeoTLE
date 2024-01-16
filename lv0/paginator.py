@@ -12,26 +12,32 @@ def chunkify(sequence: list[any], chunk_size: int) -> list[list[any]]:
     """Utility method to split a sequence into fixed size chunks."""
     return [sequence[i: i + chunk_size] for i in range(0, len(sequence), chunk_size)]
 
-def maketable(titles: list[str], matrix: list[list[str]], align: str = None) -> str:
+def maketable(titles: list[str], matrix: list[list[str]],
+              header_style: str, body_style: str) -> str:
+    
     N, M = len(matrix), len(matrix[0])
     maxlen = [max(len(matrix[i][j]) for i in range(N)) for j in range(M)]
     maxlen = [max(len(titles[i]), maxlen[i]) for i in range(M)]
 
-    def makeline(line: list[str]) -> str:
-        ans: str = ""
+    def makeline(line: list[str], align: str) -> str:
+        result: str = ""
         for i, x in enumerate(line):
-            ans += f"{x:{align[i]}{maxlen[i]}}  "
-        return ans + "\n"
+            result += f"{x:{align[i]}{maxlen[i]}}  "
+        return result + "\n"
 
-    ans = makeline(titles)
-    ans += makeline(['-' * x for x in maxlen])
-    for entry in matrix: ans += makeline(entry)  
+    result = makeline(titles, header_style)
+    result += makeline(['-' * x for x in maxlen], body_style)
+    for entry in matrix: result += makeline(entry, body_style)  
 
-    return ans
+    return result
 
-def tableblock(titles: list[str], matrix: list[list[str]], align: str = None) -> str:
+def tableblock(titles: list, matrix: list[list],
+               header_style: str, body_style: str = None) -> str:
     """Utility method to create a table block."""
-    return f"```\n{maketable(titles, matrix, align)}```"
+    body_style = body_style or header_style
+    titles = [str(x) for x in titles]
+    matrix = [[str(x) for x in row] for row in matrix]
+    return f"```yaml\n{maketable(titles, matrix, header_style, body_style)}```"
 
 
 _REACT_FIRST = '\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}'
