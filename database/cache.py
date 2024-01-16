@@ -124,6 +124,8 @@ class userdat:
             idx = userdat._index[handle or userid]
             return userdat._users[idx][1]
         except KeyError:
+            if userid is not None:
+                raise NoHandleSet(userid)
             return None
 
     @staticmethod
