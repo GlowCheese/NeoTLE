@@ -432,7 +432,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         standings = [row for row in standings.values()][:100]
         standings.sort(key=lambda row: row.rank)
         if ranklist.is_rated:
-            deltas = [ranklist.get_delta(handle) for handle in standings]
+            deltas = [ranklist.get_delta(ranklist.get_id(row)) for row in standings]
 
         if not standings:
             desc = f"None of the provided handles are present in this ranklist."
