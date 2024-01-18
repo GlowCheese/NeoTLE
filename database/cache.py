@@ -154,7 +154,7 @@ class userdat:
     @staticmethod
     async def self_cache():
         user_pairs = users.fetchall()
-        handles = chunkify([x[1] for x in users.fetchall()], 10000)
+        handles = chunkify([x[1] for x in users.fetchall()], 1000)
         resp = [x for chunk in handles for x in await cf_api.user.info(chunk)]
 
         userdat._clear()
@@ -248,7 +248,7 @@ class ranklistdat:
         return ranklistdat._ranklists[0]
 
     @staticmethod
-    async def generate(contest_id: int) -> Ranklist:
+    async def   generate(contest_id: int) -> Ranklist:
         contest, problems, standings = \
             await cf_api.contest.standings(contest_id)
         

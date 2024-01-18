@@ -9,7 +9,6 @@ from disnake.ext import commands
 from collections import defaultdict
 
 from lv0 import *
-from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
 from database.firebase import reminder
@@ -413,7 +412,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             elapsed = pretty_time_format(now - contest.startTimeSeconds, shorten=True)
             remaining = pretty_time_format(contest.end_time - now, shorten=True)
             msg = f'{elapsed} elapsed{_EM}|{_EM}{remaining} remaining'
-            embed.add_field(name='Tick tock', value=msg)
+            embed.add_field(name='Tick tock', value=msg, inline=False)
         else:
             duration = contest.duration_format()
             since = pretty_time_format(now - contest.end_time, significant=1)

@@ -168,7 +168,7 @@ class user:
     @staticmethod
     async def ratedList(handles: list[str]):
         result = []
-        for chunk in chunkify(handles, 10000):
+        for chunk in chunkify(handles, 1000):
             resp = await user.info(chunk)
             result.extend(x.rating or 1500 for x in resp)
         return result
