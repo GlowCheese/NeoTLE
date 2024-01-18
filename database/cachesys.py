@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 _forced = True
 
-@tasks.loop(hours=1)
+@tasks.loop(minutes=5)
 async def renew_database_task():
     global _forced
     try:
