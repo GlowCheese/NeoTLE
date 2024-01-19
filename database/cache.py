@@ -1,7 +1,7 @@
 import logging
-import asyncio
 
 from lv0 import *
+from disnake.ext import tasks
 from lv1 import cf_api, clist_api
 from database.firebase import users
 
@@ -36,6 +36,7 @@ class contestdat:
         ]
         
     @staticmethod
+    @tasks.loop(hours=1)
     async def self_cache():
         contestdat._contests = await cf_api.contest.list()
         contestdat._byid = {}
@@ -46,6 +47,7 @@ class contestdat:
             contestdat._byphase[contest.phase].append(idx)
             if contest.phase in Contest.RUNNING_PHASES:
                 contestdat._byphase['RUNNING'].append(idx)
+        logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
 
 
 #---------------#
@@ -64,8 +66,10 @@ class problemdat:
         return resp if not args else SubFilter(args).filter_problems(resp)
     
     @staticmethod
+    @tasks.loop(hours=1)
     async def self_cache():
         problemdat._problems, _ = await cf_api.problemset.problems()
+        logger.info(f"Problem cache updated. Total: {len(problemdat._problems)}")
 
 
 #---------------#
@@ -152,9 +156,10 @@ class userdat:
         ]
 
     @staticmethod
+    @tasks.loop(hours=1)
     async def self_cache():
         user_pairs = users.fetchall()
-        handles = chunkify([x[1] for x in users.fetchall()], 1000)
+        handles = chunkify([x[1] for x in user_pairs], 1000)
         resp = [x for chunk in handles for x in await cf_api.user.info(chunk)]
 
         userdat._clear()
@@ -163,7 +168,7 @@ class userdat:
             if handle == cfuser.handle: continue
             users.set_handle(userid, cfuser.handle)
 
-        await asyncio.sleep(1)
+        logger.info(f"User cache updated. Total: {userdat._total}")
 
 
 #--------------------#
@@ -188,9 +193,11 @@ class rounddat:
     def finished_contests():
         return [rounddat._contests[idx] for idx in rounddat._finished.values()]
 
+    
     @staticmethod
+    @tasks.loop(minutes=5)
     async def self_cache():
-        rounddat._contests = clist_api.fetch()
+        rounddat._contests = await clist_api.query()
         rounddat._contests.sort(key=lambda x: x.start_time)
 
         current_time = dt.datetime.utcnow()
@@ -211,6 +218,7 @@ class rounddat:
         }
 
         await ranklistdat.self_cache()
+        logger.info(f"ContestRound cache updated. Total: {len(rounddat._contests)}")
 
 
 #----------------#
@@ -248,7 +256,7 @@ class ranklistdat:
         return ranklistdat._ranklists[0]
 
     @staticmethod
-    async def   generate(contest_id: int) -> Ranklist:
+    async def generate(contest_id: int) -> Ranklist:
         contest, problems, standings = \
             await cf_api.contest.standings(contest_id)
         
@@ -285,3 +293,4 @@ class ranklistdat:
         for contest_id in rounddat._active.keys():
             ranklist = await ranklistdat.generate(contest_id)
             ranklistdat._new_entry(contest_id, ranklist)
+        logger.info(f"Ranklist cache updated. Total: {len(ranklistdat._ranklists)}")

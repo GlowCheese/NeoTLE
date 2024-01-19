@@ -10,7 +10,6 @@ from lv0.constants import *
 from lv0 import font_loader
 from lv0.error_handler import *
 
-from lv1 import clist_api
 from database import cachesys
 
 
@@ -32,7 +31,6 @@ bot.load_extension('lv0.bot_logger')
 logging.info("NeoTLE. Power. Unleashed.")
 
 # database
-clist_api.start_caching()
 cachesys.start_caching()
 import database.firebase as db
 
