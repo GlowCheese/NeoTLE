@@ -128,7 +128,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         Parameters
         ----------
         handle: handle of the user you want to stalk
-        args: (hardest) (+tags) (r>=rating) (r<=rating)
+        args: (+hardest) (+tags) (r>=rating) (r<=rating)
         period: (d>=[[dd]mm]yyyy) (d<=[[dd]mm]yyyy))
         """
         await inter.response.defer()
@@ -137,7 +137,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             cfuser = userdat.get(userid=inter.author.id)
             handle = cfuser.handle
 
-        hardest = 'hardest' in args
+        hardest = '+hardest' in args
         submissions = await cf_api.user.status(handle, args=f"{args} {period} +ac +unique")
 
         if not submissions:
@@ -145,8 +145,10 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             return
         
         if hardest:
-            for s in submissions: s.problem.rating = s.problem.rating or 0
-            submissions.sort(key=lambda s: s.problem.rating, reverse=True)
+            submissions.sort(
+                reverse=True,
+                key=lambda s: s.problem.rating or 0
+            )
 
         sub_chunk = chunkify(submissions[:100], 10)
         pages: list[disnake.Embed] = []

@@ -369,7 +369,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         Parameters
         ----------
         contest_id: Contest's ID (or ongoing contest if blank)
-        args: (server) (!handles...)
+        args: (+server) (!handles...)
         """
         await inter.response.defer()
 
@@ -379,15 +379,15 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             return await inter.edit_original_message(embed=embed)
             
         filt = SubFilter()
-        if server := 'server' in filt.parse(args):
+        if '+server' in filt.parse(args):
             for userid, cfuser in userdat._users:
                 if inter.guild.get_member(userid):
                     filt.handles.append(cfuser.handle)
-
-        if not filt.handles and server:
-            desc = "No member of this server has participated in this contest."
-            await inter.edit_original_message(embed=embed_neutral(description=desc))
-            return
+            if not filt.handles:
+                desc = ("No member of this server has "
+                        "participated in this contest.")
+                embed = embed_neutral(description=desc)
+                return await inter.edit_original_message(embed=embed)
 
         if contest_id:
             ranklist = await ranklistdat.generate(contest_id)

@@ -2,6 +2,20 @@ from lv0.components import *
 from lv0.common import translate_tags
 from lv0.time_utils import parse_date
 
+_TYPES_DICT = {
+    '+virtual': 'VIRTUAL',
+    '+practice': 'PRACTICE',
+    '+contest': 'CONTESTANT',
+}
+_VERDICTS_DICT = {
+    '+ac': 'OK',
+    '+wa': 'WRONG_ANSWER',
+    '+rte': 'RUNTIME_ERROR',
+    '+ce': 'COMPILATION_ERROR',
+    '+tle': 'TIME_LIMIT_EXCEEDED',
+    '+mle': 'MEMORY_LIMIT_EXCEEDED',
+}
+
 
 class SubFilter:
     def __init__(self, args: str = None):
@@ -26,30 +40,19 @@ class SubFilter:
                 self.rated = True
             elif arg == '+unique':
                 self.unique = True
-            elif arg == '+ac':
-                self.verdicts.append('OK')
-            elif arg == '+wa':
-                self.verdicts.append('WRONG_ANSWER')
-            elif arg == '+tle':
-                self.verdicts.append('TIME_LIMIT_EXCEEDED')
-            elif arg == '+mle':
-                self.verdicts.append('MEMORY_LIMIT_EXCEEDED')
-            elif arg == '+rte':
-                self.verdicts.append('RUNTIME_ERROR')
-            elif arg == '+ce':
-                self.verdicts.append('COMPILATION_ERROR')
-            elif arg == '+contest':
-                self.types.append('CONTESTANT')
-            elif arg == '+practice':
-                self.types.append('PRACTICE')
-            elif arg == '+virtual':
-                self.types.append('VIRTUAL')
+            elif arg in _TYPES_DICT:
+                self.types.append(_TYPES_DICT[arg])
+            elif arg in _VERDICTS_DICT:
+                self.verdicts.append(_VERDICTS_DICT[arg])
+            elif arg[0] == '+':
+                if len(arg) == 1: continue
+                if translate_tags([arg]):
+                    self.tags.append(arg[1:])
+                else:
+                    rest.append(arg)
             elif arg[0] == '!':
                 if len(arg) == 1: continue
                 self.handles.append(arg[1:])
-            elif arg[0] == '+':
-                if len(arg) == 1: continue
-                self.tags.append(arg[1:])
             elif arg[0] == '~':
                 if len(arg) == 1: continue
                 self.notags.append(arg[1:])

@@ -226,27 +226,23 @@ class rounddat:
 #----------------#
         
 class ranklistdat:
-    _ranklists: list[Ranklist] = []
+    _total: int = 0
     _index: dict[int, int] = {}
+    _ranklists: list[Ranklist] = []
 
     @staticmethod
     def _clear():
+        ranklistdat._total = 0
         ranklistdat._index.clear()
         ranklistdat._ranklists.clear()
 
     @staticmethod
-    def _new_entry(contest_id: int, ranklist: Ranklist):
+    def _new_entry(ranklist: Ranklist):
+        contest_id = ranklist.contest.id
         ranklistdat._ranklists.append(ranklist)
-        ranklistdat._index[contest_id] = len(ranklistdat._ranklists) - 1
+        ranklistdat._index[contest_id] = ranklistdat._total
+        ranklistdat._total += 1
 
-    @staticmethod
-    def get(contest_id: int) -> Ranklist | None:
-        try:
-            idx = ranklistdat._index[contest_id]
-            return ranklistdat._ranklists[idx]
-        except KeyError:
-            return None
-        
     @staticmethod
     def empty() -> bool:
         return not ranklistdat._ranklists
@@ -257,10 +253,13 @@ class ranklistdat:
 
     @staticmethod
     async def generate(contest_id: int) -> Ranklist:
-        contest, problems, standings = \
-            await cf_api.contest.standings(contest_id)
-        
+        if contest_id in ranklistdat._index:
+            idx = ranklistdat._index[contest_id]
+            return ranklistdat._ranklists[idx]
+
         try:
+            contest, problems, standings = \
+                await cf_api.contest.standings(contest_id)
             if contest.phase != 'FINISHED':
                 raise RatingChangesUnavailable("", contest_id)
             changes = await cf_api.contest.ratingChanges(contest_id)
@@ -285,12 +284,14 @@ class ranklistdat:
                 }
                 ranklist.predict(current_ratings)
 
+        ranklistdat._new_entry(ranklist)
         return ranklist
 
     @staticmethod
     async def self_cache():
         ranklistdat._clear()
-        for contest_id in rounddat._active.keys():
-            ranklist = await ranklistdat.generate(contest_id)
-            ranklistdat._new_entry(contest_id, ranklist)
-        logger.info(f"Ranklist cache updated. Total: {len(ranklistdat._ranklists)}")
+        current_time = dt.datetime.utcnow()
+        for contest in reversed(rounddat._contests):
+            if contest.start_time <= current_time:
+                await ranklistdat.generate(contest.id)
+        logger.info(f"Ranklist cache updated. Total: {ranklistdat._total}")
