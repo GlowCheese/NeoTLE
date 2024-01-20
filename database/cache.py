@@ -1,9 +1,14 @@
 import logging
+import aiohttp
 
 from lv0 import *
+from bs4 import BeautifulSoup
 from disnake.ext import tasks
 from lv1 import cf_api, clist_api
 from database.firebase import users
+from database.firebase import authors
+from aiohttp.client import ClientResponse
+from aiohttp.client import ClientSession
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +41,7 @@ class contestdat:
         ]
         
     @staticmethod
-    @tasks.loop(hours=1)
+    @tasks.loop(hours=12)
     async def self_cache():
         contestdat._contests = await cf_api.contest.list()
         contestdat._byid = {}
@@ -47,8 +52,69 @@ class contestdat:
             contestdat._byphase[contest.phase].append(idx)
             if contest.phase in Contest.RUNNING_PHASES:
                 contestdat._byphase['RUNNING'].append(idx)
+
+        await authordat.self_cache()
         logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
 
+
+#---------------------#
+# ContestAuthor cache #
+#---------------------#
+        
+class authordat:
+    _author_by: dict[int, list[str]] = {}
+    _author_of: dict[str, list[int]] = {}
+
+    @staticmethod
+    def get_authors(contest_id: int) -> list[str]:
+        return authordat._author_by.get(contest_id, [])
+    
+    @staticmethod
+    def get_contests_authored_by(handle: str) -> list[int]:
+        return authordat._author_of.get(handle, [])
+    
+    @staticmethod
+    def is_author_of(handle: str, contest_id: int) -> bool:
+        return handle in authordat.get_authors(contest_id)
+    
+    @staticmethod
+    async def _inv_update(contest_id: int):
+        for handle in authordat._author_by[contest_id]:
+            authordat._author_of.setdefault(handle, []).append(contest_id)
+    
+    @staticmethod
+    async def _update(contest_id: int, response: ClientResponse):
+        html = await response.text()
+        soup = BeautifulSoup(html, 'html.parser')
+        user_tags = soup.find_all('a', {'class': 'rated-user'})
+        authordat._author_by[contest_id] = [tag.text for tag in user_tags]
+        authordat._inv_update(contest_id)
+        authors.new_entry(contest_id, authordat._author_by[contest_id])
+        logger.info(f"Author cache updated for {contest_id}")
+
+    @staticmethod
+    async def _fetch_and_update(contest_id: int, session: ClientSession):
+        url = f'https://codeforces.com/contests/{contest_id}'
+        async with session.get(url) as response:
+            if url != str(response.url): return
+            await authordat._update(contest_id, response)
+            logger.info(f"Author cache updated for {contest_id}")
+
+    @staticmethod
+    async def self_cache():
+        async with aiohttp.ClientSession() as session:
+            tasks = []
+            for contest in contestdat._contests:
+                if contest.id in authordat._author_by: continue
+                if authors.contains(contest.id):
+                    authordat._author_by[contest.id] = authors.fetch(contest.id)
+                    authordat._inv_update(contest.id)
+                else:
+                    tasks.append(asyncio.ensure_future(
+                        authordat._fetch_and_update(contest.id, session)
+                    ))
+            await asyncio.gather(*tasks)
+        logger.info(f"Author cache updated. Total: {len(authordat._author_by)}")
 
 #---------------#
 # Problem cache #

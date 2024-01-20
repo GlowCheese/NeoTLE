@@ -46,7 +46,7 @@ class SubFilter:
                 self.verdicts.append(_VERDICTS_DICT[arg])
             elif arg[0] == '+':
                 if len(arg) == 1: continue
-                if translate_tags([arg]):
+                if translate_tags([arg[1:]]):
                     self.tags.append(arg[1:])
                 else:
                     rest.append(arg)

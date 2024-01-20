@@ -164,7 +164,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # problem suggestion
         problem: Problem = None
-        problemset = await find_problem([cfuser.handle], f"r>={rating} +{tag}")
+        problemset = await find_problem([cfuser.handle], f"r>={rating} +{tag.split()[0]}")
         if problemset:
             min_rating = min(prob.rating for prob in problemset)
             problemset = [p for p in problemset if p.rating == min_rating]

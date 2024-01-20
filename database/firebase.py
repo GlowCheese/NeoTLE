@@ -98,6 +98,37 @@ class users:
     
 
 
+#-----------------------#
+# contest authors class #
+#-----------------------#
+    
+class authors:
+    db = _client.collection('authors')
+
+
+    @staticmethod
+    def new_entry(contest_id: int, authors: list[str]):
+        """
+        Create new entry for specified `contest_id`.
+        """
+        authors.db.document(str(contest_id)).set({'authors': authors})
+
+    @staticmethod
+    def fetch(contest_id: int) -> list[str] | None:
+        """
+        Return a `list` of authors for specified `contest_id`.
+        """
+        doc = authors.db.document(str(contest_id)).get()
+        return doc.to_dict()['authors'] if doc.exists else None
+    
+    @staticmethod
+    def contains(contest_id: int) -> bool:
+        """
+        Return `True` if `contest_id` is in Firestore.
+        """
+        return authors.db.document(str(contest_id)).get().exists
+
+
 #-----------------#
 # gitlog db class #
 #-----------------#

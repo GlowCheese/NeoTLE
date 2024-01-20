@@ -1,7 +1,6 @@
 from . import cf_api
-from lv0.subfilter import SubFilter
 from lv0.components import *
-from database.cache import problemdat
+from database.cache import *
 
 
 async def find_problem(
@@ -16,4 +15,5 @@ async def find_problem(
             handle, args=f"{args} +ac +unique")
         blacklist.update(sub.problem.alias for sub in submissions)
 
-    return [p for p in problemset if p.alias not in blacklist]
+    return [p for p in problemset if p.alias not in blacklist
+            and not authordat.is_author_of(handle, p.contestId)]
