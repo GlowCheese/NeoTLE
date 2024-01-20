@@ -43,18 +43,24 @@ class contestdat:
     @staticmethod
     @tasks.loop(hours=12)
     async def self_cache():
-        contestdat._contests = await cf_api.contest.list()
-        contestdat._byid = {}
-        contestdat._byphase = {phase: [] for phase in Contest.PHASES}
-        contestdat._byphase['RUNNING'] = []
-        for idx, contest in enumerate(contestdat._contests):
-            contestdat._byid[contest.id] = idx
-            contestdat._byphase[contest.phase].append(idx)
-            if contest.phase in Contest.RUNNING_PHASES:
-                contestdat._byphase['RUNNING'].append(idx)
+        try:
+            contestdat._contests = await cf_api.contest.list()
+            contestdat._byid = {}
+            contestdat._byphase = {phase: [] for phase in Contest.PHASES}
+            contestdat._byphase['RUNNING'] = []
+            for idx, contest in enumerate(contestdat._contests):
+                contestdat._byid[contest.id] = idx
+                contestdat._byphase[contest.phase].append(idx)
+                if contest.phase in Contest.RUNNING_PHASES:
+                    contestdat._byphase['RUNNING'].append(idx)
+
+            logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
+        except Exception as e:
+            if not contestdat._contests: return
+            logger.error(f"Error updating contest cache: {e}")
+            exit(1)
 
         await authordat.self_cache()
-        logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
 
 
 #---------------------#
@@ -62,6 +68,7 @@ class contestdat:
 #---------------------#
         
 class authordat:
+    _forced: bool = True
     _data: dict[int, list[str]] = {}
     _invr: dict[str, list[int]] = {}
 
@@ -103,16 +110,23 @@ class authordat:
 
     @staticmethod
     async def self_cache():
-        authordat._data = authors.data
-        authordat._invr = authors.invr
-        async with aiohttp.ClientSession() as session:
-            tasks = []
-            for contest in contestdat._contests:
-                tasks.append(asyncio.ensure_future(
-                    authordat._fetch_and_update(contest.id, session)
-                ))
-            await asyncio.gather(*tasks)
-        logger.info(f"Author cache updated. Total: {len(authordat._data)}")
+        try:
+            authordat._data = authors.data
+            authordat._invr = authors.invr
+            async with aiohttp.ClientSession() as session:
+                tasks = []
+                for contest in contestdat._contests:
+                    tasks.append(asyncio.ensure_future(
+                        authordat._fetch_and_update(contest.id, session)
+                    ))
+                await asyncio.gather(*tasks)
+
+            authordat._forced = False
+            logger.info(f"Author cache updated. Total: {len(authordat._data)}")
+        except Exception as e:
+            if not authordat._forced: return
+            logger.error(f"Error updating author cache: {e}")
+            exit(1)
 
 #---------------#
 # Problem cache #
@@ -132,8 +146,13 @@ class problemdat:
     @staticmethod
     @tasks.loop(hours=1)
     async def self_cache():
-        problemdat._problems, _ = await cf_api.problemset.problems()
-        logger.info(f"Problem cache updated. Total: {len(problemdat._problems)}")
+        try:
+            problemdat._problems, _ = await cf_api.problemset.problems()
+            logger.info(f"Problem cache updated. Total: {len(problemdat._problems)}")
+        except Exception as e:
+            if not problemdat._problems: return
+            logger.error(f"Error updating problem cache: {e}")
+            exit(1)
 
 
 #---------------#
@@ -222,17 +241,22 @@ class userdat:
     @staticmethod
     @tasks.loop(hours=1)
     async def self_cache():
-        user_pairs = users.fetchall()
-        handles = chunkify([x[1] for x in user_pairs], 1000)
-        resp = [x for chunk in handles for x in await cf_api.user.info(chunk)]
+        try:
+            user_pairs = users.fetchall()
+            handles = chunkify([x[1] for x in user_pairs], 1000)
+            resp = [x for chunk in handles for x in await cf_api.user.info(chunk)]
 
-        userdat._clear()
-        for (userid, handle), cfuser in zip(user_pairs, resp):
-            userdat._new_entry(userid, cfuser)
-            if handle == cfuser.handle: continue
-            users.set_handle(userid, cfuser.handle)
+            userdat._clear()
+            for (userid, handle), cfuser in zip(user_pairs, resp):
+                userdat._new_entry(userid, cfuser)
+                if handle == cfuser.handle: continue
+                users.set_handle(userid, cfuser.handle)
 
-        logger.info(f"User cache updated. Total: {userdat._total}")
+            logger.info(f"User cache updated. Total: {userdat._total}")
+        except Exception as e:
+            if not userdat._total: return
+            logger.error(f"Error updating user cache: {e}")
+            exit(1)
 
 
 #--------------------#
@@ -257,33 +281,37 @@ class rounddat:
     def finished_contests():
         return [rounddat._contests[idx] for idx in rounddat._finished.values()]
 
-    
     @staticmethod
     @tasks.loop(minutes=5)
     async def self_cache():
-        rounddat._contests = await clist_api.query()
-        rounddat._contests.sort(key=lambda x: x.start_time)
+        try:
+            rounddat._contests = await clist_api.query()
+            rounddat._contests.sort(key=lambda x: x.start_time)
 
-        current_time = dt.datetime.utcnow()
-        rounddat._future = {
-            contest.id: id for id, contest
-            in enumerate(rounddat._contests)
-            if contest.start_time > current_time
-        }
-        rounddat._active = {
-            contest.id: id for id, contest
-            in enumerate(rounddat._contests)
-            if contest.start_time <= current_time <= contest.start_time + contest.duration
-        }
-        rounddat._finished = {
-            contest.id: id for id, contest
-            in enumerate(rounddat._contests[-10:])
-            if contest.start_time + contest.duration < current_time
-        }
+            current_time = dt.datetime.utcnow()
+            rounddat._future = {
+                contest.id: id for id, contest
+                in enumerate(rounddat._contests)
+                if contest.start_time > current_time
+            }
+            rounddat._active = {
+                contest.id: id for id, contest
+                in enumerate(rounddat._contests)
+                if contest.start_time <= current_time <= contest.start_time + contest.duration
+            }
+            rounddat._finished = {
+                contest.id: id for id, contest
+                in enumerate(rounddat._contests[-10:])
+                if contest.start_time + contest.duration < current_time
+            }
+
+            logger.info(f"ContestRound cache updated. Total: {len(rounddat._contests)}")
+        except Exception as e:
+            if not rounddat._contests: return
+            logger.error(f"Error updating contestround cache: {e}")
+            exit(1)
 
         await ranklistdat.self_cache()
-        logger.info(f"ContestRound cache updated. Total: {len(rounddat._contests)}")
-
 
 #----------------#
 # Ranklist cache #
@@ -353,9 +381,14 @@ class ranklistdat:
 
     @staticmethod
     async def self_cache():
-        ranklistdat._clear()
-        current_time = dt.datetime.utcnow()
-        for contest in reversed(rounddat._contests):
-            if contest.start_time <= current_time:
-                await ranklistdat.generate(contest.id)
-        logger.info(f"Ranklist cache updated. Total: {ranklistdat._total}")
+        try:
+            ranklistdat._clear()
+            current_time = dt.datetime.utcnow()
+            for contest in reversed(rounddat._contests):
+                if contest.start_time <= current_time:
+                    await ranklistdat.generate(contest.id)
+            logger.info(f"Ranklist cache updated. Total: {ranklistdat._total}")
+        except Exception as e:
+            if not ranklistdat._total: return
+            logger.error(f"Error updating ranklist cache: {e}")
+            exit(1)
