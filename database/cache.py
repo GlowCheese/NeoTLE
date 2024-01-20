@@ -7,7 +7,6 @@ from disnake.ext import tasks
 from lv1 import cf_api, clist_api
 from database.firebase import users
 from database.firebase import authors
-from aiohttp.client import ClientResponse
 from aiohttp.client import ClientSession
 
 logger = logging.getLogger(__name__)
@@ -54,6 +53,7 @@ class contestdat:
                 contestdat._byphase[contest.phase].append(idx)
                 if contest.phase in Contest.RUNNING_PHASES:
                     contestdat._byphase['RUNNING'].append(idx)
+            await authordat.self_cache()
 
             contestdat._forced = False
             logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
@@ -61,8 +61,6 @@ class contestdat:
             if not contestdat._forced: return
             logger.error(f"Error updating contest cache: {e}")
             exit(1)
-
-        await authordat.self_cache()
 
 
 #---------------------#
@@ -87,28 +85,27 @@ class authordat:
         return handle in authordat._data.get(contest_id, [])
     
     @staticmethod
-    async def _update(contest_id: int, response: ClientResponse):
-        html = await response.text()
-        soup = BeautifulSoup(html, 'html.parser')
-        user_tags = soup.find_all('a', {'class': 'rated-user'})
-        result = [tag.text for tag in user_tags]
-        authors.new_entry(contest_id, result)
-        logger.info(f"Author cache updated for {contest_id}")
-
-    @staticmethod
-    async def _fetch_and_update(contest_id: int, session: ClientSession):
+    @cf_api.cf_ratelimit
+    async def _update(contest_id: int, session: ClientSession):
         if authors.contains(contest_id): return
         
         # Fresh data needs to be fetched
         url = f'https://codeforces.com/contests/{contest_id}'
-        while True:
-            async with session.get(url) as response:
-                if response.status != 200:
-                    await asyncio.sleep(5)
-                    continue
-                if url != str(response.url): return
-                await authordat._update(contest_id, response)
-                return
+        async with session.get(url) as resp:
+            if resp.status in [503, 405]:
+                raise CallLimitError("cf", "Service Unavailable")
+            if resp.status != 200:
+                respjson = await resp.json()
+                raise TrueApiError(respjson.get("comment"))
+            if url != str(resp.url): return
+
+            html = await resp.text()
+            soup = BeautifulSoup(html, 'html.parser')
+            user_tags = soup.find_all('a', {'class': 'rated-user'})
+            result = [tag.text for tag in user_tags]
+            authors.new_entry(contest_id, result)
+
+        logger.info(f"Author cache updated for contest {contest_id}.")
 
     @staticmethod
     async def self_cache():
@@ -116,15 +113,9 @@ class authordat:
             authordat._data = authors.data
             authordat._invr = authors.invr
             async with aiohttp.ClientSession() as session:
-                tasks = []
                 for contest in contestdat._contests:
-                    tasks.append(asyncio.ensure_future(
-                        authordat._fetch_and_update(contest.id, session)
-                    ))
-                await asyncio.gather(*tasks)
-
+                    await authordat._update(contest.id, session)
             authordat._forced = False
-            logger.info(f"Author cache updated. Total: {len(authordat._data)}")
         except Exception as e:
             if not authordat._forced: return
             logger.error(f"Error updating author cache: {e}")
@@ -311,6 +302,7 @@ class rounddat:
                 in enumerate(rounddat._contests[-10:])
                 if contest.start_time + contest.duration < current_time
             }
+            await ranklistdat.self_cache()
 
             rounddat._forced = False
             logger.info(f"ContestRound cache updated. Total: {len(rounddat._contests)}")
@@ -319,7 +311,6 @@ class rounddat:
             logger.error(f"Error updating contestround cache: {e}")
             exit(1)
 
-        await ranklistdat.self_cache()
 
 #----------------#
 # Ranklist cache #
@@ -397,7 +388,6 @@ class ranklistdat:
                 if contest.start_time <= current_time:
                     await ranklistdat.generate(contest.id)
             ranklistdat._forced = False
-            logger.info(f"Ranklist cache updated. Total: {ranklistdat._total}")
         except Exception as e:
             if not ranklistdat._forced: return
             logger.error(f"Error updating ranklist cache: {e}")
