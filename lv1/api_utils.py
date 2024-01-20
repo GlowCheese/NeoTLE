@@ -16,4 +16,5 @@ async def find_problem(
         blacklist.update(sub.problem.alias for sub in submissions)
 
     return [p for p in problemset if p.alias not in blacklist
-            and not authordat.is_author_of(handle, p.contestId)]
+            and not any(authordat.is_author_of(handle, p.contestId)
+                        for handle in handles)]
