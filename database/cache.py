@@ -62,43 +62,33 @@ class contestdat:
 #---------------------#
         
 class authordat:
-    _author_by: dict[int, list[str]] = {}
-    _author_of: dict[str, list[int]] = {}
+    _data: dict[int, list[str]] = {}
+    _invr: dict[str, list[int]] = {}
 
     @staticmethod
     def get_authors(contest_id: int) -> list[str]:
-        return authordat._author_by.get(contest_id, [])
+        return authordat._data.get(contest_id, []).copy()
     
     @staticmethod
     def get_contests_authored_by(handle: str) -> list[int]:
-        return authordat._author_of.get(handle, [])
+        return authordat._invr.get(handle, []).copy()
     
     @staticmethod
     def is_author_of(handle: str, contest_id: int) -> bool:
-        return handle in authordat.get_authors(contest_id)
-    
-    @staticmethod
-    async def _inv_update(contest_id: int):
-        for handle in authordat._author_by[contest_id]:
-            authordat._author_of.setdefault(handle, []).append(contest_id)
+        return handle in authordat._data.get(contest_id, [])
     
     @staticmethod
     async def _update(contest_id: int, response: ClientResponse):
         html = await response.text()
         soup = BeautifulSoup(html, 'html.parser')
         user_tags = soup.find_all('a', {'class': 'rated-user'})
-        authordat._author_by[contest_id] = [tag.text for tag in user_tags]
-        authordat._inv_update(contest_id)
-        authors.new_entry(contest_id, authordat._author_by[contest_id])
+        result = [tag.text for tag in user_tags]
+        authors.new_entry(contest_id, result)
         logger.info(f"Author cache updated for {contest_id}")
 
     @staticmethod
     async def _fetch_and_update(contest_id: int, session: ClientSession):
-        if contest_id in authordat._author_by: return
-        if authors.contains(contest_id):
-            authordat._author_by[contest_id] = authors.fetch(contest.id)
-            authordat._inv_update(contest_id)
-            return
+        if authors.contains(contest_id): return
         
         # Fresh data needs to be fetched
         url = f'https://codeforces.com/contests/{contest_id}'
@@ -109,11 +99,12 @@ class authordat:
                     continue
                 if url != str(response.url): return
                 await authordat._update(contest_id, response)
-                logger.info(f"Author cache updated for {contest_id}")
                 return
 
     @staticmethod
     async def self_cache():
+        authordat._data = authors.data
+        authordat._invr = authors.invr
         async with aiohttp.ClientSession() as session:
             tasks = []
             for contest in contestdat._contests:
@@ -121,7 +112,7 @@ class authordat:
                     authordat._fetch_and_update(contest.id, session)
                 ))
             await asyncio.gather(*tasks)
-        logger.info(f"Author cache updated. Total: {len(authordat._author_by)}")
+        logger.info(f"Author cache updated. Total: {len(authordat._data)}")
 
 #---------------#
 # Problem cache #

@@ -104,29 +104,36 @@ class users:
     
 class authors:
     db = _client.collection('authors')
-
+    data = db.document('data').get().to_dict()
+    data: dict[int, list[str]] = {int(k): v for k, v in data.items()}
+    invr: dict[str, list[int]] = {}
+    for contest_id, authors_ in data.items():
+        for author in authors_:
+            invr.setdefault(author, []).append(contest_id)
 
     @staticmethod
     def new_entry(contest_id: int, authors_: list[str]):
         """
         Create new entry for specified `contest_id`.
         """
-        authors.db.document(str(contest_id)).set({'authors': authors_})
+        authors.db.document('data').update({str(contest_id): authors_})
+        authors.data[contest_id] = authors_
+        for author in authors_:
+            authors.invr.setdefault(author, []).append(contest_id)
 
     @staticmethod
     def fetch(contest_id: int) -> list[str] | None:
         """
         Return a `list` of authors for specified `contest_id`.
         """
-        doc = authors.db.document(str(contest_id)).get()
-        return doc.to_dict()['authors'] if doc.exists else None
+        return authors.data.get(contest_id)
     
     @staticmethod
     def contains(contest_id: int) -> bool:
         """
         Return `True` if `contest_id` is in Firestore.
         """
-        return authors.db.document(str(contest_id)).get().exists
+        return contest_id in authors.data
 
 
 #-----------------#
