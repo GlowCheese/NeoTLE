@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 def start_caching():
     pass
     userdat.self_cache.start()
-    rounddat.self_cache.start()
+    # rounddat.self_cache.start()
     contestdat.self_cache.start()
     problemdat.self_cache.start()
 
