@@ -94,25 +94,32 @@ class authordat:
 
     @staticmethod
     async def _fetch_and_update(contest_id: int, session: ClientSession):
+        if contest_id in authordat._author_by: return
+        if authors.contains(contest_id):
+            authordat._author_by[contest_id] = authors.fetch(contest.id)
+            authordat._inv_update(contest_id)
+            return
+        
+        # Fresh data needs to be fetched
         url = f'https://codeforces.com/contests/{contest_id}'
-        async with session.get(url) as response:
-            if url != str(response.url): return
-            await authordat._update(contest_id, response)
-            logger.info(f"Author cache updated for {contest_id}")
+        while True:
+            async with session.get(url) as response:
+                if response.status != 200:
+                    await asyncio.sleep(5)
+                    continue
+                if url != str(response.url): return
+                await authordat._update(contest_id, response)
+                logger.info(f"Author cache updated for {contest_id}")
+                return
 
     @staticmethod
     async def self_cache():
         async with aiohttp.ClientSession() as session:
             tasks = []
             for contest in contestdat._contests:
-                if contest.id in authordat._author_by: continue
-                if authors.contains(contest.id):
-                    authordat._author_by[contest.id] = authors.fetch(contest.id)
-                    authordat._inv_update(contest.id)
-                else:
-                    tasks.append(asyncio.ensure_future(
-                        authordat._fetch_and_update(contest.id, session)
-                    ))
+                tasks.append(asyncio.ensure_future(
+                    authordat._fetch_and_update(contest.id, session)
+                ))
             await asyncio.gather(*tasks)
         logger.info(f"Author cache updated. Total: {len(authordat._author_by)}")
 

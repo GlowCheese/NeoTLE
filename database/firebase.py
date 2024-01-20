@@ -107,11 +107,11 @@ class authors:
 
 
     @staticmethod
-    def new_entry(contest_id: int, authors: list[str]):
+    def new_entry(contest_id: int, authors_: list[str]):
         """
         Create new entry for specified `contest_id`.
         """
-        authors.db.document(str(contest_id)).set({'authors': authors})
+        authors.db.document(str(contest_id)).set({'authors': authors_})
 
     @staticmethod
     def fetch(contest_id: int) -> list[str] | None:
