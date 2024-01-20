@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 #---------------#
 
 class contestdat:
+    _forced: bool = True
     _contests: list[Contest] = []
     _byid: dict[int, int] = {}
     _byphase: dict[str, list[int]] = {
@@ -54,9 +55,10 @@ class contestdat:
                 if contest.phase in Contest.RUNNING_PHASES:
                     contestdat._byphase['RUNNING'].append(idx)
 
+            contestdat._forced = False
             logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
         except Exception as e:
-            if not contestdat._contests: return
+            if not contestdat._forced: return
             logger.error(f"Error updating contest cache: {e}")
             exit(1)
 
@@ -133,6 +135,7 @@ class authordat:
 #---------------#
 
 class problemdat:
+    _forced: bool = True
     _problems: list[Problem] = []
 
     @staticmethod
@@ -148,9 +151,10 @@ class problemdat:
     async def self_cache():
         try:
             problemdat._problems, _ = await cf_api.problemset.problems()
+            problemdat._forced = False
             logger.info(f"Problem cache updated. Total: {len(problemdat._problems)}")
         except Exception as e:
-            if not problemdat._problems: return
+            if not problemdat._forced: return
             logger.error(f"Error updating problem cache: {e}")
             exit(1)
 
@@ -160,6 +164,7 @@ class problemdat:
 #---------------#
 
 class userdat:
+    _forced: bool = True
     _total: int = 0
     _users: list[(int, User)] = []
     _index: dict[int | str, int] = {}
@@ -252,9 +257,10 @@ class userdat:
                 if handle == cfuser.handle: continue
                 users.set_handle(userid, cfuser.handle)
 
+            userdat._forced = False
             logger.info(f"User cache updated. Total: {userdat._total}")
         except Exception as e:
-            if not userdat._total: return
+            if not userdat._forced: return
             logger.error(f"Error updating user cache: {e}")
             exit(1)
 
@@ -264,6 +270,7 @@ class userdat:
 #--------------------#
         
 class rounddat:
+    _forced: bool = True
     _future: dict[int, int] = {}
     _active: dict[int, int] = {}
     _finished: dict[int, int] = {}
@@ -305,9 +312,10 @@ class rounddat:
                 if contest.start_time + contest.duration < current_time
             }
 
+            rounddat._forced = False
             logger.info(f"ContestRound cache updated. Total: {len(rounddat._contests)}")
         except Exception as e:
-            if not rounddat._contests: return
+            if not rounddat._forced: return
             logger.error(f"Error updating contestround cache: {e}")
             exit(1)
 
@@ -318,6 +326,7 @@ class rounddat:
 #----------------#
         
 class ranklistdat:
+    _forced: bool = True
     _total: int = 0
     _index: dict[int, int] = {}
     _ranklists: list[Ranklist] = []
@@ -387,8 +396,9 @@ class ranklistdat:
             for contest in reversed(rounddat._contests):
                 if contest.start_time <= current_time:
                     await ranklistdat.generate(contest.id)
+            ranklistdat._forced = False
             logger.info(f"Ranklist cache updated. Total: {ranklistdat._total}")
         except Exception as e:
-            if not ranklistdat._total: return
+            if not ranklistdat._forced: return
             logger.error(f"Error updating ranklist cache: {e}")
             exit(1)
