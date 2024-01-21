@@ -230,19 +230,19 @@ class rounddat:
     _contests: list[ContestRound] = []
 
     @staticmethod
-    def future_contests():
+    def future_contests() -> list[ContestRound]:
         return [rounddat._contests[idx] for idx in rounddat._future.values()]
     
     @staticmethod
-    def active_contests():
+    def active_contests() -> list[ContestRound]:
         return [rounddat._contests[idx] for idx in rounddat._active.values()]
     
     @staticmethod
-    def finished_contests():
+    def finished_contests() -> list[ContestRound]:
         return [rounddat._contests[idx] for idx in rounddat._finished.values()]
 
     @staticmethod
-    @tasks.loop(minutes=5)
+    @tasks.loop(hours=1)
     async def self_cache():
         try:
             rounddat._contests = await clist_api.query()
@@ -264,8 +264,6 @@ class rounddat:
                 in enumerate(rounddat._contests[-10:])
                 if contest.start_time + contest.duration < current_time
             }
-
-            ranklistdat.clear()
             rounddat._forced = False
         except Exception as e:
             if not rounddat._forced: return
@@ -282,12 +280,6 @@ class ranklistdat:
     _total: int = 0
     _index: dict[int, int] = {}
     _ranklists: list[Ranklist] = []
-
-    @staticmethod
-    def clear():
-        ranklistdat._total = 0
-        ranklistdat._index.clear()
-        ranklistdat._ranklists.clear()
 
     @staticmethod
     def _rebalance():
@@ -348,3 +340,13 @@ class ranklistdat:
 
         ranklistdat._new_entry(ranklist)
         return ranklist
+
+    @staticmethod
+    @tasks.loop(minutes=5)
+    async def self_cache():
+        ranklistdat._total = 0
+        ranklistdat._index.clear()
+        ranklistdat._ranklists.clear()
+        
+        for contest_id in rounddat._active.keys():
+            await ranklistdat.generate(contest_id)
