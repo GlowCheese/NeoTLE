@@ -65,8 +65,7 @@ class authordat:
             if resp.status in [503, 405]:
                 raise CallLimitError("Service Unavailable")
             if resp.status != 200:
-                respjson = await resp.json()
-                raise TrueApiError(respjson.get("comment"))
+                raise ApiClientError()
             if url != str(resp.url): return
 
             html = await resp.text()

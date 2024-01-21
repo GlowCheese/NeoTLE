@@ -68,8 +68,7 @@ class NoHandleSet(OrdinaryError):
 
 class UnauthorizedInteraction(OrdinaryError):
     def __init__(self, message=None):
-        if message: super().__init__(message)
-        else: super().__init__("Hey, don't press this button!")
+        super().__init__(message or "You don't have permission to do that!")
 
 
 async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
