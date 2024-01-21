@@ -20,6 +20,8 @@ async def query():
     resp = requests.get(url)
     if resp.status_code == 200:
         resp = resp.json()['objects']
+        db_file = open(CONTESTS_DB, 'w')
+        json.dump({'objects': resp}, db_file)
     else:
         logger.error(f"Query failed. Switching to local cache...")
         db_file = open(CONTESTS_DB, 'r')
