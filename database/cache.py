@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 from disnake.ext import tasks
 from lv1 import cf_api, clist_api
 from database.firebase import users
-from database.firebase import authors
+from database.author_db import AuthorDb
 from aiohttp.client import ClientSession
 
 logger = logging.getLogger(__name__)
@@ -19,47 +19,31 @@ logger = logging.getLogger(__name__)
 class contestdat:
     _forced: bool = True
     _contests: list[Contest] = []
-    _byid: dict[int, int] = {}
-    _byphase: dict[str, list[int]] = {
-        phase: [] for phase in Contest.PHASES
-    }
-    _byphase['RUNNING'] = []
+    _index: dict[int, int] = {}
 
     @staticmethod
     def get_by_id(contest_id: int = None) -> Contest | None:
         try:
-            idx = contestdat._byid[contest_id]
+            idx = contestdat._index[contest_id]
             return contestdat._contests[idx]
         except KeyError:
             return None
-        
-    @staticmethod
-    def get_by_phase(phase: str) -> list[Contest]:
-        return [
-            contestdat._contests[idx]
-            for idx in contestdat._byphase[phase]
-        ]
         
     @staticmethod
     @tasks.loop(hours=12)
     async def self_cache():
         try:
             contestdat._contests = await cf_api.contest.list()
-            contestdat._byid = {}
-            contestdat._byphase = {phase: [] for phase in Contest.PHASES}
-            contestdat._byphase['RUNNING'] = []
+            contestdat._index = {}
             for idx, contest in enumerate(contestdat._contests):
-                contestdat._byid[contest.id] = idx
-                contestdat._byphase[contest.phase].append(idx)
-                if contest.phase in Contest.RUNNING_PHASES:
-                    contestdat._byphase['RUNNING'].append(idx)
+                contestdat._index[contest.id] = idx
             await authordat.self_cache()
 
             contestdat._forced = False
             logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
         except Exception as e:
             if not contestdat._forced: return
-            logger.error(f"Error updating contest cache: {e}")
+            log_error(logger, f"Error while updating contest cache", e)
             exit(1)
 
 
@@ -69,31 +53,17 @@ class contestdat:
         
 class authordat:
     _forced: bool = True
-    _data: dict[int, list[str]] = {}
-    _invr: dict[str, list[int]] = {}
 
-    @staticmethod
-    def get_authors(contest_id: int) -> list[str]:
-        return authordat._data.get(contest_id, []).copy()
-    
-    @staticmethod
-    def get_contests_authored_by(handle: str) -> list[int]:
-        return authordat._invr.get(handle, []).copy()
-    
-    @staticmethod
-    def is_author_of(handle: str, contest_id: int) -> bool:
-        return handle in authordat._data.get(contest_id, [])
-    
     @staticmethod
     @cf_api.cf_ratelimit
     async def _update(contest_id: int, session: ClientSession):
-        if authors.contains(contest_id): return
+        if AuthorDb.get_authors(contest_id) is not None: return
         
         # Fresh data needs to be fetched
         url = f'https://codeforces.com/contests/{contest_id}'
         async with session.get(url) as resp:
             if resp.status in [503, 405]:
-                raise CallLimitError("cf", "Service Unavailable")
+                raise CallLimitError("Service Unavailable")
             if resp.status != 200:
                 respjson = await resp.json()
                 raise TrueApiError(respjson.get("comment"))
@@ -103,23 +73,22 @@ class authordat:
             soup = BeautifulSoup(html, 'html.parser')
             user_tags = soup.find_all('a', {'class': 'rated-user'})
             result = [tag.text for tag in user_tags]
-            authors.new_entry(contest_id, result)
+            AuthorDb.new_entry(contest_id, result)
 
         logger.info(f"Author cache updated for contest {contest_id}.")
 
     @staticmethod
     async def self_cache():
         try:
-            authordat._data = authors.data
-            authordat._invr = authors.invr
             async with aiohttp.ClientSession() as session:
                 for contest in contestdat._contests:
                     await authordat._update(contest.id, session)
             authordat._forced = False
         except Exception as e:
             if not authordat._forced: return
-            logger.error(f"Error updating author cache: {e}")
+            log_error(logger, f"Error while updating author cache", e)
             exit(1)
+
 
 #---------------#
 # Problem cache #
@@ -146,7 +115,7 @@ class problemdat:
             logger.info(f"Problem cache updated. Total: {len(problemdat._problems)}")
         except Exception as e:
             if not problemdat._forced: return
-            logger.error(f"Error updating problem cache: {e}")
+            log_error(logger, f"Error while updating problem cache", e)
             exit(1)
 
 
@@ -252,7 +221,7 @@ class userdat:
             logger.info(f"User cache updated. Total: {userdat._total}")
         except Exception as e:
             if not userdat._forced: return
-            logger.error(f"Error updating user cache: {e}")
+            log_error(logger, f"Error while updating user cache", e)
             exit(1)
 
 
@@ -302,13 +271,13 @@ class rounddat:
                 in enumerate(rounddat._contests[-10:])
                 if contest.start_time + contest.duration < current_time
             }
-            await ranklistdat.self_cache()
+            ranklistdat.clear()
 
             rounddat._forced = False
             logger.info(f"ContestRound cache updated. Total: {len(rounddat._contests)}")
         except Exception as e:
             if not rounddat._forced: return
-            logger.error(f"Error updating contestround cache: {e}")
+            log_error(logger, f"Error while updating contestround cache", e)
             exit(1)
 
 
@@ -323,10 +292,18 @@ class ranklistdat:
     _ranklists: list[Ranklist] = []
 
     @staticmethod
-    def _clear():
+    def clear():
         ranklistdat._total = 0
         ranklistdat._index.clear()
         ranklistdat._ranklists.clear()
+
+    @staticmethod
+    def _rebalance():
+        if ranklistdat._total < 100: return
+        idx = ranklistdat._total - 100
+        contest_id = ranklistdat._ranklists[idx].contest.id
+        del ranklistdat._index[contest_id]
+        ranklistdat._ranklists[idx] = None
 
     @staticmethod
     def _new_entry(ranklist: Ranklist):
@@ -334,6 +311,7 @@ class ranklistdat:
         ranklistdat._ranklists.append(ranklist)
         ranklistdat._index[contest_id] = ranklistdat._total
         ranklistdat._total += 1
+        ranklistdat._rebalance()
 
     @staticmethod
     def empty() -> bool:
@@ -378,17 +356,3 @@ class ranklistdat:
 
         ranklistdat._new_entry(ranklist)
         return ranklist
-
-    @staticmethod
-    async def self_cache():
-        try:
-            ranklistdat._clear()
-            current_time = dt.datetime.utcnow()
-            for contest in reversed(rounddat._contests):
-                if contest.start_time <= current_time:
-                    await ranklistdat.generate(contest.id)
-            ranklistdat._forced = False
-        except Exception as e:
-            if not ranklistdat._forced: return
-            logger.error(f"Error updating ranklist cache: {e}")
-            exit(1)

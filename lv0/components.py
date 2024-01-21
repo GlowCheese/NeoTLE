@@ -157,7 +157,6 @@ class Contest:
     preparedBy: str
 
     PHASES = 'BEFORE CODING PENDING_SYSTEM_TEST SYSTEM_TEST FINISHED'.split()
-    RUNNING_PHASES = 'CODING PENDING_SYSTEM_TEST SYSTEM_TEST'.split()
 
     @property
     def end_time(self) -> int:

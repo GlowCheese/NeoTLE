@@ -3,9 +3,9 @@ import logging
 from .constants import *
 from .embeds_etc import *
 from disnake.ext import commands
+from .common import log_error
 
 logger = logging.getLogger(__name__)
-_api_map = {'cf': 'Codeforces API', 'clist': 'Clist API'}
 
 
 class OrdinaryError(commands.CommandError):
@@ -21,14 +21,12 @@ class TrueApiError(OrdinaryError):
 
 class ApiClientError(OrdinaryError):
     """An error caused by a request to the API failing."""
-    def __init__(self, resource: str):
-        resource = _api_map[resource]
-        super().__init__(f'Error connecting to {resource}')
+    def __init__(self):
+        super().__init__(f'Error connecting to Codeforces API')
 
 class CallLimitError(TrueApiError):
-    def __init__(self, resource: str, comment=None):
-        resource = _api_map[resource]
-        super().__init__(comment, f'{resource} call limit exceeded')
+    def __init__(self, comment=None):
+        super().__init__(comment, f'Codeforces API call limit exceeded')
 
 class HandleNotFoundError(OrdinaryError):
     def __init__(self, handle):
@@ -107,5 +105,5 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
 
         extra = {'jump_url': (await inter.original_message()).jump_url}
         msg = f'Ignoring exception in command {inter.application_command.name}:'
-        exc_info = type(exception), exception, exception.__traceback__
-        logger.exception(msg, exc_info=exc_info, extra=extra)
+        log_error(logger, msg, exception, extra)
+        

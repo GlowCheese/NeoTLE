@@ -23,3 +23,7 @@ def make_from_dict(classname, json):
 
 def shrink(s: str, maxlen: int) -> str:
     return s if len(s) <= maxlen else s[:maxlen-3] + '...'
+
+def log_error(logger, msg, exception, extra=None):
+    exc_info = type(exception), exception, exception.__traceback__
+    logger.exception(msg, exc_info=exc_info, extra=extra)

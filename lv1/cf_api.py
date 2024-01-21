@@ -62,7 +62,7 @@ async def _query_api(path, data=None):
         async with aiohttp.ClientSession() as session:
             async with session.post(url, data=data, headers=headers) as resp:
                 if resp.status in [503, 405]:
-                    raise CallLimitError("cf", "Service Unavailable")
+                    raise CallLimitError("Service Unavailable")
                 
                 respjson = await resp.json()
                 if resp.status == 200:
@@ -70,13 +70,13 @@ async def _query_api(path, data=None):
                 
                 comment = f'HTTP Error {resp.status}, {respjson.get("comment")}'
                 if 'limit exceeded' in comment:
-                    raise CallLimitError("cf", comment)
+                    raise CallLimitError(comment)
 
                 raise TrueApiError(comment)
 
     except (aiohttp.ClientError, aiohttp.ContentTypeError) as e:
         logger.error(f'Request to CF API encountered error: {e!r}')
-        raise ApiClientError("cf") from e
+        raise ApiClientError() from e
     
 
 
