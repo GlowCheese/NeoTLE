@@ -37,10 +37,9 @@ class contestdat:
             contestdat._index = {}
             for idx, contest in enumerate(contestdat._contests):
                 contestdat._index[contest.id] = idx
-            await authordat.self_cache()
 
+            await authordat.self_cache()
             contestdat._forced = False
-            logger.info(f"Contest cache updated. Total: {len(contestdat._contests)}")
         except Exception as e:
             if not contestdat._forced: return
             log_error(logger, f"Error while updating contest cache", e)
@@ -73,8 +72,6 @@ class authordat:
             user_tags = soup.find_all('a', {'class': 'rated-user'})
             result = [tag.text for tag in user_tags]
             AuthorDb.new_entry(contest_id, result)
-
-        logger.info(f"Author cache updated for contest {contest_id}.")
 
     @staticmethod
     async def self_cache():
@@ -111,7 +108,6 @@ class problemdat:
         try:
             problemdat._problems, _ = await cf_api.problemset.problems()
             problemdat._forced = False
-            logger.info(f"Problem cache updated. Total: {len(problemdat._problems)}")
         except Exception as e:
             if not problemdat._forced: return
             log_error(logger, f"Error while updating problem cache", e)
@@ -215,9 +211,7 @@ class userdat:
                 userdat._new_entry(userid, cfuser)
                 if handle == cfuser.handle: continue
                 users.set_handle(userid, cfuser.handle)
-
             userdat._forced = False
-            logger.info(f"User cache updated. Total: {userdat._total}")
         except Exception as e:
             if not userdat._forced: return
             log_error(logger, f"Error while updating user cache", e)
@@ -270,10 +264,9 @@ class rounddat:
                 in enumerate(rounddat._contests[-10:])
                 if contest.start_time + contest.duration < current_time
             }
-            ranklistdat.clear()
 
+            ranklistdat.clear()
             rounddat._forced = False
-            logger.info(f"ContestRound cache updated. Total: {len(rounddat._contests)}")
         except Exception as e:
             if not rounddat._forced: return
             log_error(logger, f"Error while updating contestround cache", e)

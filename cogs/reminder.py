@@ -141,7 +141,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         for chunk in chunks:
             embed = embed_random()
             contests = _contests_embed_fields(chunk, localtz)
-            for name, value in contests: embed.add_field(name, value)
+            for name, value in contests:
+                embed.add_field(name, value, inline=False)
             pages.append(embed)
             
         return pages
