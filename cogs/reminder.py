@@ -11,7 +11,7 @@ from collections import defaultdict
 from lv0 import *
 from lv1.wrapper import *
 from database.cache import *
-from database.firebase import reminder
+from database import reminder
 
 logger = logging.getLogger(__name__)
 

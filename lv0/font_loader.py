@@ -3,7 +3,7 @@ import logging
 import urllib.request
 
 from io import BytesIO
-from lv0 import constants
+from . import constants
 from zipfile import ZipFile
 
 

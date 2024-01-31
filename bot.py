@@ -32,7 +32,7 @@ logging.info("NeoTLE. Power. Unleashed.")
 
 # database
 cachesys.start_caching()
-import database.firebase as db
+from database import users
 
 # error handler
 bot.add_listener(bot_error_handler, name='on_user_command_error')
@@ -57,7 +57,7 @@ for extension in cogs: bot.load_extension(f'cogs.{extension}')
 
 @bot.event
 async def on_ready():
-    user_pairs = db.users.fetchall()
+    user_pairs = users.fetchall()
     while True:
         userid, _ = random.choice(user_pairs)
         user = await bot.fetch_user(userid)

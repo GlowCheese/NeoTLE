@@ -3,13 +3,12 @@ import asyncio
 import disnake
 import logging
 import datetime as dt
-from disnake.ext import commands
 
 from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
-from database.firebase import users
+from disnake.ext import commands
 from lv1.api_utils import find_problem
 
 logger = logging.getLogger(__name__)

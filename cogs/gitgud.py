@@ -8,9 +8,9 @@ from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
-import database.firebase as db
+from database import GITGUD_TAGS
+from database import gitgud, gitlog
 from lv1.api_utils import find_problem
-from database.firebase import gitgud, gitlog
 
 logger = logging.getLogger(__name__)
 
@@ -135,7 +135,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
     @user_guard(group="gitgud", msg="You used this command twice in a row, did you? 🤨")
     async def gitgud(
         self, inter: disnake.ApplicationCommandInteraction,
-        tag: commands.option_enum(db.GITGUD_TAGS) = None,
+        tag: commands.option_enum(GITGUD_TAGS) = None,
         timer: commands.Range[int, 1, 120] = None                 
     ):
         """

@@ -3,10 +3,10 @@ import functools
 from collections import defaultdict
 
 
+from database import gitgud
 from lv0.embeds_etc import *
 from lv0.error_handler import *
 from database.cache import userdat
-from database.firebase import gitgud
 
 logger = logging.getLogger(__name__)
 

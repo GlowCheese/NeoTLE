@@ -2,10 +2,10 @@ import logging
 import aiohttp
 
 from lv0 import *
+from database import users
 from bs4 import BeautifulSoup
 from disnake.ext import tasks
 from lv1 import cf_api, clist_api
-from database.firebase import users
 from database.authrdb import AuthorDb
 from aiohttp.client import ClientSession
 

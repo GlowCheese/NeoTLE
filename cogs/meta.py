@@ -1,12 +1,12 @@
 import time
 import disnake
 import logging
-from disnake.ext import commands
 
 from lv0 import *
 from lv1.wrapper import *
+from database import users
+from disnake.ext import commands
 from database.cache import userdat
-from database.firebase import users
 
 logger = logging.getLogger(__name__)    
 
@@ -59,7 +59,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
 
         try:
             roles = [role.name for role in inter.guild.roles]
-            for rank in ALL_RANKS:
+            for rank in reversed(ALL_RANKS):
                 if rank.title in roles: continue
                 await inter.guild.create_role(
                     name=rank.title,
@@ -68,11 +68,6 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             await inter.send(embed=embed_success(description="Roles created successfully."))
         except Exception as e:
             embeds = [embed_alert(description=str(e))]
-            if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
-                msg = "**Hint:** This error usually occurs when:\n" \
-                      "- The bot doesn\'t have `Manage Roles` permission, or\n" \
-                      "- Some Codeforces rank has a higher role than the bot."
-                embeds.append(embed_white(description=msg))
             await inter.send(embeds=embeds)
 
     @tle.sub_command(description='Update roles for Codeforces handles')
@@ -95,11 +90,6 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
                 await inter.send(embed=embed_success(description="Roles updated successfully!"))
         except Exception as e:
             embeds = [embed_alert(description=str(e))]
-            if isinstance(e, disnake.errors.Forbidden) and e.code == 50013:
-                desc = "**Hint:** This error usually occurs when:\n" \
-                       "- The bot doesn\'t have `Manage Roles` permission, or\n" \
-                       "- Some Codeforces rank has a higher role than the bot."
-                embeds.append(embed_white(description=desc))
             await inter.send(embeds=embeds)
 
 
