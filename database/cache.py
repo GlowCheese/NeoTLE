@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 from disnake.ext import tasks
 from lv1 import cf_api, clist_api
 from database.firebase import users
-from database.author_db import AuthorDb
+from database.authrdb import AuthorDb
 from aiohttp.client import ClientSession
 
 logger = logging.getLogger(__name__)
@@ -298,10 +298,6 @@ class ranklistdat:
         ranklistdat._rebalance()
 
     @staticmethod
-    def empty() -> bool:
-        return not ranklistdat._ranklists
-    
-    @staticmethod
     def top() -> Ranklist:
         return ranklistdat._ranklists[0]
 
@@ -347,6 +343,10 @@ class ranklistdat:
         ranklistdat._total = 0
         ranklistdat._index.clear()
         ranklistdat._ranklists.clear()
-        
+
         for contest_id in rounddat._active.keys():
             await ranklistdat.generate(contest_id)
+
+        contest_id = list(rounddat._finished.keys())[-1]
+        await ranklistdat.generate(contest_id)
+            

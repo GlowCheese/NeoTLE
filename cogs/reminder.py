@@ -373,11 +373,6 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         args: (+server) (!handles...)
         """
         await inter.response.defer()
-
-        if not contest_id and ranklistdat.empty():
-            desc = 'No active contest found!'
-            embed = embed_white(description=desc)
-            return await inter.edit_original_message(embed=embed)
             
         filt = SubFilter()
         if '+server' in filt.parse(args):
@@ -424,20 +419,27 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         # create embed number 2 #
         #-----------------------#
 
-        deltas = None
         standings = ranklist.standing_by_id
         if filt.handles:
-            standings = {handle: ranklist.get_standing_row(handle)
-                         for handle in filt.handles if handle in standings}
+            standings = {
+                handle: ranklist.get_standing_row(handle)
+                for handle in filt.handles if handle in standings
+            }
         standings = [row for row in standings.values()][:100]
         standings.sort(key=lambda row: row.rank)
-        if ranklist.is_rated:
-            deltas = [ranklist.get_delta(ranklist.get_id(row)) for row in standings]
 
         if not standings:
             desc = f"None of the provided handles are present in this ranklist."
             embed2 = embed_neutral(description=desc)
             return await inter.edit_original_message(embeds=[embed, embed2])
+
+        deltas = None
+        if ranklist.is_rated:
+            deltas = [
+                ranklist.get_delta(handle)
+                for row in standings
+                if (handle := row.party.members[0].handle)
+            ]
         
         indices = [problem.index for problem in ranklist.problems]
         pages = self._make_standings_pages(contest, indices, standings, deltas)

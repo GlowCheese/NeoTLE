@@ -17,19 +17,16 @@ class Ranklist:
 
         self.standing_by_id: dict[str, RanklistRow] = {}
         for row in self.standings:
-            self.standing_by_id[self.get_id(row)] = row
+            if row.party.ghost:
+                row_id = row.party.teamName
+            else:
+                row_id = row.party.teamId or row.party.members[0].handle
+            self.standing_by_id[row_id] = row
 
         self.deltas_status: str = None
         self.delta_by_handle: dict[str, int] = None
 
     
-    def get_id(self, row: RanklistRow):
-        if row.party.ghost:
-            return row.party.teamName
-        else:
-            return row.party.teamId or row.party.members[0].handle
-
-
     def set_deltas(self, delta_by_handle: dict[str, int]):
         if not self.is_rated:
             raise ContestNotRatedError(self.contest)

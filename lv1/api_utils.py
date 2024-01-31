@@ -1,7 +1,7 @@
 from . import cf_api
 from lv0.components import *
 from database.cache import problemdat
-from database.author_db import AuthorDb
+from database.authrdb import AuthorDb
 
 
 async def find_problem(
