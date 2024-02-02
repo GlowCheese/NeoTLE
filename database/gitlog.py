@@ -11,6 +11,25 @@ db = _client.collection('gitlog')
 logger = logging.getLogger(__name__)
 
 
+def new_log_entry(userid: int, prob: Problem, tag: str):
+    """
+    Create new gitlog entry for specified `userid`.
+    """
+
+    new_log = db.document()
+    new_log.set({
+        'userid': userid,
+        'prob_name': prob.long_name,
+        'prob_url': prob.url,
+        'prob_tag': tag,
+        'prob_rating': prob.rating,
+        'issue_time': int(time.time()),
+        'status': 'Ongoing'
+    })
+    gitgud.db.document(str(userid)).update({
+        'logs': firestore.ArrayUnion([new_log.id])
+    })
+
 
 def time_spent(log: dict) -> int | None:
     """
@@ -21,22 +40,15 @@ def time_spent(log: dict) -> int | None:
     return log['finish_time'] - log['issue_time']
 
 
-def fetch_raw_logs(userid: int, status: str = None) -> list[dict]:
+def fetch_logs(userid: int, status: str = None) -> list[dict]:
     """
-    Return raw gitgud logs for current `userid`.
+    Return all gitgud logs for current `userid`.
     """
 
     doc = gitgud.db.document(str(userid)).get()
     if not (logs := doc.get('logs')): return []
     res = [db.document(log_id).get().to_dict() for log_id in logs]
     res.reverse()
-    return res if status is None else [log for log in res if log['status'] == status]
-
-
-def fetch_logs(userid: int) -> list[dict]:
-    """
-    Return all gitgud logs for current `userid`.
-    """
 
     return [
         {
@@ -47,7 +59,8 @@ def fetch_logs(userid: int) -> list[dict]:
             'time_spent': time_spent(log),
             'status': log['status']
         }
-        for log in fetch_raw_logs(userid)
+        for log in res
+        if status is None or log['status'] == status
     ]
 
 
@@ -71,26 +84,7 @@ def get_active_problem(userid: int) -> dict[str, str] | None:
     return {'name': log['name'], 'url': log['url']}
 
 
-def new_log_entry(userid: int, prob: Problem, tag: str):
-    """
-    Create new gitlog entry for specified `userid`.
-    """
-
-    new_log = db.document()
-    new_log.set({
-        'userid': userid,
-        'prob_name': prob.long_name,
-        'prob_url': prob.url,
-        'prob_tag': tag,
-        'prob_rating': prob.rating,
-        'issue_time': int(time.time()),
-        'status': 'Ongoing'
-    })
-
-    gitgud.db.document(str(userid)).update({'logs': firestore.ArrayUnion([new_log.id])})
-
-
-def update_log_status(userid: int, status: str, finish_time: int = None):
+def update_log_status(userid: int, finish_time: int = None):
     """
     Update the status ('Ok' or 'Fail') of the `ongoing` challange.
 
@@ -99,5 +93,5 @@ def update_log_status(userid: int, status: str, finish_time: int = None):
 
     log_id = gitgud.db.document(str(userid)).get().get('logs')[-1]
     doc_ref = db.document(log_id)
-    doc_ref.update({'status': status})
+    doc_ref.update({'status': 'Ok' if finish_time else 'Fail'})
     if finish_time: doc_ref.update({'finish_time': finish_time})

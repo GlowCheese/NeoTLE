@@ -6,7 +6,7 @@ from database import users
 from bs4 import BeautifulSoup
 from disnake.ext import tasks
 from lv1 import cf_api, clist_api
-from database.authrdb import AuthorDb
+from database.authordb import AuthorDb
 from aiohttp.client import ClientSession
 
 logger = logging.getLogger(__name__)

@@ -84,8 +84,7 @@ def end(userid: int, finish_time: int = None) -> int:
     """
 
     w = finish_time is not None
-    if w: gitlog.update_log_status(userid, "Ok", finish_time)
-    else: gitlog.update_log_status(userid, "Fail")
+    gitlog.update_log_status(userid, finish_time)
 
     info = fetch(userid)
 

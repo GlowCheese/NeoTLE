@@ -105,7 +105,7 @@ async def stats_table(member: disnake.Member) -> str:
 
     stats = list(stats.items())
     stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
-    wins = [x for x in gitlog.fetch_logs(member.id) if x['status'] == "Ok"]
+    wins = [x for x in gitlog.fetch_logs(member.id, "Ok")]
 
     matrix = []
     for tag, x in stats:
