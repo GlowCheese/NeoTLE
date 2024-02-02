@@ -1,11 +1,6 @@
 import pytz
-import logging
-import disnake
-import asyncio
-import datetime as dt
 
 from pytz import tzinfo
-from disnake.ext import commands
 from collections import defaultdict
 
 from lv0 import *
@@ -99,7 +94,7 @@ class Remind:
         send_time: int,
         localtz: tzinfo.DstTzInfo
     ):
-        delay = send_time - dt.datetime.utcnow().timestamp()
+        delay = send_time - datetime.utcnow().timestamp()
         if delay <= 0: return
 
         await asyncio.sleep(delay)

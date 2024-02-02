@@ -1,17 +1,9 @@
-import random
-import logging
-import disnake
-import random
-import asyncio
-from disnake.ext import commands
-from PIL import Image, ImageDraw, ImageFont
-
-
 from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
 from lv1.api_utils import find_problem
+from PIL import Image, ImageDraw, ImageFont
 
 logger = logging.getLogger(__name__)
 

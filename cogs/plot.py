@@ -1,9 +1,5 @@
-import math
-import disnake
-import logging
 import itertools
 import collections
-import datetime as dt
 import matplotlib.dates as mdates
 
 from disnake.ext import commands
@@ -136,7 +132,7 @@ def _plot_extreme(regular: list, fullsolves: list, nosolves: list, handle: str, 
     return get_current_figure_as_file()
 
 
-def _plot_hist(handles: list[str], resp: list[list[Submission]], partyTypes: list[str], phase_time: dt.timedelta):
+def _plot_hist(handles: list[str], resp: list[list[Submission]], partyTypes: list[str], phase_time: timedelta):
     plt.clf()
     plt.xlabel('Time')
     plt.ylabel('Number solved')
@@ -144,14 +140,14 @@ def _plot_hist(handles: list[str], resp: list[list[Submission]], partyTypes: lis
         handle, submissions = handles[0], resp[0]
         solved_by_type = Submission.classify_by_type(submissions)
 
-        all_times = [[dt.datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_by_type[sub_type]]
+        all_times = [[datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_by_type[sub_type]]
                         for sub_type in partyTypes]
 
         nice_names = _nice_sub_type(partyTypes)
         labels = [name.format(len(times)) for name, times in zip(nice_names, all_times)]
 
         dlo = min(itertools.chain.from_iterable(all_times)).date()
-        dhi = (dt.datetime.today() + dt.timedelta(days=1)).date()
+        dhi = (datetime.today() + timedelta(days=1)).date()
         phase_cnt = math.ceil((dhi - dlo) / phase_time)
         plt.hist(
             all_times,
@@ -163,14 +159,14 @@ def _plot_hist(handles: list[str], resp: list[list[Submission]], partyTypes: lis
         total = sum(map(len, all_times))
         plt.legend(title=f'{handle}: {total}', title_fontsize=plt.rcParams['legend.fontsize'])
     else:
-        all_times = [[dt.datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_subs]
+        all_times = [[datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_subs]
                         for solved_subs in resp]
 
         labels = [StrWrap(f'{handle}: {len(times)}')
                     for handle, times in zip(handles, all_times)]
 
         dlo = min(itertools.chain.from_iterable(all_times)).date()
-        dhi = (dt.datetime.today() + dt.timedelta(days=1)).date()
+        dhi = (datetime.today() + timedelta(days=1)).date()
         phase_cnt = math.ceil((dhi - dlo) / phase_time)
         plt.hist(
             all_times,
@@ -193,7 +189,7 @@ def _plot_performance(resp: list[list[RatingChange]], handles: list[str], curren
         ratings, times = [], []
         for rating_change in rating_changes:
             ratings.append(rating_change.oldRating)
-            times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
+            times.append(datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
 
         draw_line_graph(horz=times, vert=ratings, mark='o')
         
@@ -222,7 +218,7 @@ def _plot_rating(changes: list[list[RatingChange]], handles: list[str], zoom):
         ratings, times = [], []
         for rating_change in rating_changes:
             ratings.append(rating_change.newRating)
-            times.append(dt.datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
+            times.append(datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
 
         draw_line_graph(horz=times, vert=ratings, mark='o')
 
@@ -393,7 +389,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         cfusers = userdat.from_guild(inter.guild)
         cfusers = [cfuser for _, cfuser in cfusers]
-        since = (dt.datetime.now() - dt.timedelta(days=7)).timestamp()
+        since = (datetime.now() - timedelta(days=7)).timestamp()
 
         CHUNK_SIZE = 100
         result: list[dict] = []
@@ -502,7 +498,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         for contest_id, subs in subs_by_contest.items():
             problemset = problemdat.get(contest_id=contest_id)
-            contest_date = dt.datetime.fromtimestamp(contestdat.get_by_id(contest_id=contest_id).end_time)
+            contest_date = datetime.fromtimestamp(contestdat.get_by_id(contest_id=contest_id).end_time)
 
             solved = [sub.problem.index for sub in subs if sub.verdict == 'OK']
             mx = max((prob.rating for prob in problemset if prob.index     in solved), default=None)
@@ -685,7 +681,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         """
         
         await inter.response.defer()
-        phase_time = dt.timedelta(days=1)
+        phase_time = timedelta(days=1)
 
         if handles: handles = handles.split()
         else: handles = [userdat.get(userid=inter.author.id).handle]

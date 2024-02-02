@@ -142,16 +142,18 @@ def fetch_formatted_logs(userid: int, status: str = None) -> list[dict]:
 #--------------#
 
 class DuelistBusy(OrdinaryError):
-    def __init__(self, message: str = "You are busy with another duel"):
+    def __init__(self, message):
         self.message = message
         super().__init__(self.message)
 
 _busy: set[int] = set()
 
 def available_for_duel(userid: int) -> bool:
-    if userid in _busy: return False
+    if userid in _busy:
+        raise DuelistBusy("You have already issued a challenge!")
     last_log = fetch_last_log(userid)
-    return last_log is None or last_log['status'] != "Ongoing"
+    if last_log and last_log['status'] == "Ongoing":
+        raise DuelistBusy("You are already in a duel!")
 
 def set_busy(userid: int, busy: bool) -> None:
     if busy: _busy.add(userid)

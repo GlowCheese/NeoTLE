@@ -1,10 +1,6 @@
-import disnake
-import logging
-from disnake import OptionType
-from disnake.ext import commands
-
 from lv0 import *
 from lv1.wrapper import *
+from disnake import OptionType
 
 logger = logging.getLogger(__name__)
 _COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile", "Reminder"]

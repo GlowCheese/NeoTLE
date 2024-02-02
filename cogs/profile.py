@@ -1,14 +1,7 @@
-import time
-import asyncio
-import disnake
-import logging
-import datetime as dt
-
 from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
-from disnake.ext import commands
 from lv1.api_utils import find_problem
 
 logger = logging.getLogger(__name__)
@@ -138,7 +131,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             if cancel_wait in done: return
 
             cancel_wait.cancel()
-            since = (dt.datetime.now() - dt.timedelta(seconds=60)).timestamp()
+            since = (datetime.now() - timedelta(seconds=60)).timestamp()
             submissions = await cf_api.user.status(handle, count=5, args=f"+ce df>={since}")
             
             if any(sub.problem.alias == problem.alias for sub in submissions):

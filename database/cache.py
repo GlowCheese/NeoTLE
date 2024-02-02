@@ -78,6 +78,7 @@ class authordat:
         try:
             async with aiohttp.ClientSession() as session:
                 for contest in contestdat._contests:
+                    if contest.end_time >= time.time(): continue
                     await authordat._update(contest.id, session)
             authordat._forced = False
         except Exception as e:
@@ -248,7 +249,7 @@ class rounddat:
             rounddat._contests = await clist_api.query()
             rounddat._contests.sort(key=lambda x: x.start_time)
 
-            current_time = dt.datetime.utcnow()
+            current_time = datetime.utcnow()
             rounddat._future = {
                 contest.id: id for id, contest
                 in enumerate(rounddat._contests)

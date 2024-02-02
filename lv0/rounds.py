@@ -1,8 +1,8 @@
-import pytz
-from pytz import tzinfo
 import logging
-import datetime as dt
+
+from pytz import tzinfo
 from .time_utils import *
+from datetime import timedelta, timezone
 
 logger = logging.getLogger(__name__)
 
@@ -12,9 +12,9 @@ class ContestRound:
         self.name: str = contest['event']
         self.url: str = contest['href']
         self.id: int = int(self.url.split('/')[-1])
-        self.start_time: dt.datetime = dt.datetime.strptime(
+        self.start_time: datetime = datetime.strptime(
             contest['start'], '%Y-%m-%dT%H:%M:%S')
-        self.duration: dt.timedelta = dt.timedelta(seconds=contest['duration'])
+        self.duration: timedelta = timedelta(seconds=contest['duration'])
         self.website: str = contest['resource']
         self.website_id: int = contest['resource_id']
 
@@ -33,8 +33,8 @@ class ContestRound:
         return "Round - " + self.name
     
     def start_time_format(self, localtz: tzinfo.DstTzInfo = None):
-        start = self.start_time.replace(tzinfo=dt.timezone.utc).astimezone(localtz)
-        tz_abbr = localtz.localize(dt.datetime.now()).tzname()
+        start = self.start_time.replace(tzinfo=timezone.utc).astimezone(localtz)
+        tz_abbr = localtz.localize(datetime.now()).tzname()
         return f'{start.strftime("%d %b %y, %H:%M")} ({tz_abbr})'
 
     def duration_format(self):

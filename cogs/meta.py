@@ -1,11 +1,6 @@
-import time
-import disnake
-import logging
-
 from lv0 import *
 from lv1.wrapper import *
 from database import users
-from disnake.ext import commands
 from database.cache import userdat
 
 logger = logging.getLogger(__name__)    
