@@ -74,11 +74,11 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
             return embed
         
-        if total == 1:
-            await inter.send(
-                content=f"Recommended problem for `{handle}`",
-                embed = await create_problem_embed()
-            )
+        await inter.send(f"Recommended problem for `{handle}`")
+        message = await inter.channel.send(
+            embed=await create_problem_embed()
+        )
+        if total == 1: return
         
         # if total number of problems is more than 1,
         # send the embed with a "Next Problem" button
@@ -100,24 +100,12 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             if current_index + 1 == total: next_problem.disabled = True
             view.clear_items().add_item(next_problem)
 
-            await inter.edit_original_message(
-                content=f"Recommended problem for `{handle}`",
-                embed=await create_problem_embed(), view=view
-            )
+            await message.edit(embed=await create_problem_embed(), view=view)
 
         next_problem.callback = button_pressed_callback
         view.add_item(next_problem)
+        await message.edit(view=view)
 
-        # send embed
-        await inter.send(
-            content=f"Recommended problem for `{handle}`",
-            embed=await create_problem_embed(), view=view
-        )
-
-        await asyncio.sleep(850)
-        next_problem.disabled = True
-        view.clear_items().add_item(next_problem)
-        await inter.edit_original_message(view=view)
 
     @commands.bot_has_permissions(add_reactions=True)
     @commands.slash_command(description = "Stalk a user")
