@@ -102,7 +102,11 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
             embed.set_image(random.choice(lines))
         await inter.send(embed=embed)
 
-        extra = {'jump_url': (await inter.original_message()).jump_url}
+        try:
+            extra = {'jump_url': (await inter.original_message()).jump_url}
+        except:
+            extra = None
+
         msg = f'Ignoring exception in command {inter.application_command.name}:'
         log_error(logger, msg, exception, extra)
         

@@ -144,8 +144,8 @@ class userdat:
         try:
             idx = userdat._index[userid]
             handle = userdat.get_handle(userid)
-            del userdat._index[handle]
-            del userdat._index[userid]
+            userdat._index.pop(handle)
+            userdat._index.pop(userid)
             userdat._users[idx] = None
         except KeyError:
             pass
@@ -277,7 +277,6 @@ class rounddat:
 #----------------#
         
 class ranklistdat:
-    _forced: bool = True
     _total: int = 0
     _index: dict[int, int] = {}
     _ranklists: list[Ranklist] = []
@@ -287,7 +286,7 @@ class ranklistdat:
         if ranklistdat._total < 100: return
         idx = ranklistdat._total - 100
         contest_id = ranklistdat._ranklists[idx].contest.id
-        del ranklistdat._index[contest_id]
+        ranklistdat._index.pop(contest_id)
         ranklistdat._ranklists[idx] = None
 
     @staticmethod

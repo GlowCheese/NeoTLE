@@ -420,7 +420,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
 
         msg = "Weekly Leaderboard"
-        await inter.edit_original_message(msg, embed=embed, file=image)
+        await inter.edit_original_response(msg, embed=embed, file=image)
 
 
     @plot.sub_command(description='Plot rating graph')
@@ -466,7 +466,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         embed = embed_random()
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=image)
+        await inter.edit_original_response(embed=embed, file=image)
 
 
     @plot.sub_command(description='Plot Codeforces extremes graph')
@@ -498,7 +498,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         for contest_id, subs in subs_by_contest.items():
             problemset = problemdat.get(contest_id=contest_id)
-            contest_date = datetime.fromtimestamp(contestdat.get_by_id(contest_id=contest_id).end_time)
+            contest_date = datetime.fromtimestamp(contestdat.get_by_id(contest_id).end_time)
 
             solved = [sub.problem.index for sub in subs if sub.verdict == 'OK']
             mx = max((prob.rating for prob in problemset if prob.index     in solved), default=None)
@@ -513,7 +513,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         embed = embed_random()
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=image)
+        await inter.edit_original_response(embed=embed, file=image)
 
 
     @plot.sub_command(description='Show speed of solving problems by rating')
@@ -547,7 +547,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         embed = embed_random(title='Plot of average time spent on a problem')
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=image)
+        await inter.edit_original_response(embed=embed, file=image)
 
 
     @plot.sub_command(description='Show performance graph')
@@ -591,7 +591,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         embed = embed_random()
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=image)
+        await inter.edit_original_response(embed=embed, file=image)
 
 
     @plot.sub_command(description="Show histogram of solved problems' rating on CF")
@@ -631,7 +631,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         embed = embed_random(title='Histogram of problems solved on Codeforces')
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=image)
+        await inter.edit_original_response(embed=embed, file=image)
 
 
     @plot.sub_command(description="Plot rating changes by rank")
@@ -665,7 +665,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         embed = embed_random(title=title)
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
-        await inter.edit_original_message(embed=embed, file=image)
+        await inter.edit_original_response(embed=embed, file=image)
 
 
     @plot.sub_command(description='Show histogram of solved problems on CF over time')

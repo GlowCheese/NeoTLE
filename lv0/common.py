@@ -1,3 +1,5 @@
+from logging import Logger
+
 CF_ALL_TAGS = \
     "2-sat;binary search;bitmasks;brute force;chinese remainder theorem;"\
     "combinatorics;constructive algorithms;data structures;dfs and similar;"\
@@ -5,7 +7,7 @@ CF_ALL_TAGS = \
     "graph matchings;graphs;greedy;hashing;implementation;interactive;math;"\
     "matrices;meet-in-the-middle;number theory;probabilities;schedules;"\
     "shortest paths;sortings;string suffix structures;strings;two pointers;"\
-    "trees;ternary search".split(';')
+    "trees;ternary search;*special".split(';')
 
 def translate_tags(arr: list[str]) -> list[str]:
     result = []
@@ -24,6 +26,6 @@ def make_from_dict(classname, json):
 def shrink(s: str, maxlen: int) -> str:
     return s if len(s) <= maxlen else s[:maxlen-3] + '...'
 
-def log_error(logger, msg, exception, extra=None):
+def log_error(logger: Logger, msg, exception, extra=None):
     exc_info = type(exception), exception, exception.__traceback__
     logger.exception(msg, exc_info=exc_info, extra=extra)

@@ -145,14 +145,14 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
     async def _send_contest_list(self, inter: disnake.ApplicationCommandInteraction,
                                  contests, *, title, empty_msg):
         if contests is None:
-            return await inter.edit_original_message(embed=embed_neutral(description='Contest list not present'))
+            return await inter.edit_original_response(embed=embed_neutral(description='Contest list not present'))
         if len(contests) == 0:
-            return await inter.edit_original_message(embed=embed_neutral(description=empty_msg))
+            return await inter.edit_original_response(embed=embed_neutral(description=empty_msg))
 
         settings = reminder.fetch(inter.guild.id)
         zone = settings['timezone'] if settings and settings['timezone'] else 'GMT'
 
-        await inter.edit_original_message(title)
+        await inter.edit_original_response(title)
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
@@ -203,7 +203,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await self._verify_reminder_settings(inter, channel, role)
         reminder.create(inter.guild.id, channel.id, role.id, before)
 
-        await inter.edit_original_message(
+        await inter.edit_original_response(
             embed=embed_success(description=(
                 "Contest reminder has successfully been created!"
                 "\nType `/remind settings` to show current settings."                                           
@@ -234,7 +234,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         embed.add_field(name='Role', value=role, inline=False)
         embed.add_field(name='Before', value=f'At {before} mins before contest', inline=False)
         embed.add_field(name='Timezone', value=localtz, inline=False)
-        await inter.edit_original_message(content = '', embed=embed)
+        await inter.edit_original_response(content = '', embed=embed)
 
     @remind.sub_command(description='Clear all reminder settings')
     @is_admin()
@@ -242,7 +242,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await inter.response.defer()
 
         reminder.remove(inter.guild.id)
-        await inter.edit_original_message(embed=embed_success(
+        await inter.edit_original_response(embed=embed_success(
             description='Contest reminder has been disabled for this server.'
         ))
         self._reschedule_tasks(inter.guild.id)
@@ -255,7 +255,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             if not reminder.fetch(inter.guild.id): raise NoReminderSet()
             
             reminder.update_timezone(inter.guild.id, timezone)
-            await inter.edit_original_message(
+            await inter.edit_original_response(
                 embed=embed_success(description=(
                     f'Succesfully set the server timezone to `{timezone}`'
                 ))
@@ -265,7 +265,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             desc += 'All valid timezones can be found [here](https://pastes.io/raw/x14fms3z0o)\n\n'
             desc += 'Examples of valid timezones:\n'
             desc += '```\n' + '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
-            return await inter.edit_original_message(embed=embed_alert(description=desc))
+            return await inter.edit_original_response(embed=embed_alert(description=desc))
         else:
             await inter.send(ephemeral=True, embed=embed_alert(description=
                 "This feature is not fully functioned.\nPlease come back later!"
@@ -312,9 +312,9 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
     #         desc += 'All valid timezones can be found [here](https://pastebin.com/cydNeAyr)\n\n'
     #         desc += 'Examples of valid timezones:\n'
     #         desc += '```\n' + '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
-    #         return await inter.edit_original_message(embed=embed_alert(description=desc))
+    #         return await inter.edit_original_response(embed=embed_alert(description=desc))
     #     reminder.update(inter.guild.id, timezone=str(pytz.timezone(timezone)))
-    #     await inter.edit_original_message(embed=embed_success(
+    #     await inter.edit_original_response(embed=embed_success(
     #         description=f'Succesfully set the server timezone to {timezone}'
     #     ))
 
@@ -378,7 +378,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                 desc = ("No member of this server has "
                         "participated in this contest.")
                 embed = embed_neutral(description=desc)
-                return await inter.edit_original_message(embed=embed)
+                return await inter.edit_original_response(embed=embed)
 
         if contest_id:
             ranklist = await ranklistdat.generate(contest_id)
@@ -426,7 +426,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         if not standings:
             desc = f"None of the provided handles are present in this ranklist."
             embed2 = embed_neutral(description=desc)
-            return await inter.edit_original_message(embeds=[embed, embed2])
+            return await inter.edit_original_response(embeds=[embed, embed2])
 
         deltas = None
         if ranklist.is_rated:

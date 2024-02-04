@@ -4,7 +4,7 @@ from lv1.wrapper import *
 from database.cache import *
 from database import GITGUD_TAGS
 from database import gitgud, gitlog
-from lv1.api_utils import find_problem
+from lv1.api_utils import find_problems, has_submission
 
 logger = logging.getLogger(__name__)
 
@@ -16,15 +16,10 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
     # check if challenge status is still ongoing
     if gitlog.get_active_problem(user.id) != prob: return
 
-    submissions = await cf_api.user.status(cfuser.handle, count=100)
-    submissions = [
-        sub for sub in submissions
-        if sub.verdict == "OK"
-        and sub.problem.long_name == prob['name']
-    ]
+    submission = await has_submission(cfuser.handle, prob['name'], "+ac")
     
-    if submissions:
-        finish_time = min(sub.creationTimeSeconds for sub in submissions)
+    if submission:
+        finish_time = submission.creationTimeSeconds
         await user.create_dm()
         await user.send(
             content="Tick tick! Time's up!",
@@ -49,7 +44,7 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_t
         desc = f"You have been ranked up to: **{rating2rank(new_stats['elo']).title}**"
         embeds.append(embed_success(description=desc))
 
-    embed = embed_success(title="Rating Changes")
+    embed = embed_success(title="Rating Change")
     embed.set_footer(text=prob['name'], icon_url=cfuser.titlePhoto)
     embed.add_field("Query Tag", tag)
     embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
@@ -81,7 +76,7 @@ async def gitgud_fail(userid: int, cfuser: User, prob: Problem, tag: str) -> lis
         desc = f"You have been deranked to: **{rating2rank(new_stats['elo']).title}**"
         embeds.append(embed_neutral(description=desc))
 
-    embed = embed_neutral(title="Rating Changes")
+    embed = embed_neutral(title="Rating Change")
     embed.set_footer(text=prob['name'], icon_url=cfuser.titlePhoto)
     embed.add_field("Query Tag", tag)
     embed.add_field("ΔRR", f"`{delta}`")
@@ -158,7 +153,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # problem suggestion
         problem: Problem = None
-        problemset = await find_problem([cfuser.handle], f"r>={rating} +{tag.split()[0]}")
+        problemset = await find_problems([cfuser.handle], f"r>={rating} +{tag.split()[0]}")
         if problemset:
             min_rating = min(prob.rating for prob in problemset)
             problemset = [p for p in problemset if p.rating == min_rating]
@@ -169,7 +164,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         
         # create embed
         embed = embed_cheese(title=problem.long_name, url=problem.url)
-        embed.description = contestdat.get_by_id(contest_id=problem.contestId).name
+        embed.description = contestdat.get_by_id(problem.contestId).name
         embed.add_field("Rating", f"`{rating}`")
         embed.add_field("Query Tag", tag)
         embed.add_field("Win Streak", f"`{stats['streak']}` in a row")
@@ -183,7 +178,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         @interaction_check(inter)
         async def cancel_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
-            await inter.edit_original_message(
+            await inter.edit_original_response(
                 view=None, content=None,
                 embed=embed_neutral(description="Challenge has been cancelled.")
             )
@@ -211,7 +206,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # user accepted challenge
         cancel_button.disabled = True
         view.clear_items().add_item(cancel_button)
-        await inter.edit_original_message(view=view)
+        await inter.edit_original_response(view=view)
 
         # assign active problem to user
         gitgud.set_active_problem(userid, problem, tag)
@@ -236,14 +231,13 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         tag = gitgud.fetch(userid)['curr_tag']
         cfuser = userdat.get(userid=userid)
 
-        for sub in await cf_api.user.status(cfuser.handle, count=100):
-            if sub.verdict == "OK" and sub.problem.long_name == prob['name']:
-                finish_time = sub.creationTimeSeconds
-                embeds = await gitgud_ok(userid, cfuser, prob, tag, finish_time)
-                return await inter.send(embeds=embeds)
-
-        desc = "You have not solved this problem."
-        await inter.send(embed=embed_alert(description=desc))
+        if sub := await has_submission(cfuser.handle, prob['name'], "+ac"):
+            finish_time = sub.creationTimeSeconds
+            embeds = await gitgud_ok(userid, cfuser, prob, tag, finish_time)
+            await inter.send(embeds=embeds)
+        else:
+            desc = "You have not solved this problem."
+            await inter.send(embed=embed_alert(description=desc))
 
 
     @commands.slash_command(description="Resign a challenge")
@@ -300,7 +294,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         ]
 
         # show pages
-        await inter.edit_original_message(f"Gitgud history of `{member.name}`")
+        await inter.edit_original_response(f"Gitgud history of `{member.name}`")
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
 

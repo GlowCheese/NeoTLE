@@ -94,7 +94,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         await inter.send(':ping_pong: Pong!')
         end = time.perf_counter()
         duration = (end - start) * 1000
-        await inter.edit_original_message(content=f'REST API latency: {int(duration)}ms\nGateway API latency: {int(self.bot.latency * 1000)}ms')
+        await inter.edit_original_response(content=f'REST API latency: {int(duration)}ms\nGateway API latency: {int(self.bot.latency * 1000)}ms')
 
     @tle.sub_command(description = 'This is owner-only command.')
     @is_owner()

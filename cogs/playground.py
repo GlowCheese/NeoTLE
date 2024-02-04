@@ -2,7 +2,7 @@ from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
-from lv1.api_utils import find_problem
+from lv1.api_utils import find_problems
 from PIL import Image, ImageDraw, ImageFont
 
 logger = logging.getLogger(__name__)
@@ -14,6 +14,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         self.font = ImageFont.truetype(CJK_REGULAR, size=150)
 
     @commands.slash_command(description = "Suggest Codeforces problem")
+    @commands.bot_has_permissions(send_messages=True, embed_links=True)
     async def gimme(self, inter: disnake.ApplicationCommandInteraction,
                     rating: commands.Range[int, 800, 3500]=None,
                     args: str=""):
@@ -37,7 +38,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         args += f" r>={rating} r<={rating}"
         filt = SubFilter(args)
 
-        unsolved_problems = await find_problem([handle], args)
+        unsolved_problems = await find_problems([handle], args)
         if not unsolved_problems:
             await inter.send(embed = embed_neutral(description=
                 f"No unsolved problems within the parameters for user {handle}."))
@@ -54,7 +55,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             contest_id = problem.contestId
             
             embed = embed_cheese(title=problem.long_name, url=problem.url)
-            embed.description = contestdat.get_by_id(contest_id=contest_id).name
+            embed.description = contestdat.get_by_id(contest_id).name
             embed.add_field("Rating", f"`{rating}`")
             
             if filt.tags:
@@ -144,7 +145,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             pages.append(embed)
 
         title = 'Hardest' if hardest else 'Recently'
-        await inter.edit_original_message(
+        await inter.edit_original_response(
             content=f'{title} solved problems by `{handle}`'
         )
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
@@ -170,7 +171,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         @interaction_check(inter)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
-            await inter.edit_original_message(view=None)
+            await inter.edit_original_response(view=None)
 
             await self.tictactoe_game_scene(inter, button_inter.component.label == "First")
 
@@ -265,7 +266,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             image = image_to_file(image)
 
             embed.set_image(url='attachment://image.png')
-            await inter.edit_original_message(file=image)
+            await inter.edit_original_response(file=image)
 
         await set_tictactoe_image(board)
 
@@ -295,12 +296,12 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
             if who_wins(board) != 0:
                 embed.description = "You win!"
-                await inter.edit_original_message(embed=embed, view=None)
+                await inter.edit_original_response(embed=embed, view=None)
                 return
             
             if ' ' not in board:
                 embed.description = "It's a draw!"
-                await inter.edit_original_message(embed=embed, view=None)
+                await inter.edit_original_response(embed=embed, view=None)
                 return
 
             cmpter_move(board)
@@ -308,22 +309,22 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
             if who_wins(board) != 0:
                 embed.description = "You lose!"
-                await inter.edit_original_message(embed=embed, view=None)
+                await inter.edit_original_response(embed=embed, view=None)
                 return
             
             if ' ' not in board:
                 embed.description = "It's a draw!"
-                await inter.edit_original_message(embed=embed, view=None)
+                await inter.edit_original_response(embed=embed, view=None)
                 return
 
             reset_buttons()
-            await inter.edit_original_message(embed=embed, view=view)
+            await inter.edit_original_response(embed=embed, view=view)
 
         for button in buttons:
             button.callback = button_pressed_callback
 
         reset_buttons()
-        await inter.edit_original_message(embed=embed, view=view)
+        await inter.edit_original_response(embed=embed, view=view)
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

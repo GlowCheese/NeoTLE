@@ -62,7 +62,7 @@ class Help(commands.Cog):
         # send message
         view = disnake.ui.View()
         view.add_item(select)
-        await inter.edit_original_message(embed = embed, view = view)
+        await inter.edit_original_response(embed = embed, view = view)
             
 
     async def _send_cog_help(self, inter: disnake.ApplicationCommandInteraction, cog: commands.Cog):
@@ -99,9 +99,9 @@ class Help(commands.Cog):
             )
             pages.append(embed)
 
-        await inter.edit_original_message("Please wait...", view=None)
+        await inter.edit_original_response("Please wait...", view=None)
         await paginator.paginate(inter.author, await inter.original_response(), pages, self.bot)
-        await inter.edit_original_message("")
+        await inter.edit_original_response("")
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Help(bot))

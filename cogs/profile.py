@@ -2,7 +2,7 @@ from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
-from lv1.api_utils import find_problem
+from lv1.api_utils import find_problems, has_submission
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,8 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         await inter.send(embed = self._profile_embed(member, cfuser))
 
     @handle.sub_command(description="Identify yourself")
-    @user_guard(group = 'handle', msg = 'Identification is already running for you')
+    @user_guard(group='handle', msg='Identification is already running for you')
+    @commands.bot_has_permissions(embed_links=True)
     async def identify(self, inter: disnake.ApplicationCommandInteraction, handle: str):
         """
         Parameters
@@ -76,8 +77,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         self._check_handle_availability(inter.author.id, handle)
         cfuser, = await cf_api.user.info([handle])
         
-        problem: Problem = None
-        if problems := await find_problem([handle], "r<=1200"):
+        if problems := await find_problems([handle], "r<=1200"):
             problem = problems[0]
         else:
             raise OrdinaryError("Sorry. Could you please try again?")
@@ -113,7 +113,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
             problem_button.disabled = True
             view.clear_items().add_item(problem_button)
-            await inter.edit_original_message(embed=embed, view=view)
+            await inter.edit_original_response(embed=embed, view=view)
             
         async def cancelled():
             while not problem_button.disabled:
@@ -121,7 +121,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
         cancel_button.callback = cancel_callback
         view.add_item(problem_button).add_item(cancel_button)
-        await inter.edit_original_message(embed=embed, view=view)
+        await inter.send(embed=embed, view=view)
 
         for _ in range(3):
             cancel_wait = asyncio.create_task(cancelled())
@@ -132,9 +132,8 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
             cancel_wait.cancel()
             since = (datetime.now() - timedelta(seconds=60)).timestamp()
-            submissions = await cf_api.user.status(handle, count=5, args=f"+ce df>={since}")
             
-            if any(sub.problem.alias == problem.alias for sub in submissions):
+            if await has_submission(handle, problem.long_name, f"+ce df>={since}"):
                 userdat.set_handle(inter.author.id, cfuser)
 
                 embed.remove_field(2)
@@ -144,14 +143,14 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
                 problem_button.disabled = True
                 view.clear_items().add_item(problem_button)
-                return await inter.edit_original_message(embed=embed, view=view)
+                return await inter.edit_original_response(embed=embed, view=view)
 
         # identification timeout
         embed.remove_field(2)
         embed.color = disnake.Color.dark_gray()
         embed.add_field("Status", ":hourglass: Timeout")
         embed.description = f"Sorry {invoker}, can you try again?"
-        await inter.edit_original_message(embed=embed, view=None)
+        await inter.edit_original_response(embed=embed, view=None)
 
     @handle.sub_command(description = "Remove your handle")
     async def remove(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
@@ -210,7 +209,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             for chunk in chunks
         ]
 
-        await inter.edit_original_message(content="List of server members\' handle")
+        await inter.edit_original_response(content="List of server members\' handle")
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
 def setup(bot: commands.AutoShardedInteractionBot):
