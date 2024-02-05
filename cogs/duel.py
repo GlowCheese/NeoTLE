@@ -113,8 +113,8 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
     async def _duel_start(self, challenger: disnake.User, challengee: disnake.User, mode: str):
         timestamp = f"<t:{int(time.time()) + 8}:R>"
         desc = f"Challenge will start {timestamp}! Good luck ⚔️"
-        await challenger.send(embed=embed_random(description=desc), delete_after=6)
-        await challengee.send(embed=embed_random(description=desc), delete_after=6)
+        await challenger.send(embed=embed_random(description=desc), delete_after=7)
+        await challengee.send(embed=embed_random(description=desc), delete_after=7)
 
         challenger_handle = userdat.get(userid=challenger.id).handle
         challengee_handle = userdat.get(userid=challengee.id).handle
@@ -132,7 +132,7 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         if mode == "tictactoe": problems = problems[:9]
         duo.update_problemset(challenger.id, problems)
         
-        await asyncio.sleep(3)
+        await asyncio.sleep(1)
         duo.update_last_log(challenger.id, {"status": "Ongoing"})
         if mode == "classic": await self._duel_classic(challenger, challengee)
 
@@ -277,19 +277,16 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
             style=disnake.ButtonStyle.red
         )
 
+        @interaction_check(inter)
         async def draw_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
-
-            logger.info(button_inter.component.custom_id)
-            logger.info(accept_button.custom_id)
-            logger.info(decline_button.custom_id)
 
             if button_inter.component.custom_id == accept_button.custom_id:
                 desc = "Draw accepted! The match has ended."
                 embed = embed_success(description=desc)
                 await message.edit(embed=embed, view=None)
                 await inter.author.send(embed=embed)
-                self._duel_end(inter.author.id, {"status": "Draw"})
+                await self._duel_end(inter.author, opponent, "Draw")
             else:
                 embed = embed_white(description="Draw declined!")
                 await message.edit(embed=embed, view=None)
@@ -302,7 +299,8 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         view.add_item(accept_button).add_item(decline_button)
 
         await message.edit(view=view)
-        await inter.send(embed=embed_random(description="Draw offered!"))
+        desc = "Draw offer has been sent!"
+        await inter.send(embed=embed_random(description=desc))
         while not accept_button.disabled: await asyncio.sleep(1)
 
     
@@ -333,19 +331,21 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
             style=disnake.ButtonStyle.red
         )
 
+        @interaction_check(inter)
         async def resign_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
 
-            if button_inter.component == confirm_button:
-                desc = "You have resigned! The match has ended."
+            if button_inter.component.custom_id == confirm_button.custom_id:
+                desc = "You resigned! The match has ended."
                 embed = embed_white(description=desc)
                 await inter.edit_original_response(embed=embed, view=None)
                 embed.description = desc.replace("You", "Your opponent")
+                embed.color = disnake.Color.green()
                 await opponent.send(embed=embed)
                 if inter.author.id == log['challenger']:
-                    duo.update_last_log(inter.author.id, {"status": "Loss"})
+                    await self._duel_end(inter.author, opponent, "Loss")
                 else:
-                    duo.update_last_log(inter.author.id, {"status": "Win"})
+                    await self._duel_end(opponent, inter.author, "Win")
             else:
                 embed = embed_white(description="Resignation cancelled!")
                 await inter.edit_original_response(embed=embed, view=None)
@@ -442,7 +442,7 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         if cancel_task in done: return matching_task.cancel()
 
         cancel_task.cancel()
-        embed.color = 0x2ecc71
+        embed.color = disnake.Color.green()
         embed.description = "Match found! Check your DMs."
         await message.edit(embed=embed, view=None)
 

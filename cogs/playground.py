@@ -61,6 +61,8 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             if filt.tags:
                 tags = ', '.join(problem.matching_tags(filt.tags))
                 embed.add_field("Matched tags", tags)
+            if "*special" in filt.notags:
+                filt.notags.remove("*special")
             if filt.notags:
                 tags = ', '.join(filt.notags)
                 embed.add_field("Excluded tags", tags, inline=False)
