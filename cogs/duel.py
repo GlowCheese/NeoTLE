@@ -444,10 +444,11 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         cancel_task.cancel()
         embed.color = disnake.Color.green()
         embed.description = "Match found! Check your DMs."
-        await message.edit(embed=embed, view=None)
-
-        if author.id == duo.fetch_last_log(author.id)['challenger']:
-            await self._duel_get_ready(author, mode)        
+        try:
+            await message.edit(embed=embed, view=None)
+        finally:
+            if author.id == duo.fetch_last_log(author.id)['challenger']:
+                await self._duel_get_ready(author, mode)        
         
 
 def setup(bot: commands.AutoShardedInteractionBot):
