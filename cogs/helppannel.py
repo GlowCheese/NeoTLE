@@ -3,7 +3,7 @@ from lv1.wrapper import *
 from disnake import OptionType
 
 logger = logging.getLogger(__name__)
-_COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile", "Reminder"]
+_COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile", "Reminder", "Duel"]
 
 
 class Help(commands.Cog):

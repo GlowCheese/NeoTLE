@@ -184,15 +184,15 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
     async def _show_rating_change(self, user: disnake.User, delta: int):
         info = duo.get_duelist(user.id)
         log = duo.format_log(user.id, duo.fetch_last_log(user.id))
-        time_spent = pretty_time_format(log['time_spent'], significant=2)
+        time_spent = pretty_time_format(log['time_spent'], significant=1)
 
         reveal = info['total'] >= 15
         charts = ["chart_with_upwards_trend", "chart_with_downwards_trend"]
 
         embed = embed_random()
         embed.set_author(name="Rating Change", icon_url=user.display_avatar)
-        embed.add_field("New Rating", info['elo'] if reveal else "Unknown")
-        embed.add_field("ΔDuelRR", f"{delta:+}")
+        embed.add_field("New Rating", info['elo'] if reveal else "`Unknown`")
+        embed.add_field("ΔRR", f"`{delta:+}`")
         embed.add_field("Time Spent", time_spent)
         embed.set_footer(text=f"Streak: {info['streak']}")
         embed.description = (
