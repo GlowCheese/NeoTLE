@@ -54,16 +54,16 @@ def update_duelist(
     """
     duelist.document(str(userid)).update({'elo': firestore.Increment(delta)})
 
-    if result == "win":  duelist.document(str(userid)).update({
+    if result == "Win": duelist.document(str(userid)).update({
         'wins': firestore.Increment(1), 'streak': firestore.Increment(1)
     })
-    if result == "loss": duelist.document(str(userid)).update({
+    if result == "Loss": duelist.document(str(userid)).update({
         'losses': firestore.Increment(1), 'streak': 0
     })
-    if result == "draw": duelist.document(str(userid)).update({
-        'draws':  firestore.Increment(1)
+    if result == "Draw": duelist.document(str(userid)).update({
+        'draws': firestore.Increment(1)
     })
-    if new_fan:  duelist.document(str(userid)).update({
+    if new_fan: duelist.document(str(userid)).update({
         'fans': firestore.Increment(1)
     })  
     if new_view: duelist.document(str(userid)).update({
