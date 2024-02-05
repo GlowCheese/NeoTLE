@@ -58,23 +58,25 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
             style=disnake.ButtonStyle.green
         )
 
+        players_ready = 0
         async def ready_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
 
             if button_inter.user.id == challenger.id:
+                ready_button1.disabled = True
                 view1.clear_items().add_item(ready_button1)
                 embed1.set_field_at(0, "You", ready_msg)
-                embed2.set_field_at(1, challengee_handle, ready_msg)
+                embed2.set_field_at(1, challenger_handle, ready_msg)
                 await msg1.edit(embed=embed1, view=view1)
                 await msg2.edit(embed=embed2, view=view2)
-                ready_button1.disabled = True
             else:
+                ready_button2.disabled = True
                 view2.clear_items().add_item(ready_button2)
                 embed2.set_field_at(0, "You", ready_msg)
-                embed1.set_field_at(1, challenger_handle, ready_msg)
+                embed1.set_field_at(1, challengee_handle, ready_msg)
                 await msg2.edit(embed=embed2, view=view2)
                 await msg1.edit(embed=embed1, view=view1)
-                ready_button2.disabled = True
+            players_ready += 1
 
         ready_button1.callback = ready_callback
         ready_button2.callback = ready_callback
@@ -82,11 +84,8 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         await msg2.edit(view=view2.add_item(ready_button2))
 
         async def ready_wait():
-            while True:
+            while players_ready < 2:
                 await asyncio.sleep(1)
-                if not ready_button1.disabled: continue
-                if not ready_button2.disabled: continue
-                break
 
         ready_task = asyncio.create_task(ready_wait())
         timeout_task = asyncio.create_task(view1.wait())

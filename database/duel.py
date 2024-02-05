@@ -222,20 +222,20 @@ fixed_time: int = 0
 matching_task: asyncio.Task = None
 
 def _get_time_points(time: int) -> int:
-    if time >= 120: return +15
-    if time >= 100: return +10
-    if time >= 50:  return +5
-    if time >= 20:  return +0
-    if time >= 5:   return -5
-    return -10
+    if time >= 120: return +20
+    if time >= 100: return +15
+    if time >= 50:  return +10
+    if time >= 20:  return +5
+    if time >= 5:   return +0
+    return -5
 
 def _get_delta_points(delta: int) -> int:
-    if delta <= 10:  return +15
-    if delta <= 30:  return +10
-    if delta <= 50:  return +5
-    if delta <= 75:  return +0
-    if delta <= 100: return -5
-    return -10
+    if delta <= 10:  return +20
+    if delta <= 30:  return +15
+    if delta <= 50:  return +10
+    if delta <= 75:  return +5
+    if delta <= 100: return +0
+    return -5
 
 def _get_queue_points(size: int) -> int:
     if size <= 5:  return -5
