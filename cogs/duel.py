@@ -76,6 +76,8 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
                 embed1.set_field_at(1, challengee_handle, ready_msg)
                 await msg2.edit(embed=embed2, view=view2)
                 await msg1.edit(embed=embed1, view=view1)
+
+            nonlocal players_ready
             players_ready += 1
 
         ready_button1.callback = ready_callback
@@ -110,10 +112,10 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
                 
 
     async def _duel_start(self, challenger: disnake.User, challengee: disnake.User, mode: str):
-        timestamp = f"<t:{int(time.time()) + 8}:R>"
+        timestamp = f"<t:{int(time.time()) + 6}:R>"
         desc = f"Challenge will start {timestamp}! Good luck ⚔️"
-        await challenger.send(embed=embed_random(description=desc), delete_after=7)
-        await challengee.send(embed=embed_random(description=desc), delete_after=7)
+        await challenger.send(embed=embed_random(description=desc), delete_after=5)
+        await challengee.send(embed=embed_random(description=desc), delete_after=5)
 
         challenger_handle = userdat.get(userid=challenger.id).handle
         challengee_handle = userdat.get(userid=challengee.id).handle
@@ -131,7 +133,6 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         if mode == "tictactoe": problems = problems[:9]
         duo.update_problemset(challenger.id, problems)
         
-        await asyncio.sleep(1)
         duo.update_last_log(challenger.id, {"status": "Ongoing"})
         if mode == "classic": await self._duel_classic(challenger, challengee)
 
