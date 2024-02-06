@@ -4,5 +4,5 @@ disnake==2.9.1
 firebase-admin==6.2.0
 matplotlib==3.8.1
 seaborn==0.13.0
-Pillow==10.1.0
+Pillow==10.2.0
 beautifulsoup4==4.12.3
