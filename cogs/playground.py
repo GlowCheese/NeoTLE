@@ -2,6 +2,7 @@ from lv0 import *
 from lv1 import cf_api
 from lv1.wrapper import *
 from database.cache import *
+from lv1.subfilter import SubFilter
 from lv1.api_utils import find_problems
 from PIL import Image, ImageDraw, ImageFont
 
@@ -33,7 +34,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         if not rating: rating = cfuser.opt_rating
         if rating % 100 != 0:
-            raise OrdinaryError('Problem rating should be a multiple of 100.')
+            raise OrdinaryWarning('Problem rating should be a multiple of 100.')
 
         args += f" r>={rating} r<={rating}"
         filt = SubFilter(args)

@@ -1,5 +1,5 @@
 import sqlite3
-from lv0.constants import *
+from constants import AUTHOR_DB
 from collections import namedtuple
 
 

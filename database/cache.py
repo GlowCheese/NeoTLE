@@ -6,6 +6,7 @@ from database import users
 from bs4 import BeautifulSoup
 from disnake.ext import tasks
 from lv1 import cf_api, clist_api
+from lv1.subfilter import SubFilter
 from database.authordb import AuthorDb
 from aiohttp.client import ClientSession
 
@@ -62,9 +63,9 @@ class authordat:
         url = f'https://codeforces.com/contests/{contest_id}'
         async with session.get(url) as resp:
             if resp.status in [503, 405]:
-                raise CallLimitError("Service Unavailable")
+                raise cf_api.CallLimitError("Service Unavailable")
             if resp.status != 200:
-                raise ApiClientError()
+                raise cf_api.ApiClientError(resp.status)
             if url != str(resp.url): return
 
             html = await resp.text()
@@ -311,13 +312,13 @@ class ranklistdat:
             contest, problems, standings = \
                 await cf_api.contest.standings(contest_id)
             if contest.phase != 'FINISHED':
-                raise RatingChangesUnavailable("", contest_id)
+                raise cf_api.RatingChangesUnavailable(contest_id)
             changes = await cf_api.contest.ratingChanges(contest_id)
             changes = {change.handle: change.newRating - change.oldRating
                        for change in changes}
             ranklist = Ranklist(contest, problems, standings, True)
             ranklist.set_deltas(changes)
-        except RatingChangesUnavailable:
+        except cf_api.RatingChangesUnavailable:
             has_teams = any(row.party.teamId is not None
                             for row in standings)
             is_rated = not (contest.is_nonstandard or has_teams)

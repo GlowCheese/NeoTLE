@@ -16,7 +16,7 @@ def rating_change(player, opponent, verdict, K = 32):
     return int(K * (actual_outcome - expected_outcome))
 
 
-class Duel(commands.Cog, description="Challenge your friend to a duel!"):
+class Duel(commands.Cog, description="Coding challenge with people around the world!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
     
@@ -185,20 +185,18 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         info = duo.get_duelist(user.id)
         log = duo.format_log(user.id, duo.fetch_last_log(user.id))
         time_spent = pretty_time_format(log['time_spent'], significant=1)
-
-        reveal = info['total'] >= 15
         charts = ["chart_with_upwards_trend", "chart_with_downwards_trend"]
 
         embed = embed_random()
         embed.set_author(name="Rating Change", icon_url=user.display_avatar)
-        embed.add_field("New Rating", info['elo'] if reveal else "`Unknown`")
+        embed.add_field("New Rating", f"`{duo.get_elo(info)}`")
         embed.add_field("ΔRR", f"`{delta:+}`")
         embed.add_field("Time Spent", time_spent)
         embed.set_footer(text=f"Streak: {info['streak']}")
         embed.description = (
             f"Play {15 - info['total']} more "
             "placement duels to reveal your rating! :eyes:"
-        ) if not reveal else (
+        ) if info['total'] < 15 else (
             f"Your rating has been updated! {charts[delta < 0]}"
         )
 
@@ -250,7 +248,7 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         pass
 
         
-    @duel.sub_command(description="Offer a draw to your opponent!")
+    @duel.sub_command(description="Offer a draw to your opponent")
     @user_guard(group='duel draw', msg='Draw already offered!')
     @commands.bot_has_permissions(send_messages=True)
     @duo.has_ongoing_duel()
@@ -304,7 +302,7 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         while not accept_button.disabled: await asyncio.sleep(1)
 
     
-    @duel.sub_command(description="Resign from the ongoing duel!")
+    @duel.sub_command(description="Resign from the ongoing duel")
     @user_guard(group='duel resign', msg='Resignation already offered!')
     @commands.bot_has_permissions(send_messages=True)
     @duo.has_ongoing_duel()
@@ -359,7 +357,7 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
         while not confirm_button.disabled: await asyncio.sleep(1)
 
 
-    @duel.sub_command(description="Refresh ongoing duel status!")
+    @duel.sub_command(description="Refresh ongoing duel status")
     @commands.bot_has_permissions(send_messages=True)
     @duo.has_ongoing_duel()
     async def refresh(self, inter: disnake.ApplicationCommandInteraction):
@@ -448,7 +446,42 @@ class Duel(commands.Cog, description="Challenge your friend to a duel!"):
             await message.edit(embed=embed, view=None)
         finally:
             if author.id == duo.fetch_last_log(author.id)['challenger']:
-                await self._duel_get_ready(author, mode)        
+                await self._duel_get_ready(author, mode)
+
+
+    @duel.sub_command(description="Show recent duel history")
+    @commands.bot_has_permissions(add_reactions=True)
+    async def recent(self, inter: disnake.ApplicationCommandInteraction,
+                     duelist: disnake.Member = None):
+        await inter.response.defer()
+
+        userid = duelist.id if duelist else inter.author.id
+        logs = [log for log in duo.fetch_formatted_logs(userid)
+                if log['status'] != "Cancelled"][:100]
+        
+        if not logs:
+            raise OrdinaryWarning("You don't have any duel history!")
+
+        pages: list[disnake.Embed] = []
+        titles = ["#", "Opponent", "Mode", "Status", "Time Spent"]
+        def time_spent(x: dict) -> str:
+            return '' if not x['time_spent'] \
+            else pretty_time_format(x['time_spent'], significant=1)
+        
+        for chunk in chunkify(list(enumerate(logs, start=1)), 10):
+            matrix = []
+            for i, log in chunk:
+                opponent = await self.bot.fetch_user(log['opponent'])
+                matrix.append([
+                    i, opponent, log['mode'],
+                    log['status'], time_spent(log)
+                ])
+            content = tableblock(titles, matrix, ">^^^^", "><^^<")
+            pages.append(embed_random(description=content))
+
+        message = await inter.original_message()
+        await paginate(inter.author, message, pages, self.bot)
+
         
 
 def setup(bot: commands.AutoShardedInteractionBot):

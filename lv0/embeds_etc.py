@@ -4,7 +4,7 @@ import random
 _CF_COLORS = (0xFFCA1F, 0x198BCC, 0xFF2020)
 
 def embed_neutral(**kwargs):
-    return disnake.Embed(**kwargs, color=0x979c9f)
+    return disnake.Embed(**kwargs, color=0xbdc0c1)
 
 def embed_success(**kwargs):
     return disnake.Embed(**kwargs, color=0x2ecc71)
@@ -16,7 +16,7 @@ def embed_cheese(**kwargs):
     return disnake.Embed(**kwargs, color=0xff8c00)
 
 def embed_white(**kwargs):
-    return disnake.Embed(**kwargs, color=0xffffff)
+    return disnake.Embed(**kwargs, color=0xf1f1f1)
 
 def random_color():
     return random.choice(_CF_COLORS)

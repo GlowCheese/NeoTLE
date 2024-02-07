@@ -29,7 +29,7 @@ async def query():
             db_file = open(CONTESTS_DB, 'w')
             json.dump({'objects': resp}, db_file)
         else:
-            logger.info(f"Query failed. Switching to local cache...")
+            logger.warning(f"Query failed. Switching to local cache...")
             db_file = open(CONTESTS_DB, 'r')
             resp = json.load(db_file)['objects']
 

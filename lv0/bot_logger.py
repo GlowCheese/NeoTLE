@@ -1,8 +1,9 @@
+import os
 import asyncio
 import logging
 import disnake
 
-from .constants import *
+from constants import TEMP_DIR
 from disnake.ext import commands
 
 logging.basicConfig(

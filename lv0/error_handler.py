@@ -1,6 +1,6 @@
 import logging
 
-from .constants import *
+from constants import *
 from .embeds_etc import *
 from .common import log_error
 from disnake.ext import commands
@@ -13,33 +13,15 @@ class OrdinaryError(commands.CommandError):
     def __init__(self, message):
         super().__init__(message)
 
-class TrueApiError(OrdinaryError):
-    """An error originating from a valid response of the API."""
-    def __init__(self, comment, message=None):
+class OrdinaryWarning(commands.CommandError):
+    """Any warning caused by a known reason"""
+    def __init__(self, message):
         super().__init__(message)
-        self.comment = comment
-
-class ApiClientError(OrdinaryError):
-    """An error caused by a request to the API failing."""
-    def __init__(self):
-        super().__init__(f'Error connecting to Codeforces API')
-
-class CallLimitError(TrueApiError):
-    def __init__(self, comment=None):
-        super().__init__(comment, f'Codeforces API call limit exceeded')
 
 class HandleNotFoundError(OrdinaryError):
     def __init__(self, handle):
         super().__init__(f'Handle `{handle}` not found on Codeforces')
         self.handle = handle
-
-class ContestNotFoundError(TrueApiError):
-    def __init__(self, comment, contest_id):
-        super().__init__(comment, f'Contest with ID `{contest_id}` not found on Codeforces')
-
-class RatingChangesUnavailable(TrueApiError):
-    def __init__(self, comment, contest_id):
-        super().__init__(comment, f'Rating changes for contest `{contest_id}` are not available')
 
 class ContestNotRatedError(OrdinaryError):
     def __init__(self, contest):
@@ -52,11 +34,6 @@ class HandleNotPresentError(OrdinaryError):
         self.contest = contest
         self.handle = handle
 
-class HandleInvalidError(TrueApiError):
-    def __init__(self, comment, handle):
-        super().__init__(comment, f'`{handle}` is not a valid CodeForces handle')
-        self.handle = handle
-
 class HandleNotRated(OrdinaryError):
     def __init__(self, handle):
         super().__init__(f'User `{handle}` is not a rated user on Codeforces')
@@ -67,8 +44,8 @@ class NoHandleSet(OrdinaryError):
         super().__init__(f'No handle set for user <@{userid}>')
 
 class UnauthorizedInteraction(OrdinaryError):
-    def __init__(self, message=None):
-        super().__init__(message or "You don't have permission to do that!")
+    def __init__(self):
+        super().__init__("You don't have permission to do that!")
 
 
 async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
@@ -94,6 +71,8 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         await inter.send(embed=embed.set_author(name='Missing Permissions', icon_url=avatar))
     elif isinstance(exception, OrdinaryError):
         await inter.send(embed=embed_alert(description=exception))
+    elif isinstance(exception, OrdinaryWarning):
+        await inter.send(embed=embed_neutral(description=exception))
     else:
         embed = embed_alert(description='Opps! Something went wrong!')
         embed.set_footer(text='Whatever happened, it was probably our fault. Please try again!')

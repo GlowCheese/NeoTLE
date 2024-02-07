@@ -5,6 +5,7 @@ from database import _client
 from lv1.wrapper import handle_check
 from firebase_admin import firestore
 
+logger = logging.getLogger(__name__)
 duelist = _client.collection('duelist')
 duellog = _client.collection('duellog')
 
@@ -27,8 +28,13 @@ def create_duelist(userid: int) -> None:
         'fans': 0,
         'views': 0,
         'streak': 0,
+        'best_streak': 0,
         'logs': []
     })
+
+
+def get_elo(info: dict) -> int:
+    return info['elo'] if info['total'] >= 15 else "Unrated"
 
 
 def get_duelist(userid: int) -> dict[str] | None:
@@ -37,7 +43,7 @@ def get_duelist(userid: int) -> dict[str] | None:
     """
     doc = duelist.document(str(userid)).get()
     if result := doc.to_dict():
-        result['total'] = len(result['logs'])
+        result['total'] = result['wins'] + result['losses'] + result['draws']
         return result
     return None
 
@@ -52,23 +58,17 @@ def update_duelist(
     """
     Update the `duelist` with given parameters.
     """
-    duelist.document(str(userid)).update({'elo': firestore.Increment(delta)})
+    info = duelist.document(str(userid)).get().to_dict()
 
-    if result == "Win": duelist.document(str(userid)).update({
-        'wins': firestore.Increment(1), 'streak': firestore.Increment(1)
-    })
-    if result == "Loss": duelist.document(str(userid)).update({
-        'losses': firestore.Increment(1), 'streak': 0
-    })
-    if result == "Draw": duelist.document(str(userid)).update({
-        'draws': firestore.Increment(1)
-    })
-    if new_fan: duelist.document(str(userid)).update({
-        'fans': firestore.Increment(1)
-    })  
-    if new_view: duelist.document(str(userid)).update({
-        'views': firestore.Increment(1)
-    })
+    if result == "Win": info['wins'] += 1; info['streak'] += 1
+    if result == "Loss": info['losses'] += 1; info['streak'] = 0
+    if result == "Draw": info['draws'] += 1
+    if new_fan: info['fans'] += 1
+    if new_view: info['views'] += 1
+    info['elo'] += delta
+    info['best_streak'] = max(info['best_streak'], info['streak'])
+
+    duelist.document(str(userid)).update(info)
 
 
 #-----------------#
@@ -93,7 +93,7 @@ def has_ongoing_duel():
             userid = inter.author.id
             log = fetch_last_log(userid)
             if not log or log['status'] != "Ongoing":
-                raise OrdinaryError(f"<@{userid}> doesn't have any ongoing duel!")
+                raise OrdinaryWarning(f"<@{userid}> doesn't have any ongoing duel!")
             await fun(self, inter, *args, **kwargs)
         return duel_register()(f)
     return guard
@@ -140,8 +140,10 @@ def time_spent(log: dict) -> int | None:
     Return the time spent on a duel match.
     """
 
-    if log['status'] == "Ongoing": return None
-    return log['finish_time'] - log['issue_time']
+    try:
+        return log['finish_time'] - log['issue_time']
+    except KeyError:
+        return None
 
 
 def fetch_logs(userid: int) -> list[dict]:
@@ -181,15 +183,15 @@ def format_log(userid: int, log: dict) -> dict:
         log['opponent'] = log['challengee']
     else:
         log['opponent'] = log['challenger']
-        if log['status'] == "Win":
-            log['status'] = "Loss"
-        elif log['status'] == "Loss":
-            log['status'] = "Win"
-        for _, prob in log['problems'].items():
-            prob['solved'] = 3 - prob['solved']
-    log['time_spent'] = time_spent(log)
+
+    if log['status'] == "Win":
+        log['status'] = "Loss"
+    elif log['status'] == "Loss":
+        log['status'] = "Win"
+
     log.pop('challenger')
     log.pop('challengee')
+    log['time_spent'] = time_spent(log)
     return log
 
 def fetch_formatted_logs(userid: int, status: str = None) -> list[dict]:
@@ -202,7 +204,7 @@ def fetch_formatted_logs(userid: int, status: str = None) -> list[dict]:
 # Duel Manager #
 #--------------#
 
-class DuelistBusy(OrdinaryError):
+class DuelistBusy(OrdinaryWarning):
     def __init__(self, userid: int):
         super().__init__(f"<@{userid}> is already in a duel!")
 

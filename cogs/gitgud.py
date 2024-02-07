@@ -143,7 +143,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # check if user has active challenge
         if prob := gitlog.get_active_problem(userid):
             desc = f"You have an active challenge [{prob['name']}]({prob['url']})."
-            return await inter.send(embed=embed_alert(description=desc))
+            raise OrdinaryWarning(desc)
         
         # fetch user's gitgud information
         info = gitgud.fetch(userid)
@@ -152,7 +152,6 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         rating = max(800, min(3500, stats['elo']))
 
         # problem suggestion
-        problem: Problem = None
         problemset = await find_problems([cfuser.handle], f"r>={rating} +{tag.split()[0]}")
         if problemset:
             min_rating = min(prob.rating for prob in problemset)
@@ -160,7 +159,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             problem = random.choice(problemset)
         else:
             desc = "No unsolved problems within the parameters for user {}."
-            return await inter.send(desc.format(cfuser.handle))
+            raise OrdinaryError(desc.format(cfuser.handle))
         
         # create embed
         embed = embed_cheese(title=problem.long_name, url=problem.url)
@@ -225,8 +224,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # fetch active challenge
         userid = inter.author.id
         if not (prob := gitlog.get_active_problem(userid)):
-            desc = "You don't have any active challenge."
-            return await inter.send(embed=embed_alert(description=desc))
+            raise OrdinaryWarning("You don't have any active challenge.")
         
         tag = gitgud.fetch(userid)['curr_tag']
         cfuser = userdat.get(userid=userid)
@@ -249,8 +247,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # fetch active challenge
         userid = inter.author.id
         if not (prob := gitlog.get_active_problem(userid)):
-            desc = "You don't have any active challenge"
-            return await inter.send(embed=embed_alert(description=desc))
+            raise OrdinaryWarning("You don't have any active challenge")
         
         tag = gitgud.fetch(userid)['curr_tag']
         cfuser = userdat.get(userid=userid)
@@ -273,15 +270,13 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         if not member: member = inter.author
         invoker = member.mention
         if not (history := gitlog.fetch_logs(member.id)):
-            return await inter.send(f"{invoker} haven't taken any challenge.")
+            raise OrdinaryWarning(f"{invoker} haven't taken any challenge.")
 
         # reformat informations
         for x in history: x['name'] = x['name'].split('.')[0]
         def time_spent(x: dict) -> str:
-            return '' if not x['time_spent'] else pretty_time_format(
-                x['time_spent'],
-                shorten=True, significant=2, always_seconds=False 
-            )
+            return '' if not x['time_spent'] \
+            else pretty_time_format(x['time_spent'], significant=1)
         fixed = [[str(i+1), x['name'], x['tag'], str(x['rating']),
                   x['status'], time_spent(x)] for i, x in enumerate(history)]
         

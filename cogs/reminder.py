@@ -7,6 +7,7 @@ from lv0 import *
 from lv1.wrapper import *
 from database.cache import *
 from database import reminder
+from lv1.subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +17,7 @@ _CONTESTS_PER_PAGE = 5
 _CONTEST_REFRESH_PERIOD = 10 * 60  # seconds
 
 
-class NoReminderSet(OrdinaryError):
+class NoReminderSet(OrdinaryWarning):
     def __init__(self) -> None:
         super().__init__(
             "Contest reminder has not been set in this server.\n"
@@ -145,9 +146,9 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
     async def _send_contest_list(self, inter: disnake.ApplicationCommandInteraction,
                                  contests, *, title, empty_msg):
         if contests is None:
-            return await inter.edit_original_response(embed=embed_neutral(description='Contest list not present'))
+            raise OrdinaryWarning('Contest list not present')
         if len(contests) == 0:
-            return await inter.edit_original_response(embed=embed_neutral(description=empty_msg))
+            raise OrdinaryWarning(empty_msg)
 
         settings = reminder.fetch(inter.guild.id)
         zone = settings['timezone'] if settings and settings['timezone'] else 'GMT'
@@ -165,7 +166,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         if channel.permissions_for(inter.guild.me).send_messages == False:
             err = (f'Permission for {self.bot.user.mention} to '
                    f'send messages in channel {channel.mention} is required.')
-        if err: raise OrdinaryError(err)
+        if err: raise OrdinaryWarning(err)
 
     @commands.slash_command(description='Commands for contest reminders')
     async def remind(self, inter):
@@ -265,7 +266,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             desc += 'All valid timezones can be found [here](https://pastes.io/raw/x14fms3z0o)\n\n'
             desc += 'Examples of valid timezones:\n'
             desc += '```\n' + '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
-            return await inter.edit_original_response(embed=embed_alert(description=desc))
+            raise OrdinaryError(desc)
         else:
             await inter.send(ephemeral=True, embed=embed_alert(description=
                 "This feature is not fully functioned.\nPlease come back later!"
@@ -375,16 +376,19 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                 if inter.guild.get_member(userid):
                     filt.handles.append(cfuser.handle)
             if not filt.handles:
-                desc = ("No member of this server has "
-                        "participated in this contest.")
-                embed = embed_neutral(description=desc)
-                return await inter.edit_original_response(embed=embed)
+                raise OrdinaryWarning(
+                    "No member of this server has "
+                    "participated in this contest."
+                )
 
         if contest_id:
             ranklist = await ranklistdat.generate(contest_id)
         else:
-            ranklist = ranklistdat.top()
-            contest_id = ranklist.contest.id
+            try:
+                ranklist = ranklistdat.top()
+                contest_id = ranklist.contest.id
+            except:
+                raise OrdinaryError("No ongoing contest found.")
 
         now = time.time()
         contest = ranklist.contest
@@ -425,8 +429,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
         if not standings:
             desc = f"None of the provided handles are present in this ranklist."
-            embed2 = embed_neutral(description=desc)
-            return await inter.edit_original_response(embeds=[embed, embed2])
+            raise OrdinaryWarning(desc)
 
         deltas = None
         if ranklist.is_rated:

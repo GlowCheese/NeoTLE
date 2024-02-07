@@ -14,7 +14,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     def _check_handle_availability(self, author_id: int, handle: str):
         userid = userdat.get_userid(handle)
         if not userid or userid == author_id: return
-        raise OrdinaryError(f"This handle is already taken by <@{userid}>")
+        raise OrdinaryWarning(f"This handle is already taken by <@{userid}>")
 
     def _profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
         invoker = member.mention

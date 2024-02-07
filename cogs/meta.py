@@ -109,7 +109,6 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         await user.create_dm()
         await user.send(msg)
         await inter.send("Sent!", ephemeral = True, delete_after=1)
-        logger.info(f"Message sent to {user.name}: {msg}")
 
     @commands.message_command(description = 'This is owner-only command.')
     @is_owner()

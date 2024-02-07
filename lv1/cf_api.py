@@ -3,12 +3,39 @@ import logging
 import aiohttp
 import functools
 
-from lv0.subfilter import SubFilter
+from lv0 import *
+from .subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
 
 
-from lv0 import *
+class TrueApiError(OrdinaryError):
+    """An error originating from a valid response of the API."""
+    def __init__(self, comment, message=None):
+        super().__init__(message)
+        self.comment = comment
+
+class ApiClientError(OrdinaryError):
+    """An error caused by a request to the API failing."""
+    def __init__(self, status="Unknown"):
+        super().__init__(f'Error connecting to Codeforces API. Status: {status}')
+
+class CallLimitError(TrueApiError):
+    def __init__(self, comment=""):
+        super().__init__(comment, f'Codeforces API call limit exceeded')
+
+class ContestNotFoundError(TrueApiError):
+    def __init__(self, contest_id, comment=""):
+        super().__init__(comment, f'Contest with ID `{contest_id}` not found on Codeforces')
+
+class RatingChangesUnavailable(TrueApiError):
+    def __init__(self, contest_id, comment=""):
+        super().__init__(comment, f'No rating changes for contest `{contest_id}`')
+
+class HandleInvalidError(TrueApiError):
+    def __init__(self, handle, comment=""):
+        super().__init__(comment, f'`{handle}` is not a valid CodeForces handle')
+        self.handle = handle
 
 
 
@@ -27,7 +54,7 @@ def cf_ratelimit(f):
                 if i < tries - 1:
                     await asyncio.sleep(i+2)
                 else:
-                    logger.info(f'{repr(e)}. Aborting...')
+                    logger.warning(f'{repr(e)}. Aborting...')
                     raise
     return wrapped
 
@@ -64,7 +91,7 @@ async def _query_api(path, data=None):
                 if resp.status in [503, 405]:
                     raise CallLimitError("Service Unavailable")
                 elif resp.status != 200:
-                    raise TrueApiError(f'HTTP Error {resp.status}: {resp.reason}')
+                    raise TrueApiError("", f'HTTP Error {resp.status}: {resp.reason}')
                 
                 return (await resp.json())['result']
                 
@@ -121,7 +148,7 @@ class user:
                 break
             except TrueApiError as e:
                 if 'should contain' in e.comment:
-                    raise HandleInvalidError(e.comment, handle)
+                    raise HandleInvalidError(handle, e.comment)
                 elif 'not found' in e.comment:
                     params['handle'] = await handle_unmagic(handle)
                 else:
@@ -144,7 +171,7 @@ class user:
                 break
             except TrueApiError as e:
                 if 'should contain' in e.comment:
-                    raise HandleInvalidError(e.comment, handle)
+                    raise HandleInvalidError(handle, e.comment)
                 elif 'not found' in e.comment:
                     params['handle'] = await handle_unmagic(handle)
                 else:
@@ -182,7 +209,7 @@ class contest:
             resp = await _query_api('contest.standings', params)
         except TrueApiError as e:
             if 'not found' in e.comment:
-                raise ContestNotFoundError(e.comment, contest_id)
+                raise ContestNotFoundError(contest_id, e.comment)
             raise
         contest_ = make_from_dict(Contest, resp['contest'])
         problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
@@ -202,9 +229,9 @@ class contest:
             resp = await _query_api('contest.ratingChanges', params)
         except TrueApiError as e:
             if 'not found' in e.comment:
-                raise ContestNotFoundError(e.comment, contest_id)
+                raise ContestNotFoundError(contest_id, e.comment)
             if 'Rating changes are unavailable' in e.comment:
-                raise RatingChangesUnavailable(e.comment, contest_id)
+                raise RatingChangesUnavailable(contest_id, e.comment)
             raise
 
         resp = [make_from_dict(RatingChange, change_dict) for change_dict in resp]

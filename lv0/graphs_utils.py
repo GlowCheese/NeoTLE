@@ -2,11 +2,11 @@ import os
 import io
 import time
 import disnake
+import constants
 import matplotlib
 import seaborn as sns
 
 from PIL import Image
-from . import constants
 from cycler import cycler
 import matplotlib.pyplot as plt
 

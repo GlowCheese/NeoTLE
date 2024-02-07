@@ -1,8 +1,7 @@
 import logging
 import disnake
-from dataclasses import dataclass
-
 from .time_utils import *
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 

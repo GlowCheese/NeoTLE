@@ -11,6 +11,7 @@ from matplotlib.ticker import MultipleLocator
 from lv0 import *
 from lv1 import cf_api
 from database.cache import *
+from lv1.subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
 
@@ -622,9 +623,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         for handle in handles:
             submissions = await cf_api.user.status(handle)
             filt.filter_submissions(submissions)
-            if not submissions: raise OrdinaryError(f'No problems solved by `{handle}`')
-
-            all_solved_subs.append(submissions)
+            if submissions: all_solved_subs.append(submissions)
+            else: raise OrdinaryWarning(f'No problems solved by `{handle}`')
 
         image = _plot_solved(all_solved_subs, handles, filt.types, filt.rlo, filt.rhi)
 
@@ -656,8 +656,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
             handles = [f"!{user.handle}" for _, user in userdat.from_guild(inter.guild)]
             SubFilter(" ".join(handles)).filter_rating_changes(rating_changes)
 
-        if not rating_changes:
-            raise RatingChangesUnavailable(f'No rating changes for contest `{contest_id}`')
+        if not rating_changes: raise cf_api.RatingChangesUnavailable(contest_id)
 
         title = rating_changes[0].contestName
         image = _plot_visualrank(title, rating_changes)

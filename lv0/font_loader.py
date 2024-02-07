@@ -1,9 +1,9 @@
 import os
 import logging
+import constants
 import urllib.request
 
 from io import BytesIO
-from . import constants
 from zipfile import ZipFile
 
 

@@ -2,7 +2,7 @@ import json
 import warnings
 import firebase_admin
 
-from lv0.constants import CREDENTIALS
+from constants import CREDENTIALS
 from google.cloud.firestore_v1 import Client
 from firebase_admin import credentials, firestore
 
