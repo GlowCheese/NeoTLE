@@ -148,6 +148,14 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         """Replies with how long TLE has been up."""
         await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time, significant=2) + '.')
 
+    @tle.sub_command(description='Get username of a user')
+    @commands.bot_has_permissions(send_messages=True)
+    @is_owner()
+    async def get_user(self, inter: disnake.ApplicationCommandInteraction, userid: str):
+        user = await self.bot.fetch_user(int(userid))
+        await inter.send(user)
+
+
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Meta(bot))

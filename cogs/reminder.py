@@ -202,7 +202,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         role = inter.guild.get_role(role_id)
         channel = inter.guild.get_channel(channel_id)
         await self._verify_reminder_settings(inter, channel, role)
-        reminder.create(inter.guild.id, channel.id, role.id, before)
+        reminder.create(inter.guild.id, channel_id, role_id, before)
 
         await inter.edit_original_response(
             embed=embed_success(description=(

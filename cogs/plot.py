@@ -117,9 +117,10 @@ def _plot_extreme(regular: list, fullsolves: list, nosolves: list, handle: str, 
         plt.scatter(*args, **kwargs)
 
     plt.clf()
-    time_scatter, plot_min, plot_max = zip(*regular)
-    scatter_outline(time_scatter, plot_min, zorder=10, s=14, marker='o', color=unsolvedcolor, label='Easiest unsolved')
-    scatter_outline(time_scatter, plot_max, zorder=10, s=14, marker='o', color=solvedcolor, label='Hardest solved')
+    if regular:
+        time_scatter, plot_min, plot_max = zip(*regular)
+        scatter_outline(time_scatter, plot_min, zorder=10, s=14, marker='o', color=unsolvedcolor, label='Easiest unsolved')
+        scatter_outline(time_scatter, plot_max, zorder=10, s=14, marker='o', color=solvedcolor, label='Hardest solved')
 
     ax = plt.gca()
     for t, mn, mx in regular: ax.add_line(mlines.Line2D((t, t), (mn, mx), color=linecolor)) 

@@ -104,7 +104,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             await self._duel_start(challenger, challengee, mode)
         else:
             ready_task.cancel()
-            embed = embed_neutral("One of the players didn't ready in time!")
+            desc = "One of the players didn't ready in time!"
+            embed = embed_neutral(description=desc)
             embed.set_author(name="Match Cancelled!", icon_url=self.bot.user.display_avatar)
             await msg1.edit(embed=embed, view=None)
             await msg2.edit(embed=embed, view=None)

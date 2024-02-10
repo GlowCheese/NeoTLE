@@ -66,7 +66,8 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         ]
         fmt = disnake.utils.humanize_list(perms, "and")
         desc = f"I don't have **{fmt}** permission(s) to do that!\n" \
-                "Please try reinviting me to the server and try again!"
+                "Please try updating this channel's permission or\n" \
+                "reinviting me to the server and try again!"
         embed, avatar = embed_alert(description=desc), inter.bot.user.display_avatar
         await inter.send(embed=embed.set_author(name='Missing Permissions', icon_url=avatar))
     elif isinstance(exception, OrdinaryError):
