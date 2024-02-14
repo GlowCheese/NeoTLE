@@ -44,10 +44,10 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         self.start_time = time.time()
 
     @commands.slash_command(description='Bot control')
-    async def tle(self, inter: disnake.ApplicationCommandInteraction):
+    async def meta(self, inter: disnake.ApplicationCommandInteraction):
         pass
 
-    @tle.sub_command(description = 'Create Codeforces role for your server')
+    @meta.sub_command(description = 'Create Codeforces role for your server')
     @is_admin()
     async def createrole(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
@@ -65,7 +65,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             embeds = [embed_alert(description=str(e))]
             await inter.send(embeds=embeds)
 
-    @tle.sub_command(description='Update roles for Codeforces handles')
+    @meta.sub_command(description='Update roles for Codeforces handles')
     @is_admin()
     @commands.bot_has_permissions(manage_roles=True)
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
@@ -78,7 +78,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             if missing_role:
                 embeds: list[disnake.Embed] = []
                 embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))
-                desc = f'**Hint:** Use </tle createrole:1124243514037911633> to create missing roles!'
+                desc = f'**Hint:** Use </meta createrole:1124243514037911633> to create missing roles!'
                 embeds.append(embed_white(description=desc))
                 await inter.send(embeds=embeds, ephemeral=True)
             else:
@@ -88,7 +88,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             await inter.send(embeds=embeds)
 
 
-    @tle.sub_command(description = 'Is TLE up?')
+    @meta.sub_command(description = 'Is NeoTLE up?')
     async def ping(self, inter: disnake.ApplicationCommandInteraction):
         start = time.perf_counter()
         await inter.send(':ping_pong: Pong!')
@@ -96,13 +96,13 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         duration = (end - start) * 1000
         await inter.edit_original_response(content=f'REST API latency: {int(duration)}ms\nGateway API latency: {int(self.bot.latency * 1000)}ms')
 
-    @tle.sub_command(description = 'This is owner-only command.')
+    @meta.sub_command(description = 'This is owner-only command.')
     @is_owner()
     async def say(self, inter: disnake.ApplicationCommandInteraction, msg: str):
         await inter.channel.send(msg)
         await inter.send("Sent!", ephemeral = True, delete_after=1)
 
-    @tle.sub_command(description = 'This is owner-only command.')
+    @meta.sub_command(description = 'This is owner-only command.')
     @is_owner()
     async def send(self, inter: disnake.ApplicationCommandInteraction, userid: str, msg: str):
         user = await self.bot.fetch_user(int(userid))
@@ -115,19 +115,19 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     async def reply(self, inter: disnake.ApplicationCommandInteraction, msg: disnake.Message):
         await inter.response.send_modal(ReplyModal(msg))
 
-    @tle.sub_command(description='Print bot guilds')
+    @meta.sub_command(description='Print bot guilds')
     @is_owner()
     async def guilds(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with info on the bot's guilds"""
         await inter.send(f'I\'m in {len(self.bot.guilds)} server!')
 
-    @tle.sub_command(description='Print bot users')
+    @meta.sub_command(description='Print bot users')
     @is_owner()
     async def users(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with info on the bot's guilds"""
         await inter.send(f'I have {users.count()} users!')
 
-    @tle.sub_command(description='Shutdown TLE')
+    @meta.sub_command(description='Shutdown NeoTLE')
     @is_owner()
     async def kill(self, inter: disnake.ApplicationCommandInteraction):
         embed = embed_cheese(description='eweeeeeeeh')
@@ -135,7 +135,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         await inter.send(embed=embed)
         exit()
 
-    @tle.sub_command(description='Restart TLE')
+    @meta.sub_command(description='Restart NeoTLE')
     @is_owner()
     async def restart(self, inter: disnake.ApplicationCommandInteraction):
         embed = embed_cheese(description='ご主人 様、 さようなら！')
@@ -143,17 +143,10 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         await inter.send(embed=embed)
         exit(17)
 
-    @tle.sub_command(description='Prints bot uptime')
+    @meta.sub_command(description='Prints bot uptime')
     async def uptime(self, inter: disnake.ApplicationCommandInteraction):
-        """Replies with how long TLE has been up."""
-        await inter.send('TLE has been running for ' + pretty_time_format(time.time() - self.start_time, significant=2) + '.')
-
-    @tle.sub_command(description='Get username of a user')
-    @commands.bot_has_permissions(send_messages=True)
-    @is_owner()
-    async def get_user(self, inter: disnake.ApplicationCommandInteraction, userid: str):
-        user = await self.bot.fetch_user(int(userid))
-        await inter.send(user)
+        """Replies with how long NeoTLE has been up."""
+        await inter.send('NeoTLE has been running for ' + pretty_time_format(time.time() - self.start_time, significant=2) + '.')
 
 
 
