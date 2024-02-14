@@ -66,15 +66,14 @@ if ($pip -eq $null) {
     }
 }
 
-python -m pip install --upgrade pip > $null
 $pip_version = pip --version
 $pip_version = $pip_version.Split(" ")[1]
 Write-Host -ForegroundColor Green $pip_version
 
 
+Remove-Item -Path "get-pip.py" -ErrorAction SilentlyContinue
 Remove-Item -Path "vs_buildtools.exe" -ErrorAction SilentlyContinue
 Remove-Item -Path "python-3.12.0-amd64.exe" -ErrorAction SilentlyContinue
-Remove-Item -Path "get-pip.py" -ErrorAction SilentlyContinue
 
 
 Start-Sleep -s 0.5
