@@ -224,11 +224,11 @@ fixed_time: int = 0
 matching_task: asyncio.Task = None
 
 def _get_time_points(time: int) -> int:
-    if time >= 120: return +20
-    if time >= 100: return +15
-    if time >= 50:  return +10
-    if time >= 20:  return +5
-    if time >= 5:   return +0
+    if time >= 50: return +10
+    if time >= 20: return +7
+    if time >= 10: return +4
+    if time >= 5:  return +1
+    if time >= 2:  return -2
     return -5
 
 def _get_delta_points(delta: int) -> int:
@@ -252,9 +252,9 @@ def _get_matching_points(
     duel2: tuple[str, int, int]
 ) -> int:
     queue_points = _get_queue_points(len(_queue))
-    time_points_1 = _get_time_points(fixed_time - duel1[1])
-    time_points_2 = _get_time_points(fixed_time - duel2[1])
-    delta_points = _get_delta_points(abs(duel1[2] - duel2[2]))
+    time_points_1 = _get_time_points(fixed_time - duel1[0])
+    time_points_2 = _get_time_points(fixed_time - duel2[0])
+    delta_points = _get_delta_points(abs(duel1[1] - duel2[1]))
     return queue_points + time_points_1 + time_points_2 + delta_points
 
 
@@ -268,9 +268,11 @@ async def matching_loop():
         max_points = 0
         fixed_time = int(time.time())
         fixed_queue = list(_queue.items())
+        queue_by_mode = {mode: [] for mode in GAME_MODES}
+        for userid, (mode, time, rating) in fixed_queue:
+            queue_by_mode[mode].append((userid, (time, rating)))
 
-        for mode in GAME_MODES:
-            queue = [x for x in fixed_queue if x[1][0] == mode]
+        for mode, queue in queue_by_mode.items():
             if len(queue) < 2: continue
 
             for j in range(1, len(queue)):
