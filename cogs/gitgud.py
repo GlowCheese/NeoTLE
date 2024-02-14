@@ -57,11 +57,6 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_t
     embed.description += "Well done! You have accomplished this challenge!"
 
     embeds.append(embed)
-    if delta >= 80:
-        desc = "💡  Double rank-up has been applied as\n"\
-               "a reward to your outstanding performance!"
-        embeds.append(embed_success(description=desc))
-
     return embeds
 
 

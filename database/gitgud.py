@@ -104,12 +104,6 @@ def end(userid: int, finish_time: int = None) -> int:
     if stats['rr'] >= MAX_RR:
         stats['elo'] += 100
         stats['rr'] -= MAX_RR
-        
-        if randnum >= 0: pass
-        if stats['streak'] >= 7:
-            delta += 80
-            stats['elo'] += 100
-
     elif stats['rr'] < 0:
         stats['elo'] -= 100
         stats['rr'] += MAX_RR

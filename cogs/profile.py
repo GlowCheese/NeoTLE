@@ -78,7 +78,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         cfuser, = await cf_api.user.info([handle])
         
         if problems := await find_problems([handle], "r<=1200"):
-            problem = problems[0]
+            problem = random.choice(problems)
         else:
             raise OrdinaryError("Sorry. Could you please try again?")
 
@@ -139,7 +139,8 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
                 embed.remove_field(2)
                 embed.color = disnake.Color.green()
                 embed.add_field("Status", ":white_check_mark: Success")
-                embed.description = f"Handle for {invoker} has been set to `{handle}`!"
+                embed.description = f"Handle for {invoker} has been " \
+                                    f"set to [{handle}]({cfuser.url})!"
 
                 problem_button.disabled = True
                 view.clear_items().add_item(problem_button)
