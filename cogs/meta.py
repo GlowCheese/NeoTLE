@@ -20,24 +20,6 @@ async def update_members_role(guild: disnake.Guild, guild_users: list[tuple[disn
     
 
 
-class ReplyModal(disnake.ui.Modal):
-    def __init__(self, msg: disnake.Message) -> None:
-        components = [
-            disnake.ui.TextInput(
-                label="Reply",
-                custom_id="reply_message",
-                placeholder="Write your reply message",
-            )
-        ]
-        self.msg = msg
-        super().__init__(title="Reply", custom_id="reply", components=components)
-
-    async def callback(self, inter: disnake.ModalInteraction) -> None:
-        await self.msg.reply(inter.text_values['reply_message'])
-        await inter.send("Sent!", ephemeral = True, delete_after=1)
-
-
-
 class Meta(commands.Cog, description = "Bot controller and automations"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
@@ -87,45 +69,16 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             embeds = [embed_alert(description=str(e))]
             await inter.send(embeds=embeds)
 
-
     @meta.sub_command(description = 'Is NeoTLE up?')
     async def ping(self, inter: disnake.ApplicationCommandInteraction):
         start = time.perf_counter()
         await inter.send(':ping_pong: Pong!')
         end = time.perf_counter()
         duration = (end - start) * 1000
-        await inter.edit_original_response(content=f'REST API latency: {int(duration)}ms\nGateway API latency: {int(self.bot.latency * 1000)}ms')
-
-    @meta.sub_command(description = 'This is owner-only command.')
-    @is_owner()
-    async def say(self, inter: disnake.ApplicationCommandInteraction, msg: str):
-        await inter.channel.send(msg)
-        await inter.send("Sent!", ephemeral = True, delete_after=1)
-
-    @meta.sub_command(description = 'This is owner-only command.')
-    @is_owner()
-    async def send(self, inter: disnake.ApplicationCommandInteraction, userid: str, msg: str):
-        user = await self.bot.fetch_user(int(userid))
-        await user.create_dm()
-        await user.send(msg)
-        await inter.send("Sent!", ephemeral = True, delete_after=1)
-
-    @commands.message_command(description = 'This is owner-only command.')
-    @is_owner()
-    async def reply(self, inter: disnake.ApplicationCommandInteraction, msg: disnake.Message):
-        await inter.response.send_modal(ReplyModal(msg))
-
-    @meta.sub_command(description='Print bot guilds')
-    @is_owner()
-    async def guilds(self, inter: disnake.ApplicationCommandInteraction):
-        """Replies with info on the bot's guilds"""
-        await inter.send(f'I\'m in {len(self.bot.guilds)} server!')
-
-    @meta.sub_command(description='Print bot users')
-    @is_owner()
-    async def users(self, inter: disnake.ApplicationCommandInteraction):
-        """Replies with info on the bot's guilds"""
-        await inter.send(f'I have {users.count()} users!')
+        await inter.edit_original_response(
+            f'REST API latency: {int(duration)}ms\n'
+            f'Gateway API latency: {int(self.bot.latency * 1000)}ms'
+        )
 
     @meta.sub_command(description='Shutdown NeoTLE')
     @is_owner()
