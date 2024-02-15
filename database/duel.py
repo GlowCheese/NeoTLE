@@ -223,29 +223,17 @@ def check_available_for_duel(userid: int):
 fixed_time: int = 0
 matching_task: asyncio.Task = None
 
-def _get_time_points(time: int) -> int:
-    if time >= 50: return +10
-    if time >= 20: return +7
-    if time >= 10: return +4
-    if time >= 5:  return +1
-    if time >= 2:  return -2
-    return -5
+def _get_time_points(time: int) -> float:
+    return 10 if time > 50 \
+    else -2 + 0.25 * (time - 2)
 
-def _get_delta_points(delta: int) -> int:
-    if delta <= 10:  return +20
-    if delta <= 30:  return +15
-    if delta <= 50:  return +10
-    if delta <= 75:  return +5
-    if delta <= 100: return +0
-    return -5
+def _get_delta_points(delta: int) -> float:
+    return -5 if delta > 270 \
+    else 20 - 0.1 * (delta - 20)
 
-def _get_queue_points(size: int) -> int:
-    if size <= 5:  return -5
-    if size <= 10: return -3
-    if size <= 20: return -1
-    if size <= 40: return +1
-    if size <= 60: return +3
-    return +5
+def _get_queue_points(size: int) -> float:
+    return 10 if size > 13 \
+    else int(-5 + 1.5 * (size - 3))
 
 def _get_matching_points(
     duel1: tuple[str, int, int],
