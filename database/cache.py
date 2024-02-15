@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 from disnake.ext import tasks
 from lv1 import cf_api, clist_api
 from lv1.subfilter import SubFilter
-from database.authordb import AuthorDb
+from database import authordb
 from aiohttp.client import ClientSession
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ class authordat:
     @staticmethod
     @cf_api.cf_ratelimit
     async def _update(contest_id: int, session: ClientSession):
-        if AuthorDb.get_authors(contest_id) is not None: return
+        if authordb.get_authors(contest_id) is not None: return
         
         # Fresh data needs to be fetched
         url = f'https://codeforces.com/contests/{contest_id}'
@@ -72,7 +72,7 @@ class authordat:
             soup = BeautifulSoup(html, 'html.parser')
             user_tags = soup.find_all('a', {'class': 'rated-user'})
             result = [tag.text for tag in user_tags]
-            AuthorDb.new_entry(contest_id, result)
+            authordb.new_entry(contest_id, result)
 
     @staticmethod
     async def self_cache():

@@ -16,6 +16,8 @@ os.makedirs(TEMP_DIR, exist_ok=True)
 os.makedirs(FONTS_DIR, exist_ok=True)
 
 AUTHOR_DB   = f'{LOCAL_DIR}/author.db'
+REMINDER_DB = f'{LOCAL_DIR}/reminder.db'
+
 CONTESTS_DB = f'{LOCAL_DIR}/contests.json'
 FAIL_GIFS   = f'{ASSETS_DIR}/fails.txt'
 CJK_BOLD    = f'{FONTS_DIR}/NotoSansCJK-Bold.ttc'

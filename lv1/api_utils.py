@@ -1,7 +1,7 @@
 from . import cf_api
 from lv0.components import *
 from database.cache import problemdat
-from database.authordb import AuthorDb
+from database import authordb
 
 
 async def find_problems(
@@ -17,7 +17,7 @@ async def find_problems(
         blacklist.update(sub.problem.alias for sub in submissions)
 
     return [p for p in problemset if p.alias not in blacklist
-            and not any(AuthorDb.is_author_of(handle, p.contestId)
+            and not any(authordb.is_author_of(handle, p.contestId)
                         for handle in handles)]
 
 async def has_submission(

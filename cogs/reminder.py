@@ -65,23 +65,22 @@ class Remind:
         Remind.task_map[guild_id].clear()
         if not Remind.start_time_map: return
 
-        settings = reminder.fetch(guild_id)
+        settings = reminder.get(guild_id)
         if settings is None: return
         guild = Remind.bot.get_guild(guild_id)
 
-        before = settings['before']
-        role = guild.get_role(settings['role_id'])
-        channel = guild.get_channel(settings['channel_id'])
-        localtz = pytz.timezone(settings['timezone'] or 'GMT')
+        before = settings.before
+        role = guild.get_role(settings.role_id)
+        channel = guild.get_channel(settings.channel_id)
+        localtz = pytz.timezone(settings.timezone)
 
         for start_time, contests in Remind.start_time_map.items():
             if not contests: continue
             before_secs = 60 * before
-            send_time = start_time - before_secs
             task = asyncio.create_task(
                 Remind._send_reminder(
                     channel, role, contests,
-                    before_secs, send_time, localtz
+                    before_secs, start_time, localtz
                 )
             )
             Remind.task_map[guild_id].append(task)
@@ -92,32 +91,20 @@ class Remind:
         role: disnake.Role,
         contests: ContestRound,
         before_secs: int,
-        send_time: int,
+        start_time: int,
         localtz: tzinfo.DstTzInfo
     ):
+        send_time = start_time - before_secs
         delay = send_time - datetime.utcnow().timestamp()
+
         if delay <= 0: return
-
         await asyncio.sleep(delay)
-        values = time_format(before_secs)
 
-        def make(value, label):
-            if value == 0: return ''
-            tmp = f'{value} {label}'
-            return tmp if value == 1 else tmp + 's'
-
-        labels = 'day hr min sec'.split()
-        before_str = ' '.join(
-            make(value, label)
-            for label, value in zip(labels, values)
-        )
-
-        desc = f'About to start in {before_str}'
+        desc = f'Start time: <t:{start_time}:R>'
         embed = embed_random(description=desc)
         contests = _contests_embed_fields(contests, localtz)
         for name, value in contests: embed.add_field(name, value)
         
-        # await channel.send(role.mention, embed=embed)
         message = await channel.send(embed=embed)
         if role: await message.edit(role.mention)
 
@@ -150,8 +137,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         if len(contests) == 0:
             raise OrdinaryWarning(empty_msg)
 
-        settings = reminder.fetch(inter.guild.id)
-        zone = settings['timezone'] if settings and settings['timezone'] else 'GMT'
+        settings = reminder.get(inter.guild.id)
+        zone = settings.timezone if settings else 'UTC'
 
         await inter.edit_original_response(title)
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
@@ -179,7 +166,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         inter: disnake.ApplicationCommandInteraction,
         channel: disnake.TextChannel = None,
         role: disnake.Role = None,
-        before: commands.Range[int, 0, ...] = 300
+        before: commands.Range[int, 0, ...] = None
     ):
         """
         Parameters
@@ -194,15 +181,15 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         role_id = role.id if role else None
         channel_id = channel.id if channel else inter.channel.id
 
-        if settings := reminder.fetch(inter.guild.id):
-            if not before: before = settings['before']
-            if not role_id: role_id = settings['role_id']
-            if not channel_id: channel_id = settings['channel_id']
+        if settings := reminder.get(inter.guild.id):
+            if not before: before = settings.before
+            if not role_id: role_id = settings.role_id
+            if not channel_id: channel_id = settings.channel_id
         
         role = inter.guild.get_role(role_id)
         channel = inter.guild.get_channel(channel_id)
         await self._verify_reminder_settings(inter, channel, role)
-        reminder.create(inter.guild.id, channel_id, role_id, before)
+        reminder.set(inter.guild.id, channel_id, role_id, before or 300)
 
         await inter.edit_original_response(
             embed=embed_success(description=(
@@ -218,14 +205,13 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
     async def settings(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        settings = reminder.fetch(inter.guild.id)
+        settings = reminder.get(inter.guild.id)
         if not settings: raise NoReminderSet()
         
-        channel = inter.guild.get_channel(settings['channel_id'])
-        role = inter.guild.get_role(settings['role_id'])
+        channel = inter.guild.get_channel(settings.channel_id)
+        role = inter.guild.get_role(settings.role_id)
         role = role.mention if role else 'Not set'
-        before = settings['before']
-        localtz = settings['timezone'] or 'Not set'
+        before, localtz = settings.before, settings.timezone
 
         embed = embed_success(
             title='Current reminder settings',
@@ -239,7 +225,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description='Clear all reminder settings')
     @is_admin()
-    async def disable(self, inter):
+    async def disable(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
         reminder.remove(inter.guild.id)
@@ -253,7 +239,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         ok = timezone in pytz.all_timezones
         if await self.bot.is_owner(inter.author) or ok:
             await inter.response.defer()
-            if not reminder.fetch(inter.guild.id): raise NoReminderSet()
+            if not reminder.get(inter.guild.id): raise NoReminderSet()
             
             reminder.update_timezone(inter.guild.id, timezone)
             await inter.edit_original_response(
