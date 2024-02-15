@@ -257,8 +257,8 @@ async def matching_loop():
         fixed_time = int(time.time())
         fixed_queue = list(_queue.items())
         queue_by_mode = {mode: [] for mode in GAME_MODES}
-        for userid, (mode, time, rating) in fixed_queue:
-            queue_by_mode[mode].append((userid, (time, rating)))
+        for userid, (mode, time_, rating) in fixed_queue:
+            queue_by_mode[mode].append((userid, (time_, rating)))
 
         for mode, queue in queue_by_mode.items():
             if len(queue) < 2: continue
