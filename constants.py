@@ -14,11 +14,12 @@ FONTS_DIR  = f'{ASSETS_DIR}/fonts'
 
 os.makedirs(TEMP_DIR, exist_ok=True)
 os.makedirs(FONTS_DIR, exist_ok=True)
+os.makedirs(LOCAL_DIR, exist_ok=True)
 
-AUTHOR_DB   = f'{LOCAL_DIR}/author.db'
+AUTHOR_DB   = f'{ASSETS_DIR}/author.db'
+CONTESTS_DB = f'{ASSETS_DIR}/contests.json'
 REMINDER_DB = f'{LOCAL_DIR}/reminder.db'
 
-CONTESTS_DB = f'{LOCAL_DIR}/contests.json'
 FAIL_GIFS   = f'{ASSETS_DIR}/fails.txt'
 CJK_BOLD    = f'{FONTS_DIR}/NotoSansCJK-Bold.ttc'
 CJK_REGULAR = f'{FONTS_DIR}/NotoSansCJK-Regular.ttc'
