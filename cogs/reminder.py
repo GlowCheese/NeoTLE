@@ -230,7 +230,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await inter.edit_original_response(embed=embed_success(
             description='Contest reminder has been disabled for this server.'
         ))
-        self._reschedule_tasks(inter.guild.id)
+        Remind._reschedule_tasks(inter.guild.id)
 
     @remind.sub_command(description="Set the server\'s timezone")
     async def timezone(self, inter: disnake.ApplicationCommandInteraction, timezone: str):
