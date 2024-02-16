@@ -69,9 +69,13 @@ async def paginate(
         await message.edit(embeds=extras + [embed])
 
     # pagify embeds
+    em = '\N{EN SPACE}'
     for i, embed in enumerate(pages):
         text=f"Page {i+1} / {size}"
-        embed.set_footer(text=text)
+        if embed.footer.text:
+            text += f"{em}|{em}{embed.footer.text}"
+        icon = embed.footer.icon_url
+        embed.set_footer(text=text, icon_url=icon)
 
     # send message/reactions
     await show_page(1)

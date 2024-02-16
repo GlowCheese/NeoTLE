@@ -12,7 +12,6 @@ from lv1.subfilter import SubFilter
 logger = logging.getLogger(__name__)
 
 
-_EM = '\N{EN SPACE}'
 _CONTESTS_PER_PAGE = 5
 _CONTEST_REFRESH_PERIOD = 10 * 60  # seconds
 
@@ -100,7 +99,7 @@ class Remind:
         if delay <= 0: return
         await asyncio.sleep(delay)
 
-        desc = f'Start time: <t:{start_time}:R>'
+        desc = f'About to start <t:{int(start_time)}:R>!'
         embed = embed_random(description=desc)
         contests = _contests_embed_fields(contests, localtz)
         for name, value in contests: embed.add_field(name, value)
@@ -210,18 +209,17 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         
         channel = inter.guild.get_channel(settings.channel_id)
         role = inter.guild.get_role(settings.role_id)
-        role = role.mention if role else 'Not set'
         before, localtz = settings.before, settings.timezone
 
         embed = embed_success(
             title='Current reminder settings',
             description='Type `/remind create` to change these settings.'
         )
-        embed.add_field(name='Channel', value=channel.mention, inline=False)
-        embed.add_field(name='Role', value=role, inline=False)
-        embed.add_field(name='Before', value=f'At {before} mins before contest', inline=False)
-        embed.add_field(name='Timezone', value=localtz, inline=False)
-        await inter.edit_original_response(content = '', embed=embed)
+        embed.add_field('Channel', channel.mention, inline=False)
+        embed.add_field('Role', role.mention if role else 'Not set', inline=False)
+        embed.add_field('Before', f'`{before} mins` before starts', inline=False)
+        embed.add_field('Timezone', f'`{localtz}`', inline=False)
+        await inter.edit_original_response('', embed=embed)
 
     @remind.sub_command(description='Clear all reminder settings')
     @is_admin()
@@ -385,20 +383,19 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
         embed = embed_random(title=contest.name, url=contest.url)
         phase = contest.phase.capitalize().replace('_', ' ')
-        embed.add_field(name='Phase', value=phase)
+        embed.add_field('Phase', value=phase)
         if ranklist.is_rated:
             embed.add_field('Deltas', ranklist.deltas_status)
 
+        EM = '\N{EN SPACE}'
         if contest.phase == 'CODING':
-            elapsed = pretty_time_format(now - contest.startTimeSeconds, shorten=True)
-            remaining = pretty_time_format(contest.end_time - now, shorten=True)
-            msg = f'{elapsed} elapsed{_EM}|{_EM}{remaining} remaining'
-            embed.add_field(name='Tick tock', value=msg, inline=False)
+            when =  f'Started <t:{contest.startTimeSeconds}:R>'
+            when += f'{EM}|{EM}`{contest.remaining_time()}` left'
+            embed.add_field('Tick tock', when, inline=False)
         else:
-            duration = contest.duration_format()
-            since = pretty_time_format(now - contest.end_time, significant=1)
-            msg = f'Ended {since} ago{_EM}|{_EM}Lasted {duration}'
-            embed.add_field(name='When', value=msg, inline=False)
+            when =  f'Ended <t:{contest.end_time}:R>{EM}|{EM}'
+            when += f'Lasted for `{contest.duration_format()}`'
+            embed.add_field("When", when, inline=False)
 
         #-----------------------#
         # create embed number 2 #
@@ -427,6 +424,14 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         
         indices = [problem.index for problem in ranklist.problems]
         pages = self._make_standings_pages(contest, indices, standings, deltas)
+        cache_age = pretty_time_format(
+            now - ranklist.cache_time,
+            shorten=True, significant=1
+        )
+        for embed_ in pages: embed_.set_footer(
+            icon_url = self.bot.user.display_avatar,
+            text = f"Fetched {cache_age} ago"
+        )
         await paginate(inter.author, await inter.original_message(), pages, self.bot, [embed])
 
     def _make_standings_pages(self, contest: Contest, indices: list[str], standings: list[RanklistRow], deltas=None):

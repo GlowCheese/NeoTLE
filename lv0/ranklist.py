@@ -14,6 +14,7 @@ class Ranklist:
         self.is_rated = is_rated
         self.problems = problems
         self.standings = standings
+        self.cache_time = int(time.time())
 
         self.standing_by_id: dict[str, RanklistRow] = {}
         for row in self.standings:

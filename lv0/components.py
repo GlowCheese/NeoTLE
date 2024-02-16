@@ -174,9 +174,10 @@ class Contest:
         return any(indicator in self.name.lower() for indicator in _NONSTANDARD_CONTEST_INDICATORS)
 
     def duration_format(self):
-        days, hrs, mins, _ = time_format(self.durationSeconds)
-        duration = f'{hrs}h {mins}m'
-        return duration if days == 0 else f'{days}d {duration}'
+        return pretty_time_format(self.durationSeconds, always_seconds=False)
+
+    def remaining_time(self):
+        return pretty_time_format(self.end_time - time.time(), always_seconds=False)
 
 @dataclass
 class Submission:

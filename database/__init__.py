@@ -17,7 +17,7 @@ if not firebase_admin._apps:
     firebase_admin.initialize_app(_cred)
 _client: Client = firestore.client()
 
-MAX_RR, AVG_DELTA, INITIAL_TRIES = 80, 20, 10
+MAX_RR, AVG_DELTA, INITIAL_TRIES = 80, 20, 5
 GITGUD_TAGS = "probabilities;brute force;geometry;dp;" \
     "combinatorics;graphs;interactive;math;matrices;" \
     "data structures;strings;games;greedy".split(";")
