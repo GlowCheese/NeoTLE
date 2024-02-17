@@ -1,4 +1,5 @@
 import time
+import sqlite3
 
 from lv0 import *
 from database import _client
@@ -6,10 +7,28 @@ from lv1.wrapper import handle_check
 from firebase_admin import firestore
 
 logger = logging.getLogger(__name__)
+GAME_MODES = ["classic", "tictactoe"]
+
+
 duelist = _client.collection('duelist')
 duellog = _client.collection('duellog')
+_conn = sqlite3.connect(DUELING_DB)
+_conn.row_factory = namedtuple_factory
+_conn.execute("""
+    CREATE TABLE IF NOT EXISTS duelist (
+        userid      TEXT PRIMARY KEY,
+        elo         INTEGER,
+        wins        INTEGER,
+        losses      INTEGER,
+        draws       INTEGER,
+        fans        INTEGER,
+        views       INTEGER,
+        streak      INTEGER,
+        best_streak INTEGER,
+        logs        TEXT
+    )
+""")
 
-GAME_MODES = ["classic", "tictactoe"]
 
 
 #-----------------#

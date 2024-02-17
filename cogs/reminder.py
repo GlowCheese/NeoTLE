@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 _CONTESTS_PER_PAGE = 5
-_CONTEST_REFRESH_PERIOD = 10 * 60  # seconds
+_CONTEST_REFRESH_PERIOD = 20 * 60  # seconds
 
 
 class NoReminderSet(OrdinaryWarning):

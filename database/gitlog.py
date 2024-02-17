@@ -5,14 +5,14 @@ import sqlite3
 from lv0 import Problem
 from database import gitgud
 from database import _client
-from constants import GITLOG_DB
+from constants import GITGUD_DB
 from lv0 import namedtuple_factory
 
 logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitlog')
-_conn = sqlite3.connect(GITLOG_DB)
+_conn = sqlite3.connect(GITGUD_DB)
 _conn.row_factory = namedtuple_factory
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS gitlog (

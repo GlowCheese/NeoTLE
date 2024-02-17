@@ -143,7 +143,8 @@ def get_log_ids(userid: int) -> list[str]:
         SELECT logs FROM gitgud
         WHERE userid = ?
     """, (str(userid),))
-    return cursor.fetchone().logs.split(";")
+    res = cursor.fetchone().logs.split(';')
+    return res if res[0] else []
 
 
 def add_log_id(userid: int, log_id: str):

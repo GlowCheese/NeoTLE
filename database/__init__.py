@@ -20,4 +20,4 @@ _client: Client = firestore.client()
 MAX_RR, AVG_DELTA, INITIAL_TRIES = 80, 20, 5
 GITGUD_TAGS = "probabilities;brute force;geometry;dp;" \
     "combinatorics;graphs;interactive;math;matrices;" \
-    "data structures;strings;games;greedy".split(";")
+    "data structures;strings;games;greedy".split(';')

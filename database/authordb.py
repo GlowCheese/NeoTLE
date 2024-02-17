@@ -25,7 +25,8 @@ def get_authors(contest_id: int) -> list[str] | None:
         WHERE contest_id = ?
     """, (contest_id,))
     if row := cursor.fetchone():
-        return row.handles.split(';')
+        res = row.handles.split(';')
+        return res if res[0] else []
     return None
     
 
