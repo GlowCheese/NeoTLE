@@ -204,8 +204,10 @@ class userdat:
     @tasks.loop(hours=1)
     async def self_cache():
         try:
-            user_pairs = users.fetchall()
-            handles = chunkify([x[1] for x in user_pairs], 1000)
+            if userdat._total == 0: user_pairs = users.fetchall()
+            else: user_pairs = [(x[0], x[1].handle) for x in userdat._users if x]
+
+            handles = chunkify([x[1] for x in user_pairs], 500)
             resp = [x for chunk in handles for x in await cf_api.user.info(chunk)]
 
             userdat._clear()
