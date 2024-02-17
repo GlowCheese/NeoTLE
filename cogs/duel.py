@@ -205,7 +205,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     async def _duel_end(self, challenger: disnake.User, challengee: disnake.User, status: str):
-        duo.update_status(challenger.id, "Finished", int(time.time()))
+        duo.update_status(challenger.id, status, int(time.time()))
         
         challenger_ = duo.get_duelist(challenger.id)
         challengee_ = duo.get_duelist(challengee.id)

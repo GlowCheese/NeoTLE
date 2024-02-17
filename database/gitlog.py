@@ -75,8 +75,8 @@ def time_spent(row) -> int | None:
     Return the time spent on a problem.
     """
 
-    if row.finish_time is None: return None
-    return int(row.finish_time) - int(row.issue_time)
+    return None if not row.finish_time \
+    else int(row.finish_time) - int(row.issue_time)
 
 
 def fetch_logs(userid: int, status: str = None) -> list[dict]:

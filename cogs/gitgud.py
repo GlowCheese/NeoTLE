@@ -259,6 +259,9 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # fetch member informations
         if not member: member = inter.author
+        if not gitgud.has_user(member.id):
+            raise OrdinaryWarning(f"{member.mention} is not a gitgudder!")
+
         invoker = member.mention
         if not (history := gitlog.fetch_logs(member.id)):
             raise OrdinaryWarning(f"{invoker} haven't taken any challenge.")

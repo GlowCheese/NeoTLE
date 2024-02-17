@@ -253,10 +253,8 @@ def time_spent(log: dict) -> int | None:
     Return the time spent on a duel match.
     """
 
-    try:
-        return log['finish_time'] - log['issue_time']
-    except KeyError:
-        return None
+    return None if not log['finish_time'] \
+    else log['finish_time'] - log['issue_time']
 
 
 def fetch_logs(userid: int) -> list[dict]:
