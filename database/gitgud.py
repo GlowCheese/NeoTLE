@@ -2,9 +2,9 @@ import random
 import logging
 
 from database import *
+from lv0 import Problem
 from database import gitlog
 from database import _client
-from lv0.components import Problem
 
 db = _client.collection('gitgud')
 logger = logging.getLogger(__name__)

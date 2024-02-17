@@ -1,6 +1,5 @@
 from lv0.components import *
-from lv0.common import translate_tags
-from lv0.time_utils import parse_date
+from lv0 import translate_tags, parse_date
 
 _TYPES_DICT = {
     '+virtual': 'VIRTUAL',

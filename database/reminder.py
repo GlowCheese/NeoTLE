@@ -1,5 +1,6 @@
 import sqlite3
 import logging
+
 from database import _client
 from constants import REMINDER_DB
 from lv0 import namedtuple_factory
@@ -25,14 +26,14 @@ _conn.execute("""
 #     Caching data from Firestore    #
 #------------------------------------#
 
-for doc in db.get():
-    data = doc.to_dict()
-    role_id = str(data['role_id']) if data['role_id'] else None
-    _conn.execute("""
-        INSERT OR REPLACE INTO reminder (guild_id, channel_id, role_id, before, timezone)
-        VALUES (?, ?, ?, ?, ?)
-    """, (doc.id, str(data['channel_id']), role_id, data['before'], data['timezone']))
-    _conn.commit()
+# for doc in db.get():
+#     data = doc.to_dict()
+#     role_id = str(data['role_id']) if data['role_id'] else None
+#     _conn.execute("""
+#         INSERT OR REPLACE INTO reminder (guild_id, channel_id, role_id, before, timezone)
+#         VALUES (?, ?, ?, ?, ?)
+#     """, (doc.id, str(data['channel_id']), role_id, data['before'], data['timezone']))
+#     _conn.commit()
 
 
 #----------------------#
