@@ -248,7 +248,6 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
 
     @commands.slash_command(description="Show gitgud history")
-    @gitgud_register()
     @commands.bot_has_permissions(add_reactions=True)
     async def gitlog(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         """
@@ -286,7 +285,6 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
 
     @commands.slash_command(description="Show gitgud statistics")
-    @gitgud_register()
     async def gitstats(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         """
         Parameters
@@ -296,6 +294,8 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         
         await inter.response.defer()
         if not member: member = inter.author
+        if not gitgud.has_user(member.id):
+            raise OrdinaryWarning(f"{member.mention} is not a gitgudder!")
 
         await inter.send(embed=embed_cheese(
             description=await stats_table(member)

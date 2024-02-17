@@ -44,6 +44,18 @@ for doc in db.get():
 #    Main functions    #
 #----------------------#
 
+def has_user(userid: int) -> bool:
+    """
+    Check if `userid` exists in gitgud database.
+    """
+
+    cursor = _conn.execute("""
+        SELECT userid FROM gitgud
+        WHERE userid = ?
+    """, (str(userid),))
+    return cursor.fetchone() is not None    
+
+
 def new_user(userid: int, elo: int):
     """
     Create new gitgud user.
@@ -58,9 +70,9 @@ def new_user(userid: int, elo: int):
         'statistics': {tag: stats for tag in GITGUD_TAGS},
     })
     _conn.execute("""
-        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, statistics)
-        VALUES (?, ?, ?, ?, ?)
-    """, (str(userid), None, None, "", str({tag: stats for tag in GITGUD_TAGS})))
+        INSERT OR REPLACE INTO gitgud (userid, logs, statistics)
+        VALUES (?, '', ?)
+    """, (str(userid), str({tag: stats for tag in GITGUD_TAGS})))
     _conn.commit()
 
 

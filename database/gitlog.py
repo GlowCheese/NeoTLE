@@ -35,7 +35,7 @@ _conn.execute("""
 
 for doc in db.get():
     data = doc.to_dict()
-    finish_time = str(data['finish_time']) if data['finish_time'] else None
+    finish_time = str(data['finish_time']) if 'finish_time' in data else None
     _conn.execute("""
         INSERT OR REPLACE INTO gitlog (id, userid, prob_name, prob_url, prob_tag, prob_rating, issue_time, finish_time, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -61,14 +61,13 @@ def new_log_entry(userid: int, prob: Problem, tag: str):
         'prob_tag': tag,
         'prob_rating': prob.rating,
         'issue_time': issue_time,
-        'finish_time': None,
         'status': 'Ongoing'
     })
     gitgud.add_log_id(userid, new_log.id)
     _conn.execute("""
-        INSERT INTO gitlog (id, userid, prob_name, prob_url, prob_tag, prob_rating, issue_time, finish_time, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (new_log.id, str(userid), prob.long_name, prob.url, tag, prob.rating, str(issue_time), None, 'Ongoing'))
+        INSERT INTO gitlog (id, userid, prob_name, prob_url, prob_tag, prob_rating, issue_time, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (new_log.id, str(userid), prob.long_name, prob.url, tag, prob.rating, str(issue_time), 'Ongoing'))
 
 
 def time_spent(row) -> int | None:

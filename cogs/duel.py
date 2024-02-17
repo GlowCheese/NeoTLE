@@ -109,7 +109,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             embed.set_author(name="Match Cancelled!", icon_url=self.bot.user.display_avatar)
             await msg1.edit(embed=embed, view=None)
             await msg2.edit(embed=embed, view=None)
-            duo.update_last_log(challenger.id, {"status": "Cancelled"})
+            duo.update_status(challenger.id, "Cancelled")
                 
 
     async def _duel_start(self, challenger: disnake.User, challengee: disnake.User, mode: str):
@@ -134,7 +134,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         if mode == "tictactoe": problems = problems[:9]
         duo.update_problemset(challenger.id, problems)
         
-        duo.update_last_log(challenger.id, {"status": "Ongoing"})
+        duo.update_status(challenger.id, "Ongoing")
         if mode == "classic": await self._duel_classic(challenger, challengee)
 
 
@@ -205,10 +205,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     async def _duel_end(self, challenger: disnake.User, challengee: disnake.User, status: str):
-        duo.update_last_log(challenger.id, {
-            "status": status,
-            "finish_time": int(time.time())
-        })
+        duo.update_status(challenger.id, "Finished", int(time.time()))
         
         challenger_ = duo.get_duelist(challenger.id)
         challengee_ = duo.get_duelist(challengee.id)
@@ -456,8 +453,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                      duelist: disnake.Member = None):
         await inter.response.defer()
 
-        userid = duelist.id if duelist else inter.author.id
-        logs = [log for log in duo.fetch_formatted_logs(userid)
+        if not duelist: duelist = inter.author
+        if not duo.has_duelist(duelist.id):
+            raise OrdinaryWarning(f"{duelist.mention} is not a duelist!")
+
+        logs = [log for log in duo.fetch_formatted_logs(duelist.id)
                 if log['status'] != "Cancelled"][:100]
         
         if not logs:
