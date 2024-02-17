@@ -34,10 +34,9 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
 
 
 async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> list[disnake.Embed]:
-    tag: str = gitgud.fetch(userid)['curr_tag']
-    old_stats = gitgud.fetch(userid)['statistics'][tag]
+    old_stats = gitgud.fetch(userid).statistics[tag]
     delta = gitgud.end(userid, finish_time)
-    new_stats = gitgud.fetch(userid)['statistics'][tag]
+    new_stats = gitgud.fetch(userid).statistics[tag]
 
     embeds = []
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
@@ -61,10 +60,9 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_t
 
 
 async def gitgud_fail(userid: int, cfuser: User, prob: Problem, tag: str) -> list[disnake.Embed]:
-    tag: str = gitgud.fetch(userid)['curr_tag']
-    old_stats = gitgud.fetch(userid)['statistics'][tag]
+    old_stats = gitgud.fetch(userid).statistics[tag]
     delta = gitgud.end(userid)
-    new_stats = gitgud.fetch(userid)['statistics'][tag]
+    new_stats = gitgud.fetch(userid).statistics[tag]
 
     embeds = []
     if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
@@ -84,7 +82,7 @@ async def gitgud_fail(userid: int, cfuser: User, prob: Problem, tag: str) -> lis
 
 
 async def stats_table(member: disnake.Member) -> str:
-    stats = gitgud.fetch(member.id)['statistics']
+    stats = gitgud.fetch(member.id).statistics
     assert isinstance(stats, dict)
 
     stats = list(stats.items())
@@ -141,9 +139,8 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             raise OrdinaryWarning(desc)
         
         # fetch user's gitgud information
-        info = gitgud.fetch(userid)
         if not tag: tag = gitgud.next_tag(userid)
-        stats = info['statistics'][tag]
+        stats = gitgud.fetch(userid).statistics[tag]
         rating = max(800, min(3500, stats['elo']))
 
         # problem suggestion
@@ -221,7 +218,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         if not (prob := gitlog.get_active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge.")
         
-        tag = gitgud.fetch(userid)['curr_tag']
+        tag = gitgud.fetch(userid).curr_tag
         cfuser = userdat.get(userid=userid)
 
         if sub := await has_submission(cfuser.handle, prob['name'], "+ac"):
@@ -244,7 +241,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         if not (prob := gitlog.get_active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge")
         
-        tag = gitgud.fetch(userid)['curr_tag']
+        tag = gitgud.fetch(userid).curr_tag
         cfuser = userdat.get(userid=userid)
 
         await inter.send(embeds=await gitgud_fail(userid, cfuser, prob, tag))

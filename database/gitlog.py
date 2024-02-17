@@ -5,39 +5,79 @@ import sqlite3
 from lv0 import Problem
 from database import gitgud
 from database import _client
-from firebase_admin import firestore
+from constants import GITLOG_DB
+from lv0 import namedtuple_factory
 
-db = _client.collection('gitlog')
 logger = logging.getLogger(__name__)
 
+
+db = _client.collection('gitlog')
+_conn = sqlite3.connect(GITLOG_DB)
+_conn.row_factory = namedtuple_factory
+_conn.execute("""
+    CREATE TABLE IF NOT EXISTS gitlog (
+        id          TEXT PRIMARY KEY,
+        userid      TEXT,
+        prob_name   TEXT,
+        prob_url    TEXT,
+        prob_tag    TEXT,
+        prob_rating INTEGER,
+        issue_time  TEXT,
+        finish_time TEXT,
+        status      TEXT
+    )
+""")
+
+
+#------------------------------------#
+#     Caching data from Firestore    #
+#------------------------------------#
+
+for doc in db.get():
+    data = doc.to_dict()
+    finish_time = str(data['finish_time']) if data['finish_time'] else None
+    _conn.execute("""
+        INSERT OR REPLACE INTO gitlog (id, userid, prob_name, prob_url, prob_tag, prob_rating, issue_time, finish_time, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (doc.id, str(data['userid']), data['prob_name'], data['prob_url'], data['prob_tag'], data['prob_rating'], str(data['issue_time']), finish_time, data['status']))
+    _conn.commit()
+
+
+#----------------------#
+#    Main functions    #
+#----------------------#
 
 def new_log_entry(userid: int, prob: Problem, tag: str):
     """
     Create new gitlog entry for specified `userid`.
     """
 
+    issue_time = int(time.time())
     new_log = db.document()
     new_log.set({
-        'userid': userid,
+        'userid': str(userid),
         'prob_name': prob.long_name,
         'prob_url': prob.url,
         'prob_tag': tag,
         'prob_rating': prob.rating,
-        'issue_time': int(time.time()),
+        'issue_time': issue_time,
+        'finish_time': None,
         'status': 'Ongoing'
     })
-    gitgud.db.document(str(userid)).update({
-        'logs': firestore.ArrayUnion([new_log.id])
-    })
+    gitgud.add_log_id(userid, new_log.id)
+    _conn.execute("""
+        INSERT INTO gitlog (id, userid, prob_name, prob_url, prob_tag, prob_rating, issue_time, finish_time, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (new_log.id, str(userid), prob.long_name, prob.url, tag, prob.rating, str(issue_time), None, 'Ongoing'))
 
 
-def time_spent(log: dict) -> int | None:
+def time_spent(row) -> int | None:
     """
     Return the time spent on a problem.
     """
 
-    if log['status'] != "Ok": return None
-    return log['finish_time'] - log['issue_time']
+    if row.finish_time is None: return None
+    return int(row.finish_time) - int(row.issue_time)
 
 
 def fetch_logs(userid: int, status: str = None) -> list[dict]:
@@ -45,23 +85,27 @@ def fetch_logs(userid: int, status: str = None) -> list[dict]:
     Return all gitgud logs for current `userid`.
     """
 
-    doc = gitgud.db.document(str(userid)).get()
-    if not (logs := doc.get('logs')): return []
-    res = [db.document(log_id).get().to_dict() for log_id in logs]
-    res.reverse()
+    log_ids = gitgud.get_log_ids(userid)
+    res = []
+    for log_id in reversed(log_ids):
+        cursor = _conn.execute("""
+            SELECT * FROM gitlog
+            WHERE id = ?
+        """, (log_id,))
+        row = cursor.fetchone()
+        if status and row.status != status: continue
 
-    return [
-        {
-            'name': log['prob_name'],
-            'rating': log['prob_rating'],
-            'tag': log['prob_tag'],
-            'url': log['prob_url'],
-            'time_spent': time_spent(log),
-            'status': log['status']
-        }
-        for log in res
-        if status is None or log['status'] == status
-    ]
+        res.append({
+            'id': log_id,
+            'name': row.prob_name,
+            'rating': row.prob_rating,
+            'tag': row.prob_tag,
+            'url': row.prob_url,
+            'time_spent': time_spent(row),
+            'status': row.status
+        })
+    
+    return res
 
 
 def fetch_last_log(userid: int) -> dict[str]:
@@ -91,7 +135,22 @@ def update_log_status(userid: int, finish_time: int = None):
     ### This method is meant to be used in `gitgud.end()`.
     """
 
-    log_id = gitgud.db.document(str(userid)).get().get('logs')[-1]
+    log_id = fetch_last_log(userid)['id']
+
     doc_ref = db.document(log_id)
-    doc_ref.update({'status': 'Ok' if finish_time else 'Fail'})
-    if finish_time: doc_ref.update({'finish_time': finish_time})
+    if finish_time:
+        doc_ref.update({'status': 'Ok'})
+        doc_ref.update({'finish_time': finish_time})
+        _conn.execute("""
+            UPDATE gitlog
+            SET finish_time = ?, status = ?
+            WHERE id = ?
+        """, (str(finish_time), 'Ok', log_id))
+    else:
+        doc_ref.update({'status': 'Fail'})
+        _conn.execute("""
+            UPDATE gitlog
+            SET status = ?
+            WHERE id = ?
+        """, ('Fail', log_id))
+    _conn.commit()

@@ -131,7 +131,7 @@ def cancel_all_pending_logs():
     """
 
     for doc in duellog.stream():
-        if doc.to_dict()['status'] == "Pending":
+        if doc.get('status') == "Pending":
             doc.reference.update({'status': 'Cancelled'})
 
 

@@ -54,9 +54,12 @@ for extension in cogs: bot.load_extension(f'cogs.{extension}')
 
 @bot.event
 async def on_ready():
-    user_pairs = users.fetchall()
+    while cachesys.userdat._forced:
+        await asyncio.sleep(1)
+    userids = [x[0] for x in cachesys.userdat._users]
+        
     while True:
-        userid, _ = random.choice(user_pairs)
+        userid = random.choice(userids)
         user = await bot.fetch_user(userid)
         await bot.change_presence(activity=
             disnake.Game(f"{user.name} orz"))

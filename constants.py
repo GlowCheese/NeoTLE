@@ -18,6 +18,9 @@ os.makedirs(LOCAL_DIR, exist_ok=True)
 
 AUTHOR_DB   = f'{ASSETS_DIR}/author.db'
 CONTESTS_DB = f'{ASSETS_DIR}/contests.json'
+
+GITGUD_DB   = f'{LOCAL_DIR}/gitgud.db'
+GITLOG_DB   = f'{LOCAL_DIR}/gitlog.db'
 REMINDER_DB = f'{LOCAL_DIR}/reminder.db'
 
 FAIL_GIFS   = f'{ASSETS_DIR}/fails.txt'

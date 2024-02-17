@@ -44,7 +44,7 @@ def fetchall() -> list[tuple[int, str]]:
     Return a `list` of all pairs `(userid, handle)` from Firestore.
     """
     query = db.get()
-    return [(int(doc.id), doc.to_dict()['handle']) for doc in query]
+    return [(int(doc.id), doc.get('handle')) for doc in query]
 
 
 def count() -> int:
