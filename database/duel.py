@@ -320,16 +320,18 @@ def update_problemset(userid: int, problems: list[Problem]):
     """, (str(problems), log_id))
 
 
+def opposite_status(status: str) -> str:
+    if status == "Win": return "Loss"
+    if status == "Loss": return "Win"
+    return status
+
+
 def format_log(userid: int, log: dict) -> dict:
     if log['challenger'] == userid:
         log['opponent'] = log['challengee']
     else:
         log['opponent'] = log['challenger']
-
-    if log['status'] == "Win":
-        log['status'] = "Loss"
-    elif log['status'] == "Loss":
-        log['status'] = "Win"
+        log['status'] = opposite_status(log['status'])
 
     log.pop('challenger')
     log.pop('challengee')

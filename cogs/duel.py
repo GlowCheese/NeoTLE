@@ -2,16 +2,16 @@ from lv0 import *
 from lv1.wrapper import *
 from lv1.api_utils import *
 import database.duel as duo
-from firebase_admin import firestore
 from database.cache import contestdat
 
 
-def rating_change(player, opponent, verdict, K = 32):
+def rating_change(player, opponent, verdict):
     actual_outcome = (
         1 if verdict == "Win"  else 
         0 if verdict == "Loss" else 0.5
     )
-    difference = opponent - player
+    K = 100 if player['total'] < 10 else 32
+    difference = opponent['elo'] - player['elo']
     expected_outcome = 1 / (1 + 10**(difference / 400))
     return int(K * (actual_outcome - expected_outcome))
 
@@ -191,15 +191,19 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed = embed_random()
         embed.set_author(name="Rating Change", icon_url=user.display_avatar)
         embed.add_field("New Rating", f"`{duo.get_elo(info)}`")
-        embed.add_field("ΔRR", f"`{delta:+}`")
+        if info['total'] < 10:
+            embed.add_field("ΔRR", "`???`")
+            embed.description = (
+                f"Play {10 - info['total']} more "
+                "placement duels to reveal your rating! :eyes:"
+            )
+        else:
+            embed.add_field("ΔRR", f"`{delta:+}`")
+            embed.description = (
+                f"Your rating has been updated! {charts[delta < 0]}"
+            )
         embed.add_field("Time Spent", time_spent)
         embed.set_footer(text=f"Streak: {info['streak']}")
-        embed.description = (
-            f"Play {15 - info['total']} more "
-            "placement duels to reveal your rating! :eyes:"
-        ) if info['total'] < 15 else (
-            f"Your rating has been updated! {charts[delta < 0]}"
-        )
 
         await user.send(embed=embed)
 
@@ -211,34 +215,33 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         challengee_ = duo.get_duelist(challengee.id)
         challenger_handle = userdat.get(userid=challenger.id).handle
         challengee_handle = userdat.get(userid=challengee.id).handle
-        delta = rating_change(challenger_['elo'], challengee_['elo'], status)
+
+        status2 = duo.opposite_status(status)
+        delta1 = rating_change(challenger_, challengee_, status)
+        delta2 = rating_change(challengee_, challenger_, status2)
+        duo.update_duelist(challenger.id, delta=delta1, result=status)
+        duo.update_duelist(challengee.id, delta=delta2, result=status2)
 
         draw_desc = "The duel has ended in a draw! :handshake:"
         win_desc = "Congrats! You have bested `{0}` in a duel! :trophy:"
         loss_desc = "Aww man! `{0}` has bested you in a duel! :cry:"
 
         if status == "Win":
-            duo.update_duelist(challenger.id, delta=delta, result="Win")
-            duo.update_duelist(challengee.id, delta=-delta, result="Loss")
             await challenger.send(embed=embed_success(
                 description=win_desc.format(challengee_handle)))
             await challengee.send(embed=embed_white(
                 description=loss_desc.format(challenger_handle)))
         elif status == "Loss":
-            duo.update_duelist(challenger.id, delta=delta, result="Loss")
-            duo.update_duelist(challengee.id, delta=-delta, result="Win")
             await challenger.send(embed=embed_white(
                 description=loss_desc.format(challengee_handle)))
             await challengee.send(embed=embed_success(
                 description=win_desc.format(challenger_handle)))
         else:
-            duo.update_duelist(challenger.id, delta=delta, result="Draw")
-            duo.update_duelist(challengee.id, delta=-delta, result="Draw")
             await challenger.send(embed=embed_white(description=draw_desc))
             await challengee.send(embed=embed_white(description=draw_desc))
 
-        await self._show_rating_change(challenger,  delta)
-        await self._show_rating_change(challengee, -delta)
+        await self._show_rating_change(challenger, delta1)
+        await self._show_rating_change(challengee, delta2)
 
 
     @commands.slash_command(description="General duel command group")
