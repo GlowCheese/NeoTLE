@@ -302,7 +302,26 @@ class ranklistdat:
 
     @staticmethod
     def top() -> Ranklist:
-        return ranklistdat._ranklists[0]
+        """Return the ranklist with max contest.end_time"""
+        if ranklistdat._total == 0: return None
+
+        best = 0
+        for idx in range(ranklistdat._total):
+            if (
+                ranklistdat._ranklists[idx].contest.end_time >
+                ranklistdat._ranklists[best].contest.end_time
+            ): best = idx
+        return ranklistdat._ranklists[best]
+
+    @staticmethod
+    async def get(contest_id: int) -> Ranklist:
+        if contest_id in ranklistdat._index:
+            idx = ranklistdat._index[contest_id]
+            return ranklistdat._ranklists[idx]
+
+        ranklist = await ranklistdat.generate(contest_id)
+        ranklistdat._new_entry(ranklist)
+        return ranklist
 
     @staticmethod
     async def generate(contest_id: int) -> Ranklist:
@@ -337,19 +356,29 @@ class ranklistdat:
                 }
                 ranklist.predict(current_ratings)
 
-        ranklistdat._new_entry(ranklist)
         return ranklist
 
     @staticmethod
     @tasks.loop(minutes=5)
     async def self_cache():
-        ranklistdat._total = 0
-        ranklistdat._index.clear()
-        ranklistdat._ranklists.clear()
+        to_remove = 0
+        while ranklistdat._ranklists[to_remove] == None:
+            to_remove += 1
+        ranklistdat._ranklists = ranklistdat._ranklists[to_remove:]
+        ranklistdat._total -= to_remove
+
+        now = int(time.time())
+        for idx in range(ranklistdat._total):
+            ranklist = ranklistdat._ranklists[idx]
+            ranklistdat._index[ranklist.contest.id] = idx
+            if now - ranklist.cache_time >= 8 * 60:
+                contest_id = ranklist.contest.id
+                ranklist = await ranklistdat.generate(contest_id)
+                ranklistdat._ranklists[idx] = ranklist
 
         for contest_id in rounddat._active.keys():
-            await ranklistdat.generate(contest_id)
+            await ranklistdat.get(contest_id)
 
         contest_id = list(rounddat._finished.keys())[-1]
-        await ranklistdat.generate(contest_id)
+        await ranklistdat.get(contest_id)
             
