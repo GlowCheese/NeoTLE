@@ -150,8 +150,14 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed.description = contest.name
         embed.add_field("Rating", f"`{prob['rating']}`")
 
-        await challenger.send(embed=embed)
-        await challengee.send(embed=embed)
+        problem_button = disnake.ui.Button(
+            url=prob['url'], emoji="🧩",
+            label="Open the challenge!",
+        )
+        view = disnake.ui.View().add_item(problem_button)
+
+        await challenger.send(embed=embed, view=view)
+        await challengee.send(embed=embed, view=view)
 
 
     async def _duel_refresh(self, challenger: disnake.User, challengee: disnake.User):
