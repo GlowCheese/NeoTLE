@@ -59,10 +59,11 @@ for doc in duelist.get():
 for doc in duellog.get():
     data = doc.to_dict()
     finish_time = str(data['finish_time']) if 'finish_time' in data else None
+    problems = str(data['problems']) if 'problems' in data else None
     _conn.execute("""
         INSERT OR REPLACE INTO duellog (id, challenger, challengee, mode, issue_time, finish_time, status, problems)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, str(data['challenger']), str(data['challengee']), data['mode'], str(data['issue_time']), finish_time, data['status'], str(data['problems'])))
+    """, (doc.id, str(data['challenger']), str(data['challengee']), data['mode'], str(data['issue_time']), finish_time, data['status'], problems))
     _conn.commit()
 
 
@@ -113,7 +114,9 @@ def get_duelist(userid: int) -> dict[str] | None:
     """, (str(userid),))
     if result := cursor.fetchone():
         result = result._asdict()
+        result['userid'] = int(result['userid'])
         result['total'] = result['wins'] + result['losses'] + result['draws']
+        result['logs'] = get_log_ids(userid)
         return result
     return None
 
