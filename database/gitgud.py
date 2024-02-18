@@ -1,3 +1,4 @@
+import atexit
 import random
 import logging
 import sqlite3
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 db = _client.collection('gitgud')
 _conn = sqlite3.connect(GITGUD_DB)
 _conn.row_factory = namedtuple_factory
+atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS gitgud (
         userid      TEXT PRIMARY KEY,
@@ -37,7 +39,6 @@ for doc in db.get():
         INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, statistics)
         VALUES (?, ?, ?, ?, ?)
     """, (doc.id, data['prev_tag'], data['curr_tag'], ";".join(data['logs']), str(data['statistics'])))
-    _conn.commit()
 
 
 #----------------------#
@@ -73,7 +74,6 @@ def new_user(userid: int, elo: int):
         INSERT OR REPLACE INTO gitgud (userid, logs, statistics)
         VALUES (?, '', ?)
     """, (str(userid), str({tag: stats for tag in GITGUD_TAGS})))
-    _conn.commit()
 
 
 def next_tag(userid: int) -> str:
@@ -112,7 +112,6 @@ def set_active_problem(userid: int, prob: Problem, tag: str):
         SET prev_tag = ?, curr_tag = ?
         WHERE userid = ?
     """, (doc.get('curr_tag'), tag, str(userid)))
-    _conn.commit()
 
 
 def update_stats(userid: int, stats: dict):
@@ -127,7 +126,6 @@ def update_stats(userid: int, stats: dict):
         SET statistics = ?
         WHERE userid = ?
     """, (str(stats), str(userid)))
-    _conn.commit()
     
 
 def fetch(userid: int) -> dict | None:

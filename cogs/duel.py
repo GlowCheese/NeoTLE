@@ -99,8 +99,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         if ready_task in done:
             timeout_task.cancel()
-            await msg1.delete()
-            await msg2.delete()
             await self._duel_start(challenger, challengee, mode)
         else:
             ready_task.cancel()
@@ -113,8 +111,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 
 
     async def _duel_start(self, challenger: disnake.User, challengee: disnake.User, mode: str):
-        timestamp = f"<t:{int(time.time()) + 6}:R>"
-        desc = f"Challenge will start {timestamp}! Good luck ⚔️"
+        desc = f"Challenge will start in `5 seconds`! Good luck ⚔️"
         await challenger.send(embed=embed_random(description=desc), delete_after=5)
         await challengee.send(embed=embed_random(description=desc), delete_after=5)
 
@@ -134,6 +131,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         if mode == "tictactoe": problems = problems[:9]
         duo.update_problemset(challenger.id, problems)
         
+        await asyncio.sleep(2)
         duo.update_status(challenger.id, "Ongoing")
         if mode == "classic": await self._duel_classic(challenger, challengee)
 
@@ -150,11 +148,12 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed.description = contest.name
         embed.add_field("Rating", f"`{prob['rating']}`")
 
-        problem_button = disnake.ui.Button(
-            url=prob['url'], emoji="🧩",
-            label="Open the challenge!",
+        view = disnake.ui.View().add_item(
+            disnake.ui.Button(
+                url=prob['url'],
+                label="Open the challenge!"
+            )
         )
-        view = disnake.ui.View().add_item(problem_button)
 
         await challenger.send(embed=embed, view=view)
         await challengee.send(embed=embed, view=view)

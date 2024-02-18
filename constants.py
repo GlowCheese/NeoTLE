@@ -20,6 +20,7 @@ AUTHOR_DB   = f'{ASSETS_DIR}/author.db'
 CONTESTS_DB = f'{ASSETS_DIR}/contests.json'
 
 GITGUD_DB   = f'{LOCAL_DIR}/gitgud.db'
+GITLOG_DB   = f'{LOCAL_DIR}/gitlog.db'
 DUELING_DB  = f'{LOCAL_DIR}/dueling.db'
 REMINDER_DB = f'{LOCAL_DIR}/reminder.db'
 

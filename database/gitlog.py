@@ -1,19 +1,21 @@
 import time
+import atexit
 import logging
 import sqlite3
 
 from lv0 import Problem
 from database import gitgud
 from database import _client
-from constants import GITGUD_DB
+from constants import GITLOG_DB
 from lv0 import namedtuple_factory
 
 logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitlog')
-_conn = sqlite3.connect(GITGUD_DB)
+_conn = sqlite3.connect(GITLOG_DB)
 _conn.row_factory = namedtuple_factory
+atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS gitlog (
         id          TEXT PRIMARY KEY,
@@ -40,7 +42,6 @@ for doc in db.get():
         INSERT OR REPLACE INTO gitlog (id, userid, prob_name, prob_url, prob_tag, prob_rating, issue_time, finish_time, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (doc.id, str(data['userid']), data['prob_name'], data['prob_url'], data['prob_tag'], data['prob_rating'], str(data['issue_time']), finish_time, data['status']))
-    _conn.commit()
 
 
 #----------------------#
@@ -152,4 +153,4 @@ def update_log_status(userid: int, finish_time: int = None):
             SET status = ?
             WHERE id = ?
         """, ('Fail', log_id))
-    _conn.commit()
+        

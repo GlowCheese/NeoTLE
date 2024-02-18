@@ -361,11 +361,11 @@ class ranklistdat:
     @staticmethod
     @tasks.loop(minutes=5)
     async def self_cache():
-        to_remove = 0
-        while ranklistdat._ranklists[to_remove] == None:
-            to_remove += 1
-        ranklistdat._ranklists = ranklistdat._ranklists[to_remove:]
-        ranklistdat._total -= to_remove
+        for to_remove in range(ranklistdat._total):
+            if ranklistdat._ranklists[to_remove] != None:
+                ranklistdat._ranklists = ranklistdat._ranklists[to_remove:]
+                ranklistdat._total -= to_remove
+                break
 
         now = int(time.time())
         for idx in range(ranklistdat._total):

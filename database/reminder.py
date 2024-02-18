@@ -1,3 +1,4 @@
+import atexit
 import sqlite3
 import logging
 
@@ -11,6 +12,7 @@ logger = logging.getLogger(__name__)
 db = _client.collection('reminder')
 _conn = sqlite3.connect(REMINDER_DB)
 _conn.row_factory = namedtuple_factory
+atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS reminder (
         guild_id   TEXT PRIMARY KEY,
@@ -33,7 +35,6 @@ for doc in db.get():
         INSERT OR REPLACE INTO reminder (guild_id, channel_id, role_id, before, timezone)
         VALUES (?, ?, ?, ?, ?)
     """, (doc.id, str(data['channel_id']), role_id, data['before'], data['timezone']))
-    _conn.commit()
 
 
 #----------------------#
@@ -70,7 +71,6 @@ def set(guild_id: int, channel_id: int, role_id: int, before: int):
         INSERT OR REPLACE INTO reminder (guild_id, channel_id, role_id, before, timezone)
         VALUES (?, ?, ?, ?, ?)
     """, (str(guild_id), str(channel_id), role_id, before, timezone))
-    _conn.commit()
 
 
 def update_timezone(guild_id: int, timezone: str):
@@ -80,7 +80,6 @@ def update_timezone(guild_id: int, timezone: str):
         SET timezone = ?
         WHERE guild_id = ?
     """, (timezone, str(guild_id)))
-    _conn.commit()
 
 
 def remove(guild_id: int):
@@ -89,4 +88,3 @@ def remove(guild_id: int):
         DELETE FROM reminder
         WHERE guild_id = ?
     """, (str(guild_id),))
-    _conn.commit()

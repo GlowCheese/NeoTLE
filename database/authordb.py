@@ -1,10 +1,12 @@
 import sqlite3
+import atexit
 from constants import AUTHOR_DB
 from lv0 import namedtuple_factory
 
 
 _conn = sqlite3.connect(AUTHOR_DB)
 _conn.row_factory = namedtuple_factory
+atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS author_by (
         contest_id INTEGER PRIMARY KEY,
@@ -65,4 +67,3 @@ def new_entry(contest_id: int, handles: list[str]):
                 INSERT INTO author_of (handle, contest_ids)
                 VALUES (?, ?)
             """, (handle, str(contest_id)))
-    _conn.commit()

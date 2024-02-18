@@ -1,4 +1,5 @@
 import time
+import atexit
 import sqlite3
 
 from lv0 import *
@@ -15,6 +16,7 @@ duelist = _client.collection('duelist')
 duellog = _client.collection('duellog')
 _conn = sqlite3.connect(DUELING_DB)
 _conn.row_factory = namedtuple_factory
+atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS duelist (
         userid      TEXT PRIMARY KEY,
@@ -54,7 +56,6 @@ for doc in duelist.get():
         INSERT OR REPLACE INTO duelist (userid, elo, wins, losses, draws, fans, views, streak, best_streak, logs)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (doc.id, data['elo'], data['wins'], data['losses'], data['draws'], data['fans'], data['views'], data['streak'], data['best_streak'], logs))
-    _conn.commit()
 
 for doc in duellog.get():
     data = doc.to_dict()
@@ -64,7 +65,6 @@ for doc in duellog.get():
         INSERT OR REPLACE INTO duellog (id, challenger, challengee, mode, issue_time, finish_time, status, problems)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     """, (doc.id, str(data['challenger']), str(data['challengee']), data['mode'], str(data['issue_time']), finish_time, data['status'], problems))
-    _conn.commit()
 
 
 #-----------------#
@@ -98,7 +98,6 @@ def create_duelist(userid: int) -> None:
         INSERT INTO duelist (userid, elo, wins, losses, draws, fans, views, streak, best_streak, logs)
         VALUES (?, 1200, 0, 0, 0, 0, 0, 0, 0, '')
     """, (str(userid),))
-    _conn.commit()
 
 
 def get_elo(info: dict) -> int:
@@ -153,7 +152,6 @@ def update_duelist(
         elo = ?, wins = ?, losses = ?, draws = ?, fans = ?, views = ?, streak = ?, best_streak = ?
         WHERE userid = ?
     """, (info['elo'], info['wins'], info['losses'], info['draws'], info['fans'], info['views'], info['streak'], info['best_streak'], str(userid)))
-    _conn.commit()
 
 
 #-----------------#
@@ -232,7 +230,6 @@ def new_log_entry(challenger: int, challengee: int, mode: str):
 
     add_log_id(challenger, newlog.id)
     add_log_id(challengee, newlog.id)
-    _conn.commit()
     
 
 def cancel_all_pending_logs():
@@ -248,7 +245,6 @@ def cancel_all_pending_logs():
             SET status = 'Cancelled'
             WHERE id = ?
         """, (doc.id,))
-    _conn.commit()
                           
 
 def time_spent(log: dict) -> int | None:
@@ -301,7 +297,6 @@ def update_status(userid: int, status: str, finish_time: int = None):
             SET finish_time = ?
             WHERE id = ?
         """, (str(finish_time), log_id))
-    _conn.commit()
 
 
 def update_problemset(userid: int, problems: list[Problem]):
