@@ -121,8 +121,6 @@ def update_duelist(
     userid: int, *,
     delta: int = 0,
     result: str = "",
-    new_fan: bool = False,
-    new_view: bool = False
 ) -> None:
     """
     Update the `duelist` with given parameters.
