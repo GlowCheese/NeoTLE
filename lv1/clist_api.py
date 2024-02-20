@@ -22,12 +22,16 @@ async def query():
         url = f"{URL_BASE}/contest?resource=codeforces.com"\
               f"&start__gte={start_str}&{CLIST_TOKEN}"
 
-        resp = requests.get(url)
-        if resp.status_code == 200:
-            resp = resp.json()['objects']
-            db_file = open(CONTESTS_DB, 'w')
-            json.dump({'objects': resp}, db_file)
-        else:
+        try:
+            resp = requests.get(url, timeout=8)
+            if resp.status_code == 200:
+                resp = resp.json()['objects']
+                db_file = open(CONTESTS_DB, 'w')
+                json.dump({'objects': resp}, db_file)
+            else:
+                raise Exception()
+            
+        except:
             db_file = open(CONTESTS_DB, 'r')
             resp = json.load(db_file)['objects']
 
