@@ -249,7 +249,7 @@ class rounddat:
     @tasks.loop(hours=1)
     async def self_cache():
         try:
-            rounddat._contests = await clist_api.query()
+            rounddat._contests = await asyncio.wait_for(clist_api.query(), 8)
             rounddat._contests.sort(key=lambda x: x.start_time)
 
             current_time = datetime.utcnow()
@@ -269,6 +269,12 @@ class rounddat:
                 if contest.start_time + contest.duration < current_time
             }
             rounddat._forced = False
+        
+        except asyncio.TimeoutError:
+            log_error(logger, "ContestRound cache update timed out")
+            if rounddat._forced: return
+            exit(1)
+
         except Exception as e:
             if not rounddat._forced: return
             log_error(logger, f"Error while updating contestround cache", e)

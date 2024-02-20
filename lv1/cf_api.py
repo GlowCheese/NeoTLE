@@ -52,7 +52,7 @@ def cf_ratelimit(f):
                 return await f(*args, **kwargs)
             except (ApiClientError, CallLimitError) as e:
                 if i < tries - 1:
-                    await asyncio.sleep(i+2)
+                    await asyncio.sleep(3*(i+1)+2)
                 else:
                     logger.warning(f'{repr(e)}. Aborting...')
                     raise
@@ -91,7 +91,7 @@ async def _query_api(path, data=None):
                 if resp.status in [503, 405]:
                     raise CallLimitError("Service Unavailable")
                 elif resp.status != 200:
-                    raise TrueApiError("", f'HTTP Error {resp.status}: {resp.reason}')
+                    raise ApiClientError(resp.status)
                 
                 return (await resp.json())['result']
                 

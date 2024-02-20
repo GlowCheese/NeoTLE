@@ -84,7 +84,12 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             style=disnake.ButtonStyle.green,
             emoji="➡️"
         )
-        view = disnake.ui.View(timeout=None)
+        view = disnake.ui.View(timeout=3600)
+
+        async def on_view_timeout():
+            next_problem.disabled = True
+            await message.edit(view=view.clear_items().add_item(next_problem))
+        view.on_timeout = on_view_timeout
 
         @interaction_check(inter)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
@@ -93,8 +98,9 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
             current_index += 1
             next_problem.label = f"Next Problem ({current_index + 1}/{total})"
-            if current_index + 1 == total: next_problem.disabled = True
-            view.clear_items().add_item(next_problem)
+            if current_index + 1 == total:
+                next_problem.disabled = True
+                view.clear_items().add_item(next_problem)
 
             await message.edit(embed=await create_problem_embed(), view=view)
 

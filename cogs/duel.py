@@ -1,8 +1,12 @@
+import logging
+
 from lv0 import *
 from lv1.wrapper import *
 from lv1.api_utils import *
 import database.duel as duo
 from database.cache import contestdat
+
+logger = logging.getLogger(__name__)
 
 
 def rating_change(player, opponent, verdict):
@@ -111,7 +115,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 
 
     async def _duel_start(self, challenger: disnake.User, challengee: disnake.User, mode: str):
-        desc = f"Challenge will start in `5 seconds`! Good luck ⚔️"
+        desc = f"Challenge will start in a few seconds! Good luck ⚔️"
         await challenger.send(embed=embed_random(description=desc), delete_after=5)
         await challengee.send(embed=embed_random(description=desc), delete_after=5)
 
@@ -120,20 +124,27 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         challenger_rating: int = duo.get_duelist(challenger.id)['elo']
         challengee_rating: int = duo.get_duelist(challengee.id)['elo']
 
-        problems = await find_problems(
-            [challenger_handle, challengee_handle],
-            f"r>={min(3200, challenger_rating, challengee_rating)}"
-        )
-        min_rating = min(prob.rating for prob in problems)
-        problems = [prob for prob in problems if prob.rating == min_rating]
-        random.shuffle(problems)
-        if mode == "classic": problems = problems[:1]
-        if mode == "tictactoe": problems = problems[:9]
-        duo.update_problemset(challenger.id, problems)
-        
-        await asyncio.sleep(2)
-        duo.update_status(challenger.id, "Ongoing")
-        if mode == "classic": await self._duel_classic(challenger, challengee)
+        try:
+            problems = await find_problems(
+                [challenger_handle, challengee_handle],
+                f"r>={min(3200, challenger_rating, challengee_rating)}"
+            )
+            problems.sort(key=lambda x: x.rating)
+
+            size = 1 if mode == "classic" else 9
+            max_rating = problems[size-1].rating
+            problems = [p for p in problems if p.rating <= max_rating]
+            random.shuffle(problems)
+            duo.update_problemset(challenger.id, problems[:size])
+        except Exception as e:
+            duo.update_status(challenger.id, "Cancelled")
+            desc = "Failed to prepare problems! Please try again later."
+            await challenger.send(embed=embed_alert(description=desc))
+            await challengee.send(embed=embed_alert(description=desc))
+            log_error(logger, "Failed to prepare problems!", e)
+        else:
+            duo.update_status(challenger.id, "Ongoing")
+            if mode == "classic": await self._duel_classic(challenger, challengee)
 
 
     async def _duel_classic(self, challenger: disnake.User, challengee: disnake.User):
@@ -269,9 +280,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         desc = f"{inter.author.mention} has offered a draw!"
         embed = embed_random(description=desc)
-        message = await opponent.send(embed=embed)
+        message = await opponent.send(embed=embed, delete_after=110)
 
-        view = disnake.ui.View(timeout=None)
+        view = disnake.ui.View(timeout=120)
         accept_button = disnake.ui.Button(
             emoji="✅", label="Accept",
             style=disnake.ButtonStyle.green
@@ -280,10 +291,18 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             emoji="❌", label="Decline",
             style=disnake.ButtonStyle.red
         )
+        log_id = duo.fetch_last_log(inter.author.id)['id']
 
-        @interaction_check(inter)
+        async def on_view_timeout():
+            accept_button.disabled = True
+        view.on_timeout = on_view_timeout
+
+        @callback_handler()
         async def draw_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
+            log = duo.fetch_last_log(inter.author.id)
+            if log["id"] != log_id or log["status"] != "Ongoing":
+                raise OrdinaryWarning("This duel has already ended!")
 
             if button_inter.component.custom_id == accept_button.custom_id:
                 desc = "Draw accepted! The match has ended."
@@ -296,6 +315,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 await message.edit(embed=embed, view=None)
                 embed.description="Draw declined by your opponent!"
                 await inter.author.send(embed=embed)
+                
             accept_button.disabled = True
 
         accept_button.callback = draw_callback
@@ -323,9 +343,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         desc = "Are you sure you want to resign?"
         embed = embed_random(description=desc)
-        await inter.send(embed=embed)
+        await inter.send(embed=embed, delete_after=110)
 
-        view = disnake.ui.View(timeout=None)
+        view = disnake.ui.View(timeout=120)
         confirm_button = disnake.ui.Button(
             emoji="✅", label="Confirm",
             style=disnake.ButtonStyle.green
@@ -334,10 +354,18 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             emoji="❌", label="Cancel",
             style=disnake.ButtonStyle.red
         )
+        log_id = duo.fetch_last_log(inter.author.id)['id']
 
-        @interaction_check(inter)
+        async def on_view_timeout():
+            confirm_button.disabled = True
+        view.on_timeout = on_view_timeout
+
+        @callback_handler()
         async def resign_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
+            log = duo.fetch_last_log(inter.author.id)
+            if log["id"] != log_id or log["status"] != "Ongoing":
+                raise OrdinaryWarning("This duel has already ended!")
 
             if button_inter.component.custom_id == confirm_button.custom_id:
                 desc = "You resigned! The match has ended."
