@@ -24,8 +24,6 @@ _conn.execute("""
         wins        INTEGER,
         losses      INTEGER,
         draws       INTEGER,
-        fans        INTEGER,
-        views       INTEGER,
         streak      INTEGER,
         best_streak INTEGER,
         logs        TEXT
@@ -53,9 +51,9 @@ for doc in duelist.get():
     data = doc.to_dict()
     logs = ";".join(data['logs'])
     _conn.execute("""
-        INSERT OR REPLACE INTO duelist (userid, elo, wins, losses, draws, fans, views, streak, best_streak, logs)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, data['elo'], data['wins'], data['losses'], data['draws'], data['fans'], data['views'], data['streak'], data['best_streak'], logs))
+        INSERT OR REPLACE INTO duelist (userid, elo, wins, losses, draws, streak, best_streak, logs)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (doc.id, data['elo'], data['wins'], data['losses'], data['draws'], data['streak'], data['best_streak'], logs))
 
 for doc in duellog.get():
     data = doc.to_dict()
@@ -90,13 +88,12 @@ def create_duelist(userid: int) -> None:
     duelist.document(str(userid)).set({
         'elo': 1200,
         'wins': 0, 'losses': 0, 'draws': 0,
-        'fans': 0, 'views': 0,
         'streak': 0, 'best_streak': 0,
         'logs': []
     })
     _conn.execute("""
-        INSERT INTO duelist (userid, elo, wins, losses, draws, fans, views, streak, best_streak, logs)
-        VALUES (?, 1200, 0, 0, 0, 0, 0, 0, 0, '')
+        INSERT INTO duelist (userid, elo, wins, losses, draws, streak, best_streak, logs)
+        VALUES (?, 1200, 0, 0, 0, 0, 0, '')
     """, (str(userid),))
 
 
@@ -141,17 +138,15 @@ def update_duelist(
         info['streak'] = 0
     if result == "Draw":
         info['draws'] = 1
-    info['fans'] += new_fan
-    info['views'] += new_view
     info['elo'] += delta
     info['best_streak'] = max(info['best_streak'], info['streak'])
 
     duelist.document(str(userid)).update(info)
     _conn.execute("""
         UPDATE duelist SET
-        elo = ?, wins = ?, losses = ?, draws = ?, fans = ?, views = ?, streak = ?, best_streak = ?
+        elo = ?, wins = ?, losses = ?, draws = ?, streak = ?, best_streak = ?
         WHERE userid = ?
-    """, (info['elo'], info['wins'], info['losses'], info['draws'], info['fans'], info['views'], info['streak'], info['best_streak'], str(userid)))
+    """, (info['elo'], info['wins'], info['losses'], info['draws'], info['streak'], info['best_streak'], str(userid)))
 
 
 #-----------------#

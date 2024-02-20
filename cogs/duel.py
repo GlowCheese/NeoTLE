@@ -435,7 +435,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             return
 
         author = inter.author
-        cfuser = userdat.get(userid=author.id)
         desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
         embed = embed_random(description=desc)
         embed.set_author(name=author.name, icon_url=author.display_avatar)
