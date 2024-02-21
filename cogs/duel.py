@@ -307,8 +307,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             if button_inter.component.custom_id == accept_button.custom_id:
                 desc = "Draw accepted! The match has ended."
                 embed = embed_success(description=desc)
-                await message.edit(embed=embed, view=None)
-                await inter.author.send(embed=embed)
+                try:
+                    await message.edit(embed=embed, view=None)
+                    await inter.author.send(embed=embed)
+                except:
+                    pass
                 await self._duel_end(inter.author, opponent, "Draw")
             else:
                 embed = embed_white(description="Draw declined!")
@@ -370,10 +373,13 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             if button_inter.component.custom_id == confirm_button.custom_id:
                 desc = "You resigned! The match has ended."
                 embed = embed_white(description=desc)
-                await inter.edit_original_response(embed=embed, view=None)
-                embed.description = desc.replace("You", "Your opponent")
-                embed.color = disnake.Color.green()
-                await opponent.send(embed=embed)
+                try:
+                    await inter.edit_original_response(embed=embed, view=None)
+                    embed.description = desc.replace("You", "Your opponent")
+                    embed.color = disnake.Color.green()
+                    await opponent.send(embed=embed)
+                except:
+                    pass
                 if inter.author.id == log['challenger']:
                     await self._duel_end(inter.author, opponent, "Loss")
                 else:
