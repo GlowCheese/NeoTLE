@@ -1,13 +1,13 @@
-# import disnake
+import disnake
 
-# from lv0 import *
-# from database import gitgud
-# from disnake.ext import commands
-# from database.cache import userdat
+from lv0 import *
+from database import gitgud
+from disnake.ext import commands
+from database.cache import userdat
 
-# class Top(commands.Cog, description="Show user leaderboards"):
-#     def __init__(self, bot: commands.AutoShardedInteractionBot):
-#         self.bot = bot
+class Top(commands.Cog, description="Show user leaderboards"):
+    def __init__(self, bot: commands.AutoShardedInteractionBot):
+        self.bot = bot
 
 #     @commands.slash_command(description="Top commands group")
 #     async def top(self, inter: disnake.ApplicationCommandInteraction):
@@ -67,5 +67,5 @@
 #         await paginate(inter.author, await inter.original_response(), pages, self.bot)
 
 
-# def setup(bot):
-#     bot.add_cog(Top(bot))
+def setup(bot):
+    bot.add_cog(Top(bot))
