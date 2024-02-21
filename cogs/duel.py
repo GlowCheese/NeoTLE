@@ -554,7 +554,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         desc = f"Showing duelist profile of [{cfuser.handle}]({cfuser.url})"
         embed = embed_random(description=desc)
         embed.add_field("Duel Rating", f"`{duo.get_elo(info)}`")
-        embed.add_field("Participated", f"**{info['total']}** duels")
+        embed.add_field("Duels", f"**{info['total']}** played")
         embed.add_field("Total Wins", f"**{info['wins']}** wins ({win_rate}%)")
         embed.add_field("Current Streak", streak)
         embed.add_field("Last duel", f"<t:{last_duel}:R>")
