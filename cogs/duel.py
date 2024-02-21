@@ -5,6 +5,7 @@ from lv1.wrapper import *
 from lv1.api_utils import *
 import database.duel as duo
 from database.cache import contestdat
+from database.duel import PLACEMENT_DUELS
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +15,7 @@ def rating_change(player, opponent, verdict):
         1 if verdict == "Win"  else 
         0 if verdict == "Loss" else 0.5
     )
-    K = 100 if player['total'] < 10 else 32
+    K = 100 if player['total'] < PLACEMENT_DUELS else 32
     difference = opponent['elo'] - player['elo']
     expected_outcome = 1 / (1 + 10**(difference / 400))
     return int(K * (actual_outcome - expected_outcome))
@@ -207,10 +208,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed = embed_random()
         embed.set_author(name="Rating Change", icon_url=user.display_avatar)
         embed.add_field("New Rating", f"`{duo.get_elo(info)}`")
-        if info['total'] < 10:
+        if info['total'] < PLACEMENT_DUELS:
             embed.add_field("ΔRR", "`???`")
             embed.description = (
-                f"Play {10 - info['total']} more "
+                f"Play {PLACEMENT_DUELS - info['total']} more "
                 "placement duels to reveal your rating! :eyes:"
             )
         else:
@@ -524,6 +525,42 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         message = await inter.original_message()
         await paginate(inter.author, message, pages, self.bot)
 
+
+    @duel.sub_command(description="Show duelist profile")
+    async def profile(self, inter: disnake.ApplicationCommandInteraction,
+                      duelist: disnake.Member = None):
+        """
+        Parameters
+        ----------
+        duelist: Show profile of this duelist (default is you)
+        """
+        await inter.response.defer()
+
+        if not duelist: duelist = inter.author
+        if not duo.has_duelist(duelist.id):
+            raise OrdinaryWarning(f"{duelist.mention} is not a duelist!")
+        cfuser = userdat.get(userid=duelist.id)
+
+        info = duo.get_duelist(duelist.id)
+        if info['total'] == 0:
+            raise OrdinaryWarning(f"{duelist.mention} hasn't played any duel yet!")
+        
+        rating = f"**{duo.get_elo(info)}**"
+        if rating != "**Unrated**": rating += f" (max. **{info['max_elo']}**)"
+        win_rate = int(100*info['wins']/info['total'])
+        streak = f"**{info['streak']}** wins (best. **{info['best_streak']}**)"
+        last_duel = duo.fetch_last_log(duelist.id)['issue_time']
+
+        desc = f"Showing duelist profile of [{cfuser.handle}]({cfuser.url})"
+        embed = embed_random(description=desc)
+        embed.add_field("Duel Rating", f"`{duo.get_elo(info)}`")
+        embed.add_field("Participated", f"**{info['total']}** duels")
+        embed.add_field("Total Wins", f"**{info['wins']}** wins ({win_rate}%)")
+        embed.add_field("Current Streak", streak)
+        embed.add_field("Last duel", f"<t:{last_duel}:R>")
+        embed.set_thumbnail(url=cfuser.titlePhoto)
+
+        await inter.send(embed=embed)
         
 
 def setup(bot: commands.AutoShardedInteractionBot):

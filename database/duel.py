@@ -10,6 +10,7 @@ from firebase_admin import firestore
 
 logger = logging.getLogger(__name__)
 GAME_MODES = ["classic", "tictactoe"]
+PLACEMENT_DUELS = 10
 
 
 duelist = _client.collection('duelist')
@@ -21,6 +22,7 @@ _conn.execute("""
     CREATE TABLE IF NOT EXISTS duelist (
         userid      TEXT PRIMARY KEY,
         elo         INTEGER,
+        max_elo     INTEGER,
         wins        INTEGER,
         losses      INTEGER,
         draws       INTEGER,
@@ -51,9 +53,9 @@ for doc in duelist.get():
     data = doc.to_dict()
     logs = ";".join(data['logs'])
     _conn.execute("""
-        INSERT OR REPLACE INTO duelist (userid, elo, wins, losses, draws, streak, best_streak, logs)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, data['elo'], data['wins'], data['losses'], data['draws'], data['streak'], data['best_streak'], logs))
+        INSERT OR REPLACE INTO duelist (userid, elo, max_elo, wins, losses, draws, streak, best_streak, logs)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (doc.id, data['elo'], data['max_elo'], data['wins'], data['losses'], data['draws'], data['streak'], data['best_streak'], logs))
 
 for doc in duellog.get():
     data = doc.to_dict()
@@ -86,19 +88,19 @@ def create_duelist(userid: int) -> None:
     Create a new duelist with `userid`.
     """
     duelist.document(str(userid)).set({
-        'elo': 1200,
+        'elo': 1200, 'max_elo': 1200,
         'wins': 0, 'losses': 0, 'draws': 0,
         'streak': 0, 'best_streak': 0,
         'logs': []
     })
     _conn.execute("""
-        INSERT INTO duelist (userid, elo, wins, losses, draws, streak, best_streak, logs)
-        VALUES (?, 1200, 0, 0, 0, 0, 0, '')
+        INSERT INTO duelist (userid, elo, max_elo, wins, losses, draws, streak, best_streak, logs)
+        VALUES (?, 1200, 1200, 0, 0, 0, 0, 0, '')
     """, (str(userid),))
 
 
 def get_elo(info: dict) -> int:
-    return info['elo'] if info['total'] >= 15 else "Unrated"
+    return info['elo'] if info['total'] >= PLACEMENT_DUELS else "Unrated"
 
 
 def get_duelist(userid: int) -> dict[str] | None:
@@ -137,14 +139,15 @@ def update_duelist(
     if result == "Draw":
         info['draws'] = 1
     info['elo'] += delta
+    info['max_elo'] = max(info['max_elo'], info['elo'])
     info['best_streak'] = max(info['best_streak'], info['streak'])
 
     duelist.document(str(userid)).update(info)
     _conn.execute("""
         UPDATE duelist SET
-        elo = ?, wins = ?, losses = ?, draws = ?, streak = ?, best_streak = ?
+        elo = ?, max_elo = ?, wins = ?, losses = ?, draws = ?, streak = ?, best_streak = ?
         WHERE userid = ?
-    """, (info['elo'], info['wins'], info['losses'], info['draws'], info['streak'], info['best_streak'], str(userid)))
+    """, (info['elo'], info['max_elo'], info['wins'], info['losses'], info['draws'], info['streak'], info['best_streak'], str(userid)))
 
 
 #-----------------#

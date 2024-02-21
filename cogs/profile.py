@@ -23,7 +23,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         embed = disnake.Embed(description=description, color=cfuser.color)
         embed.add_field("Rating", str(cfuser.rating))
         embed.add_field("Rank", cfuser.rank.title)
-        embed.add_field("Contribution", cfuser.contribution)
+        embed.add_field("Contribution", f"{cfuser.contribution:+}")
 
         embed.set_thumbnail(url=cfuser.titlePhoto)
 
