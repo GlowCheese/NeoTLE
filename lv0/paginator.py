@@ -121,8 +121,9 @@ async def paginate(
             except asyncio.TimeoutError:
                 try:
                     await message.clear_reactions()
-                finally:
-                    break
+                except disnake.Forbidden:
+                    pass
+                break
 
     # Create the task
     task = asyncio.create_task(reaction_task())
