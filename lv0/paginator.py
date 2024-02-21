@@ -99,9 +99,12 @@ async def paginate(
         _REACT_LAST: functools.partial(show_page, len(pages))
     }
     
-    # add reaction to message
-    for react in reaction_map.keys():
-        await message.add_reaction(react)
+    try:
+        # add reaction to message
+        for react in reaction_map.keys():
+            await message.add_reaction(react)
+    except disnake.Forbidden:
+        return
 
     # check valid reaction
     def check(reaction, member) -> bool:
@@ -116,8 +119,10 @@ async def paginate(
                 await reaction.remove(member)
                 await reaction_map[reaction.emoji]()
             except asyncio.TimeoutError:
-                await message.clear_reactions()
-                break
+                try:
+                    await message.clear_reactions()
+                finally:
+                    break
 
     # Create the task
     task = asyncio.create_task(reaction_task())
