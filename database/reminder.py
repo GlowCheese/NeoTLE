@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 db = _client.collection('reminder')
-_conn = sqlite3.connect(REMINDER_DB)
+_conn = sqlite3.connect(REMINDER_DB, isolation_level=None)
 _conn.row_factory = namedtuple_factory
 atexit.register(_conn.close)
 _conn.execute("""

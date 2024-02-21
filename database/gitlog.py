@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitlog')
-_conn = sqlite3.connect(GITLOG_DB)
+_conn = sqlite3.connect(GITLOG_DB, isolation_level=None)
 _conn.row_factory = namedtuple_factory
 atexit.register(_conn.close)
 _conn.execute("""

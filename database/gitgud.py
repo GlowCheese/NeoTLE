@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitgud')
-_conn = sqlite3.connect(GITGUD_DB)
+_conn = sqlite3.connect(GITGUD_DB, isolation_level=None)
 _conn.row_factory = namedtuple_factory
 atexit.register(_conn.close)
 _conn.execute("""
@@ -24,6 +24,7 @@ _conn.execute("""
         prev_tag    TEXT,
         curr_tag    TEXT,
         logs        TEXT,
+        solved      INTEGER,
         statistics  TEXT
     )
 """)
@@ -36,9 +37,9 @@ _conn.execute("""
 for doc in db.get():
     data = doc.to_dict()
     _conn.execute("""
-        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, statistics)
-        VALUES (?, ?, ?, ?, ?)
-    """, (doc.id, data['prev_tag'], data['curr_tag'], ";".join(data['logs']), str(data['statistics'])))
+        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (doc.id, data['prev_tag'], data['curr_tag'], ";".join(data['logs']), data['solved'], str(data['statistics'])))
 
 
 #----------------------#
@@ -68,11 +69,12 @@ def new_user(userid: int, elo: int):
         'prev_tag': None,
         'curr_tag': None,
         'logs': [],
+        'solved': 0,
         'statistics': {tag: stats for tag in GITGUD_TAGS},
     })
     _conn.execute("""
-        INSERT OR REPLACE INTO gitgud (userid, logs, statistics)
-        VALUES (?, '', ?)
+        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics)
+        VALUES (?, NULL, NULL, '', 0, ?)
     """, (str(userid), str({tag: stats for tag in GITGUD_TAGS})))
 
 
@@ -144,6 +146,17 @@ def fetch(userid: int) -> dict | None:
     return None
 
 
+def fetchall() -> list[dict]:
+    """
+    Return a `list` containing all gitgud info.
+    """
+
+    cursor = _conn.execute("""
+        SELECT * FROM gitgud
+    """)
+    return [row._asdict() for row in cursor.fetchall()]
+
+
 def get_log_ids(userid: int) -> list[str]:
     """
     Return all log ids for current `userid`.
@@ -178,12 +191,19 @@ def end(userid: int, finish_time: int = None) -> int:
     Update `log status` and `tag stats` for current `userid`.
     """
 
-    w = finish_time is not None
+    if w := finish_time is not None:
+        db.document(str(userid)).update({
+            'solved': firestore.Increment(1)
+        })
+        _conn.execute("""
+            UPDATE gitgud
+            SET solved = solved + 1
+            WHERE userid = ?
+        """, (str(userid),))
     gitlog.update_log_status(userid, finish_time)
 
-    info = fetch(userid)
-
     delta = 0
+    info = fetch(userid)
     stats = info.statistics[info.curr_tag]
 
     randnum = random.randint(-3, 3)

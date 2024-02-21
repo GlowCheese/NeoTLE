@@ -54,7 +54,6 @@ def cf_ratelimit(f):
                 if i < tries - 1:
                     await asyncio.sleep(3*(i+1)+2)
                 else:
-                    logger.warning(f'{repr(e)}. Aborting...')
                     raise
     return wrapped
 

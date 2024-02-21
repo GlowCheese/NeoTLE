@@ -60,7 +60,7 @@ async def on_ready():
         
     while True:
         userid = random.choice(userids)
-        user = await bot.fetch_user(userid)
+        user = await bot.getch_user(userid)
         await bot.change_presence(activity=
             disnake.Game(f"{user.name} orz"))
         await asyncio.sleep(180)

@@ -15,7 +15,7 @@ PLACEMENT_DUELS = 10
 
 duelist = _client.collection('duelist')
 duellog = _client.collection('duellog')
-_conn = sqlite3.connect(DUELING_DB)
+_conn = sqlite3.connect(DUELING_DB, isolation_level=None)
 _conn.row_factory = namedtuple_factory
 atexit.register(_conn.close)
 _conn.execute("""

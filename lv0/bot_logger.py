@@ -35,7 +35,7 @@ class Logging(commands.Cog, logging.Handler):
         print()
 
     async def _log_task(self):
-        owner = await self.bot.fetch_user(self.bot.owner_id)
+        owner = await self.bot.getch_user(self.bot.owner_id)
         while True:
             record = await self.queue.get()
 

@@ -4,7 +4,7 @@ from constants import AUTHOR_DB
 from lv0 import namedtuple_factory
 
 
-_conn = sqlite3.connect(AUTHOR_DB)
+_conn = sqlite3.connect(AUTHOR_DB, isolation_level=None)
 _conn.row_factory = namedtuple_factory
 atexit.register(_conn.close)
 _conn.execute("""

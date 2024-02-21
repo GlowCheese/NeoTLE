@@ -192,26 +192,27 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
     async def list(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
-        users_info = userdat.from_guild(inter.guild)
-
-        if not users_info:
-            desc = "No handle set for any member in this server."
-            await inter.send(embed=embed_alert(description=desc))
-            return
+        if not (users := userdat.from_guild(inter.guild)):
+            raise OrdinaryWarning(
+                "No handle set for any member in this server."
+            )
             
-        users_info.sort(key=lambda user: user[1].rating, reverse=True)
-        fixed = [[str(i+1), x[0].name, x[1].handle,
-                  x[1].ratingrank] for i, x in enumerate(users_info)]
+        users.sort(key=lambda user: user[1].rating, reverse=True)
+        users = users[:150]
 
+        titles = ["#", "Username", "Handle", "Rating"]
+        fixed = [
+            [i+1, x[0].name, x[1].handle, x[1].ratingrank]
+            for i, x in enumerate(users)
+        ]
         chunks: list[list[list[str]]] = chunkify(fixed, 15)
-        titles = ['#', 'Name', 'Handle', 'Rating']
+
         pages: list[disnake.Embed] = [
-            embed_cheese(description=tableblock(titles, chunk, '>^^^', '><<<'))
+            embed_cheese(description=tableblock(titles, chunk, ">^^^", "><<<"))
             for chunk in chunks
         ]
-
-        await inter.edit_original_response(content="List of server members\' handle")
-        await paginate(inter.author, await inter.original_message(), pages, self.bot)
+        await inter.send(content="List of server members' handle")
+        await paginate(inter.author, await inter.original_response(), pages, self.bot)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))

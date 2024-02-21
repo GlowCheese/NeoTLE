@@ -194,10 +194,9 @@ class userdat:
     def from_guild(guild: disnake.Guild) -> list[tuple[disnake.Member, User]]:
         """Returns a list of `(member, cfuser)` for all members in a guild"""
         return [
-            (member, userdat._users[idx][1])
-            for userid, idx in userdat._index.items()
-            if isinstance(userid, int)
-            and (member := guild.get_member(userid))
+            (member, cfuser)
+            for userid, cfuser in userdat._users
+            if (member := guild.get_member(userid))
         ]
 
     @staticmethod
