@@ -116,8 +116,11 @@ async def paginate(
         while True:
             try:
                 reaction, member = await bot.wait_for('reaction_add', timeout=180, check=check)
-                await reaction.remove(member)
                 await reaction_map[reaction.emoji]()
+                try:
+                    await reaction.remove(member)
+                except disnake.Forbidden:
+                    pass
             except asyncio.TimeoutError:
                 try:
                     await message.clear_reactions()

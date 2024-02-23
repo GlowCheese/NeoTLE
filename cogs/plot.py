@@ -690,7 +690,10 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         filt.types = _get_party_types([])
 
         resp = [await cf_api.user.status(handle) for handle in handles]
-        for submissions in resp: filt.filter_submissions(submissions)
+        for i, submissions in enumerate(resp):
+            filt.filter_submissions(submissions)
+            if not submissions:
+                raise OrdinaryWarning(f'No problems solved by `{handles[i]}`')
 
         image = _plot_hist(handles, resp, filt.types, phase_time)
         embed = embed_random(title='Histogram of number of solved problems over time')
