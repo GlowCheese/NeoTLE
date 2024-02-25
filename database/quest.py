@@ -65,7 +65,7 @@ def add_points(userid, points):
 
 def add_gitguds(userid):
     if not is_bot_fanatic(userid): return
-    if (gitguds := get_daily(userid)) == DAILY_GITGUDS_GOAL:
+    if (gitguds := get_daily(userid)["gitguds"]) == DAILY_GITGUDS_GOAL:
         return
     db.document(str(userid)).update({
         "daily": {
@@ -79,7 +79,7 @@ def add_gitguds(userid):
 
 def add_duels(userid):
     if not is_bot_fanatic(userid): return
-    if (duels := get_daily(userid)) == DAILY_DUELS_GOAL:
+    if (duels := get_daily(userid)["duels"]) == DAILY_DUELS_GOAL:
         return
     db.document(str(userid)).update({
         "daily": {
