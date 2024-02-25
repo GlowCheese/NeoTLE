@@ -74,7 +74,7 @@ class Quest(commands.Cog):
                 f"{make_progress_bar(gitguds, qu.WEEKLY_GITGUDS_GOAL)}"
                 f" ({gitguds}/{qu.WEEKLY_GITGUDS_GOAL})\n"
             )
-        embed.add_field(name="Phase Quests", value=data, inline=False)
+        embed.add_field(name="Weekly Quests", value=data, inline=False)
 
         await inter.send(embed=embed)
 
@@ -103,6 +103,12 @@ class Quest(commands.Cog):
         EM = '\N{EN SPACE}'
         desc = f"💰{EM}|{EM}{member.name} currently has **{format(credit, ',')}₫**"
         await inter.send(embed=embed_success(description=desc))
+
+    @commands.slash_command(description="Clear Credit")
+    @is_owner()
+    async def clear_credit(self, inter: disnake.ApplicationCommandInteraction):
+        qu.clear_credit()
+        await inter.send(embed=embed_success(description="Done!"))
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
