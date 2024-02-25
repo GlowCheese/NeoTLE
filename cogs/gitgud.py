@@ -1,6 +1,6 @@
 from lv0 import *
-from lv1 import cf_api
 from lv1.wrapper import *
+from database import quest
 from database.cache import *
 from database import GITGUD_TAGS
 from database import gitgud, gitlog
@@ -34,6 +34,7 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
 
 
 async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> list[disnake.Embed]:
+    quest.add_gitguds(userid)
     old_stats = gitgud.fetch(userid).statistics[tag]
     delta = gitgud.end(userid, finish_time)
     new_stats = gitgud.fetch(userid).statistics[tag]

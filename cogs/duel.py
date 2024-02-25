@@ -2,6 +2,7 @@ import logging
 
 from lv0 import *
 from lv1.wrapper import *
+from database import quest
 from lv1.api_utils import *
 import database.duel as duo
 from database.cache import contestdat
@@ -226,6 +227,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     async def _duel_end(self, challenger: disnake.User, challengee: disnake.User, status: str):
+        quest.add_duels(challenger.id)
+        quest.add_duels(challengee.id)
         duo.update_status(challenger.id, status, int(time.time()))
         
         challenger_ = duo.get_duelist(challenger.id)
