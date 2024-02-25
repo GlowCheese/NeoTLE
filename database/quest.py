@@ -109,11 +109,10 @@ def clear():
                 }
             })
     
-def clear_credit():
-    for doc in db.stream():
-        doc.reference.update({
-            "credit": 0
-        })
+def clear_credit(userid: int):
+    db.document(str(userid)).update({
+        "credit": 0
+    })
 
 def is_devor():
     def guard(fun):
