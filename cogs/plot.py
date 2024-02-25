@@ -12,6 +12,7 @@ from lv0 import *
 from lv1 import cf_api
 from database.cache import *
 from lv1.subfilter import SubFilter
+from lv1.wrapper import no_dm_channel
 
 logger = logging.getLogger(__name__)
 
@@ -386,6 +387,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
     @commands.cooldown(1, 60, commands.BucketType.guild)
     @commands.slash_command(description='Show weekly leaderboard')
+    @no_dm_channel()
     async def leaderboard(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -654,6 +656,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         
         rating_changes = await cf_api.contest.ratingChanges(contest_id)
         if '+server' in args:
+            if not inter.guild:
+                raise OrdinaryWarning("This command is not available in DMs!")
             handles = [f"!{user.handle}" for _, user in userdat.from_guild(inter.guild)]
             SubFilter(" ".join(handles)).filter_rating_changes(rating_changes)
 

@@ -218,7 +218,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         else:
             embed.add_field("ΔRR", f"`{delta:+}`")
             embed.description = (
-                f"Your rating has been updated! {charts[delta < 0]}"
+                f"Your rating has been updated! :{charts[delta < 0]}:"
             )
         embed.add_field("Time Spent", time_spent)
         embed.set_footer(text=f"Streak: {info['streak']}")

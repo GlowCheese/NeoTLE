@@ -68,12 +68,8 @@ def add_gitguds(userid):
     if (gitguds := get_daily(userid)["gitguds"]) == DAILY_GITGUDS_GOAL:
         return
     db.document(str(userid)).update({
-        "daily": {
-            "gitguds": gitguds + 1
-        },
-        "weekly": {
-            "gitguds": get_weekly(userid).get("gitguds") + 1
-        }
+        "daily.gitguds": gitguds + 1,
+        "weekly.gitguds": get_weekly(userid).get("gitguds") + 1
     })
     add_credit(userid, 1000)
 
@@ -82,12 +78,8 @@ def add_duels(userid):
     if (duels := get_daily(userid)["duels"]) == DAILY_DUELS_GOAL:
         return
     db.document(str(userid)).update({
-        "daily": {
-            "duels": duels + 1
-        },
-        "weekly": {
-            "duels": get_weekly(userid).get("duels") + 1
-        }
+        "daily.duels": duels + 1,
+        "weekly.duels": get_weekly(userid).get("duels") + 1
     })
     add_credit(userid, 1000)
 

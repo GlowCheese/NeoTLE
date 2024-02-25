@@ -44,7 +44,13 @@ def handle_check():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            userdat.get(userid=inter.author.id)
+            try:
+                userdat.get(userid=inter.author.id)
+            except NoHandleSet:
+                raise OrdinaryWarning(description=(
+                    "You don't have your Codeforces handle set yet!"
+                    "Please use `/handle identify` to identify yourself and try again!"
+                ))
             await fun(self, inter, *args, **kwargs)
         return f
     return guard
@@ -106,6 +112,22 @@ def gitgud_register():
                 gitgud.new_user(userid, rating)
             await fun(self, inter, *args, **kwargs)
         return handle_check()(f)
+    return guard
+
+
+#------------------------#
+#    DM CHANNEL CHECK    #
+#------------------------#
+
+def no_dm_channel():
+    def guard(fun):
+        @functools.wraps(fun)
+        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+            if not inter.guild:
+                desc = "This command is not available in DMs!"
+                raise OrdinaryWarning(description=desc)
+            await fun(self, inter, *args, **kwargs)
+        return f
     return guard
 
 
