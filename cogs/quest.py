@@ -34,7 +34,7 @@ class Quest(commands.Cog):
     @qu.is_devor()
     async def quest(self, inter: disnake.ApplicationCommandInteraction,
                     member: disnake.Member = None):
-        await inter.response.defer()
+        await inter.response.defer(ephemeral=True)
         if not member: member = inter.author
 
         name = member.name
@@ -98,7 +98,7 @@ class Quest(commands.Cog):
     @qu.is_devor()
     async def check_credit(self, inter: disnake.ApplicationCommandInteraction,
                      member: disnake.Member = None):
-        await inter.response.defer()
+        await inter.response.defer(ephemeral=True)
         if not member: member = inter.author
         credit = qu.get_credit(member.id)
         EM = '\N{EN SPACE}'
