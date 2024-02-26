@@ -18,6 +18,14 @@ WEEKLY_DUELS_GOAL   = 6 * DAILY_DUELS_GOAL
 
 @tasks.loop(hours=24)
 async def reset_daily_values():
+    for doc in db.stream():
+        if doc.get("bot_fanatic"):
+            doc.reference.update({
+                "daily": {
+                    "duels": 0,
+                    "gitguds": 0
+                },
+            })
     logger.info("Daily quests have been reset.")
 
 @reset_daily_values.before_loop
