@@ -47,10 +47,10 @@ def handle_check():
             try:
                 userdat.get(userid=inter.author.id)
             except NoHandleSet:
-                raise OrdinaryWarning(description=(
+                raise OrdinaryWarning(
                     "You don't have your Codeforces handle set yet!"
                     "Please use `/handle identify` to identify yourself and try again!"
-                ))
+                )
             await fun(self, inter, *args, **kwargs)
         return f
     return guard
@@ -124,8 +124,9 @@ def no_dm_channel():
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
             if not inter.guild:
-                desc = "This command is not available in DMs!"
-                raise OrdinaryWarning(description=desc)
+                raise OrdinaryWarning(
+                    "This command is not available in DMs!"
+                )
             await fun(self, inter, *args, **kwargs)
         return f
     return guard
