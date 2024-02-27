@@ -104,8 +104,11 @@ class Remind:
         contests = _contests_embed_fields(contests, localtz)
         for name, value in contests: embed.add_field(name, value)
         
-        message = await channel.send(embed=embed)
-        if role: await message.edit(role.mention)
+        try:
+            message = await channel.send(embed=embed)
+            if role: await message.edit(role.mention)
+        except Exception as e:
+            log_error(logger, 'Failed to send contest reminder', e)
 
 
 class Reminder(commands.Cog, description = "Follow upcoming CP contests with our contest reminders"):
@@ -143,15 +146,23 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
         await paginate(inter.author, await inter.original_message(), pages, self.bot)
 
-    async def _verify_reminder_settings(self, inter, channel, role):
+    async def _verify_reminder_settings(self, inter, channel: disnake.TextChannel, role):
         err = None
         if role and not role.mentionable:
             err = f'Role `{role.name}` must be mentionable.'
         if channel.type not in [disnake.ChannelType.text, disnake.ChannelType.news]:
             err = f'Channel `{channel.name}` is not a text channel.'
         if channel.permissions_for(inter.guild.me).send_messages == False:
-            err = (f'Permission for {self.bot.user.mention} to '
-                   f'send messages in channel {channel.mention} is required.')
+            err = (
+                "`Send Messages` permission is required\n"
+                "to send contest reminders in this channel!"
+            )
+        if channel.permissions_for(inter.guild.me).embed_links == False:
+            err = (
+                "`Embed Links` permission is required\n"
+                "to send contest reminders in this channel!"
+            )
+
         if err: raise OrdinaryWarning(err)
 
     @commands.slash_command(description='Commands for contest reminders')
@@ -178,12 +189,14 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await inter.response.defer(ephemeral = True)
 
         role_id = role.id if role else None
-        channel_id = channel.id if channel else inter.channel.id
+        channel_id = channel.id if channel else None
 
         if settings := reminder.get(inter.guild.id):
             if not before: before = settings.before
             if not role_id: role_id = settings.role_id
             if not channel_id: channel_id = settings.channel_id
+
+        if not channel_id: channel_id = inter.channel.id
         
         role = inter.guild.get_role(role_id)
         channel = inter.guild.get_channel(channel_id)
