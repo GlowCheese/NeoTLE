@@ -124,7 +124,6 @@ def update_duelist(
     Update the `duelist` with given parameters.
     """
     info = get_duelist(userid)
-    info.pop('total')
 
     if result == "Win":
         info['wins'] += 1

@@ -30,9 +30,3 @@ def shrink(s: str, maxlen: int) -> str:
 def log_error(logger: Logger, msg, exception, extra=None):
     exc_info = type(exception), exception, exception.__traceback__
     logger.exception(msg, exc_info=exc_info, extra=extra)
-
-def namedtuple_factory(cursor, row):
-    """Returns sqlite rows as named tuples."""
-    fields = [col[0] for col in cursor.description if col[0].isidentifier()]
-    Row = namedtuple("Row", fields)
-    return Row(*row)

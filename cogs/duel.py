@@ -209,17 +209,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed = embed_random()
         embed.set_author(name="Rating Change", icon_url=user.display_avatar)
         embed.add_field("New Rating", f"**{info['elo']}**")
-        if info['total'] < PLACEMENT_DUELS:
-            embed.add_field("ΔRR", "`???`")
-            embed.description = (
-                f"Play {PLACEMENT_DUELS - info['total']} more "
-                "placement duels to reveal your rating! :eyes:"
-            )
-        else:
-            embed.add_field("ΔRR", f"`{delta:+}`")
-            embed.description = (
-                f"Your rating has been updated! :{charts[delta < 0]}:"
-            )
+        embed.add_field("ΔRR", f"**{delta:+}**")
+        embed.description = (
+            f"Your rating has been updated! :{charts[delta < 0]}:"
+        )
         embed.add_field("Time Spent", time_spent)
         embed.set_footer(text=f"Streak: {info['streak']}")
 
