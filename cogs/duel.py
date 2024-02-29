@@ -1,9 +1,6 @@
-import logging
-
 from lv0 import *
-from lv1.wrapper import *
+from lv1 import *
 from database import quest
-from lv1.api_utils import *
 import database.duel as duo
 from database.cache import contestdat
 from database.duel import PLACEMENT_DUELS
@@ -265,7 +262,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     @duel.sub_command(description="Offer a draw to your opponent")
     @user_guard(group='duel draw', msg='Draw already offered!')
     @commands.bot_has_permissions(send_messages=True)
-    @duo.has_ongoing_duel()
+    @duo.has_ongoing_duel
     async def draw(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
@@ -294,7 +291,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             accept_button.disabled = True
         view.on_timeout = on_view_timeout
 
-        @callback_handler()
+        @callback_handler
         async def draw_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
             log = duo.fetch_last_log(inter.author.id)
@@ -331,7 +328,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     @duel.sub_command(description="Resign from the ongoing duel")
     @user_guard(group='duel resign', msg='Resignation already offered!')
     @commands.bot_has_permissions(send_messages=True)
-    @duo.has_ongoing_duel()
+    @duo.has_ongoing_duel
     async def resign(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
@@ -360,7 +357,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             confirm_button.disabled = True
         view.on_timeout = on_view_timeout
 
-        @callback_handler()
+        @callback_handler
         async def resign_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
             log = duo.fetch_last_log(inter.author.id)
@@ -396,7 +393,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
     @duel.sub_command(description="Refresh ongoing duel status")
     @commands.bot_has_permissions(send_messages=True)
-    @duo.has_ongoing_duel()
+    @duo.has_ongoing_duel
     async def refresh(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
@@ -420,7 +417,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
     @duel.sub_command(description="Start a duel challenge!")
     @commands.bot_has_permissions(send_messages=True, embed_links=True)
-    @duo.duel_register()
+    @duo.duel_register
     async def start(
         self, inter: disnake.ApplicationCommandInteraction,
         mode: commands.option_enum(duo.GAME_MODES)="classic"
@@ -450,7 +447,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             style=disnake.ButtonStyle.red
         )
 
-        @interaction_check(inter)
+        @interaction_check(inter.author.id)
         async def cancel_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
 
@@ -518,7 +515,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             pages.append(embed_random(description=content))
 
         message = await inter.original_message()
-        await paginate(inter.author, message, pages, self.bot)
+        await paginate(inter.author, message, pages)
 
 
     @duel.sub_command(description="Show duelist profile")

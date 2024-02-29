@@ -1,5 +1,5 @@
 from lv0 import *
-from lv1.wrapper import *
+from lv1 import *
 from database.cache import userdat
 
 logger = logging.getLogger(__name__)    
@@ -29,7 +29,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
         pass
 
     @meta.sub_command(description = 'Create Codeforces role for your server')
-    @is_admin()
+    @is_admin
     async def createrole(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -47,8 +47,8 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             await inter.send(embeds=embeds)
 
     @meta.sub_command(description='Update roles for Codeforces handles')
-    @is_admin()
-    @no_dm_channel()
+    @is_admin
+    @no_dm_channel
     @commands.bot_has_permissions(manage_roles=True)
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()

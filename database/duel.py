@@ -149,92 +149,88 @@ def update_duelist(
 #    Useful Wrappers    #
 #-----------------------#
 
-def duel_register():
-    def guard(fun):
-        @functools.wraps(fun)
-        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            if has_duelist(userid := inter.author.id):
-                return await fun(self, inter, *args, **kwargs)
-        
-            embed = embed_random(
-                description=(
-                    "Please select your "
-                    "initial rating to get started!"
-                ),
-                title="How do you rate your programming skill?"
-            )
-            await inter.send(embed=embed)
+def duel_register(fun):
+    @functools.wraps(fun)
+    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+        if has_duelist(userid := inter.author.id):
+            return await fun(self, inter, *args, **kwargs)
+    
+        embed = embed_random(
+            description=(
+                "Please select your "
+                "initial rating to get started!"
+            ),
+            title="How do you rate your programming skill?"
+        )
+        await inter.send(embed=embed)
 
-            view = disnake.ui.View(timeout=30)
-            select = disnake.ui.Select()
-            for rank in RATED_RANKS[:4]:
-                rating = max(800, rank.low)
-                select.add_option(
-                    label=rank.title,
-                    description=f"{rating} - {rank.high}"
+        view = disnake.ui.View(timeout=30)
+        select = disnake.ui.Select()
+        for rank in RATED_RANKS[:4]:
+            rating = max(800, rank.low)
+            select.add_option(
+                label=rank.title,
+                description=f"{rating} - {rank.high}"
+            )
+
+        @interaction_check(inter.author.id)
+        async def select_callback(_: disnake.MessageInteraction):
+            view.stop()
+            await _.response.defer()
+
+            if has_duelist(userid):
+                await inter.edit_original_response(
+                    embed=embed_neutral(
+                        description="You're already registered!"
+                    ),
+                    view = None
+                )
+            else:
+                rank = None
+                for rank in RATED_RANKS:
+                    if rank.title == select.values[0]:
+                        break
+                rating = max(rank.low, 800)
+
+                create_duelist(userid, rating)
+                article = "an" if rank.title == "Expert" else "a"
+                desc = (
+                    f"Done. You're now {article} **{rank.title}** "
+                    f"with a rating of **{rating}**!\n> _You may "
+                        "now want to use this command again._"
+                )
+                await inter.edit_original_response(
+                    view=None,
+                    embed=embed_success(description=desc)
                 )
 
-            @interaction_check(inter)
-            async def select_callback(inter_: disnake.MessageInteraction):
-                view.stop()
-                await inter_.response.defer()
+        async def on_timeout():
+            try:
+                desc = "You didn't respond in time!"
+                await inter.edit_original_response(
+                    view=None,
+                    embed=embed_neutral(description=desc)
+                )
+            except:
+                pass
 
-                if has_duelist(userid):
-                    await inter.edit_original_response(
-                        embed=embed_neutral(
-                            description="You're already registered!"
-                        ),
-                        view = None
-                    )
-                else:
-                    rank = None
-                    for rank in RATED_RANKS:
-                        if rank.title == select.values[0]:
-                            break
-                    rating = max(rank.low, 800)
+        select.callback = select_callback
+        view.add_item(select)
+        view.on_timeout = on_timeout
+        await inter.edit_original_response(view=view)
 
-                    create_duelist(userid, rating)
-                    article = "an" if rank.title == "Expert" else "a"
-                    desc = (
-                        f"Done. You're now {article} **{rank.title}** "
-                        f"with a rating of **{rating}**!\n> _You may "
-                         "now want to use this command again._"
-                    )
-                    await inter.edit_original_response(
-                        view=None,
-                        embed=embed_success(description=desc)
-                    )
+    return handle_check(f)
 
-            async def on_timeout():
-                try:
-                    desc = "You didn't respond in time!"
-                    await inter.edit_original_response(
-                        view=None,
-                        embed=embed_neutral(description=desc)
-                    )
-                except:
-                    pass
-
-            select.callback = select_callback
-            view.add_item(select)
-            view.on_timeout = on_timeout
-            await inter.edit_original_response(view=view)
-
-        return handle_check()(f)
-    return guard
-
-def has_ongoing_duel():
-    def guard(fun):
-        @functools.wraps(fun)
-        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            userid = inter.author.id
-            log = fetch_last_log(userid)
-            if not log or log['status'] != "Ongoing":
-                desc = f"<@{userid}> doesn't have any ongoing duel!"
-                raise OrdinaryWarning(desc)
-            await fun(self, inter, *args, **kwargs)
-        return duel_register()(f)
-    return guard
+def has_ongoing_duel(fun):
+    @functools.wraps(fun)
+    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+        userid = inter.author.id
+        log = fetch_last_log(userid)
+        if not log or log['status'] != "Ongoing":
+            desc = f"<@{userid}> doesn't have any ongoing duel!"
+            raise OrdinaryWarning(desc)
+        await fun(self, inter, *args, **kwargs)
+    return duel_register(f)
 
 
 #-----------------#

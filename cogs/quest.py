@@ -1,10 +1,6 @@
-import disnake
-import logging
-
 from lv0 import *
-from lv1.wrapper import *
+from lv1 import *
 import database.quest as qu
-from disnake.ext import commands
 
 logger = logging.getLogger(__name__)
 

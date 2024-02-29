@@ -1,6 +1,5 @@
 import atexit
 import random
-import logging
 import sqlite3
 
 from database import *
@@ -46,16 +45,14 @@ for doc in db.get():
 #    Useful Wrapper    #
 #----------------------#
     
-def gitgud_register():
-    def guard(fun):
-        @functools.wraps(fun)
-        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            if not has_user(userid := inter.author.id):
-                elo = duel.get_duelist(userid)['elo']
-                new_user(userid, elo)
-            await fun(self, inter, *args, **kwargs)
-        return duel.duel_register()(handle_check()(f))
-    return guard
+def gitgud_register(fun):
+    @functools.wraps(fun)
+    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+        if not has_user(userid := inter.author.id):
+            elo = duel.get_duelist(userid)['elo']
+            new_user(userid, elo)
+        await fun(self, inter, *args, **kwargs)
+    return duel.duel_register(handle_check(f))
 
 
 #----------------------#

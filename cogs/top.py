@@ -1,8 +1,6 @@
-import disnake
-
 from lv0 import *
+from lv1 import *
 from database import gitgud
-from disnake.ext import commands
 from database.cache import userdat
 
 class Top(commands.Cog, description="Show user leaderboards"):

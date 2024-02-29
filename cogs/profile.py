@@ -1,8 +1,7 @@
 from lv0 import *
+from lv1 import *
 from lv1 import cf_api
-from lv1.wrapper import *
 from database.cache import *
-from lv1.api_utils import find_problems, has_submission
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +101,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             style=disnake.ButtonStyle.red
         )
 
-        @interaction_check(inter)
+        @interaction_check(inter.author.id)
         async def cancel_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
 
@@ -189,7 +188,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
     @commands.bot_has_permissions(add_reactions=True)
     @handle.sub_command(description="List server members handle")
-    @no_dm_channel()
+    @no_dm_channel
     async def list(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         
@@ -213,7 +212,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             for chunk in chunks
         ]
         await inter.send(content="List of server members' handle")
-        await paginate(inter.author, await inter.original_response(), pages, self.bot)
+        await paginate(inter.author, await inter.original_response(), pages)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))

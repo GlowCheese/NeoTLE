@@ -1,5 +1,5 @@
 from lv0 import *
-from lv1.wrapper import *
+from lv1 import *
 from disnake import OptionType
 
 logger = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ class Help(commands.Cog):
             )
 
         # select callback
-        @interaction_check(inter)
+        @interaction_check(inter.author.id)
         async def select_callback(_: disnake.MessageInteraction):
             for cog in cogs:
                 if cog.qualified_name == select.values[0]:
@@ -80,7 +80,7 @@ class Help(commands.Cog):
 
         # make pages from cmd chunks
         pages: list[disnake.Embed] = []
-        for chunk in paginator.chunkify(cmds, 5):
+        for chunk in chunkify(cmds, 5):
             desc = cog.description
 
             for cmd in chunk:
@@ -100,7 +100,7 @@ class Help(commands.Cog):
             pages.append(embed)
 
         await inter.edit_original_response("Please wait...", view=None)
-        await paginator.paginate(inter.author, await inter.original_response(), pages, self.bot)
+        await paginate(inter.author, await inter.original_response(), pages)
         await inter.edit_original_response("")
 
 def setup(bot: commands.AutoShardedInteractionBot):

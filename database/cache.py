@@ -1,13 +1,13 @@
-import logging
 import aiohttp
 
 from lv0 import *
 from database import users
 from bs4 import BeautifulSoup
 from disnake.ext import tasks
-from lv1 import cf_api, clist_api
-from lv1.subfilter import SubFilter
 from database import authordb
+from lv1 import cf_api, clist_api
+from lv1.paginator import chunkify
+from lv1.subfilter import SubFilter
 from aiohttp.client import ClientSession
 
 logger = logging.getLogger(__name__)

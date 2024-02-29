@@ -1,13 +1,11 @@
 import random
 import disnake
-import logging
 import asyncio
 
 from pathlib import Path
 from lv0 import font_loader
 from database import cachesys
 from lv0.error_handler import *
-from disnake.ext import commands
 
 
 """ =================================================== """

@@ -1,7 +1,6 @@
-import asyncio
 import logging
 import disnake
-import functools
+from .wrapper import interaction_check
 
 from disnake.ext import commands
 
@@ -40,13 +39,6 @@ def tableblock(titles: list, matrix: list[list],
     return f"```yaml\n{maketable(titles, matrix, header_style, body_style)}```"
 
 
-_REACT_FIRST = '\N{BLACK LEFT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}'
-_REACT_PREV = '\N{BLACK LEFT-POINTING TRIANGLE}'
-_REACT_NEXT = '\N{BLACK RIGHT-POINTING TRIANGLE}'
-_REACT_LAST = '\N{BLACK RIGHT-POINTING DOUBLE TRIANGLE WITH VERTICAL BAR}'
-
-
-
 """ ================================================= """
 """ |                 MAIN FUNCTION                 | """
 """ ================================================= """
@@ -55,7 +47,6 @@ async def paginate(
     author: disnake.Member,
     message: disnake.Message,
     pages: list[disnake.Embed],
-    bot: commands.AutoShardedInteractionBot,
     extras: list[disnake.Embed] = []
 ):
     size = len(pages)
@@ -84,49 +75,52 @@ async def paginate(
     # if only 1 page appears
     # skip reaction paging
 
-    async def show_prev():
+    @interaction_check(author.id)
+    async def show_first(_):
+        await _.response.defer()
+        await show_page(1)
+
+    @interaction_check(author.id)
+    async def show_last(_):
+        await _.response.defer()
+        await show_page(size)
+
+    @interaction_check(author.id)
+    async def show_prev(_):
+        await _.response.defer()
         if current_index == 1: return
         await show_page(current_index - 1)
 
-    async def show_next():
+    @interaction_check(author.id)
+    async def show_next(_):
+        await _.response.defer()
         if current_index == size: return
         await show_page(current_index + 1)
 
-    reaction_map = {
-        _REACT_FIRST: functools.partial(show_page, 1),
-        _REACT_PREV: show_prev,
-        _REACT_NEXT: show_next,
-        _REACT_LAST: functools.partial(show_page, len(pages))
-    }
-    
-    try:
-        # add reaction to message
-        for react in reaction_map.keys():
-            await message.add_reaction(react)
-    except disnake.Forbidden:
-        return
+    view = disnake.ui.View()
 
-    # check valid reaction
-    def check(reaction, member) -> bool:
-        return member.id == author.id \
-        and reaction.emoji in reaction_map \
-        and reaction.message.id == message.id
-    
-    async def reaction_task():
-        while True:
-            try:
-                reaction, member = await bot.wait_for('reaction_add', timeout=180, check=check)
-                await reaction_map[reaction.emoji]()
-                try:
-                    await reaction.remove(member)
-                except disnake.Forbidden:
-                    pass
-            except asyncio.TimeoutError:
-                try:
-                    await message.clear_reactions()
-                except disnake.Forbidden:
-                    pass
-                break
+    button_first = disnake.ui.Button(emoji="⏮️")
+    button_first.callback = show_first
+    view.add_item(button_first)
 
-    # Create the task
-    task = asyncio.create_task(reaction_task())
+    button_prev = disnake.ui.Button(emoji="⏪")
+    button_prev.callback = show_prev
+    view.add_item(button_prev)
+
+    button_next = disnake.ui.Button(emoji="⏩")
+    button_next.callback = show_next
+    view.add_item(button_next)
+
+    button_last = disnake.ui.Button(emoji="⏭️")
+    button_last.callback = show_last
+    view.add_item(button_last)
+
+    async def on_timeout():
+        view.clear_items()
+        try:
+            await message.edit(view=view)
+        except:
+            pass
+    view.on_timeout = on_timeout
+    
+    await message.edit(view=view)

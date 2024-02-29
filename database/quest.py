@@ -1,5 +1,4 @@
 import disnake
-import logging
 import functools
 
 from lv0 import *

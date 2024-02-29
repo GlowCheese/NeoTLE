@@ -1,10 +1,9 @@
 from lv0 import *
-from lv1.wrapper import *
+from lv1 import *
 from database import quest
 from database.cache import *
 import database.gitgud as gg
 from database import gitlog, GITGUD_TAGS
-from lv1.api_utils import find_problems, has_submission
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +113,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
 
     @commands.slash_command(description="Start a challenge")
-    @gg.gitgud_register()
+    @gg.gitgud_register
     @user_guard(group="gitgud", msg="You used this command twice in a row, did you? 🤨")
     async def gitgud(
         self, inter: disnake.ApplicationCommandInteraction,
@@ -166,7 +165,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             style=disnake.ButtonStyle.red
         )
 
-        @interaction_check(inter)
+        @interaction_check(inter.author.id)
         async def cancel_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
             await inter.edit_original_response(
@@ -208,7 +207,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
 
     @commands.slash_command(description="Complete a challenge")
-    @gg.gitgud_register()
+    @gg.gitgud_register
     @user_guard(group="gitgud", msg="Wow! You solved this challenge under 30 seconds? 🤨")
     async def gotgud(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
@@ -231,7 +230,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
 
     @commands.slash_command(description="Resign a challenge")
-    @gg.gitgud_register()
+    @gg.gitgud_register
     @user_guard(group="gitgud", msg="Excuse me, what are you doing? 🤨")
     async def nogud(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
@@ -284,7 +283,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # show pages
         await inter.edit_original_response(f"Gitgud history of `{member.name}`")
-        await paginate(inter.author, await inter.original_message(), pages, self.bot)
+        await paginate(inter.author, await inter.original_message(), pages)
 
 
     @commands.slash_command(description="Show gitgud statistics")

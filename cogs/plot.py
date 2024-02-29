@@ -2,17 +2,15 @@ import itertools
 import collections
 import matplotlib.dates as mdates
 
-from disnake.ext import commands
 from matplotlib import pyplot as plt
 from matplotlib import lines as mlines
 from PIL import Image, ImageFont, ImageDraw
 from matplotlib.ticker import MultipleLocator
 
 from lv0 import *
+from lv1 import *
 from lv1 import cf_api
 from database.cache import *
-from lv1.subfilter import SubFilter
-from lv1.wrapper import no_dm_channel
 
 logger = logging.getLogger(__name__)
 
@@ -387,7 +385,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
     @commands.cooldown(1, 60, commands.BucketType.guild)
     @commands.slash_command(description='Show weekly leaderboard')
-    @no_dm_channel()
+    @no_dm_channel
     async def leaderboard(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 

@@ -1,13 +1,10 @@
 import pytz
 
-from pytz import tzinfo
-from collections import defaultdict
-
 from lv0 import *
-from lv1.wrapper import *
+from lv1 import *
+from pytz import tzinfo
 from database.cache import *
 from database import reminder
-from lv1.subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +141,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
         await inter.edit_original_response(title)
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
-        await paginate(inter.author, await inter.original_message(), pages, self.bot)
+        await paginate(inter.author, await inter.original_message(), pages)
 
     async def _verify_reminder_settings(self, inter, channel: disnake.TextChannel, role):
         err = None
@@ -170,7 +167,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         pass
 
     @remind.sub_command(description='Set contest reminder in a specified channel')
-    @is_admin()
+    @is_admin
     async def create(
         self,
         inter: disnake.ApplicationCommandInteraction,
@@ -213,7 +210,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         Remind._reschedule_tasks(inter.guild.id)
 
     @remind.sub_command(description='Show reminder settings')
-    @is_admin()
+    @is_admin
     async def settings(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -235,7 +232,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await inter.edit_original_response('', embed=embed)
 
     @remind.sub_command(description='Clear all reminder settings')
-    @is_admin()
+    @is_admin
     async def disable(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -445,10 +442,10 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             icon_url = self.bot.user.display_avatar,
             text = f"Fetched {cache_age} ago"
         )
-        await paginate(inter.author, await inter.original_message(), pages, self.bot, [embed])
+        await paginate(inter.author, await inter.original_message(), pages, [embed])
 
     def _make_standings_pages(self, contest: Contest, indices: list[str], standings: list[RanklistRow], deltas=None):
-        standings_chunks = paginator.chunkify(standings, 10)
+        standings_chunks = chunkify(standings, 10)
         deltas_chunks = [None] * len(standings_chunks)
 
         if contest.type == 'ICPC':
@@ -463,7 +460,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             header_style += "^"
             body_style   += ">"
             header += ['\N{INCREMENT}']
-            deltas_chunks = paginator.chunkify(deltas, 10)
+            deltas_chunks = chunkify(deltas, 10)
 
         def maybe_int(x):
             return x if contest.type == 'IOI' else int(x)

@@ -1,7 +1,6 @@
 from .common import *
 from .rounds import *
 from .ranklist import *
-from .paginator import *
 from .time_utils import *
 from .ratingcalc import *
 from .bot_logger import *

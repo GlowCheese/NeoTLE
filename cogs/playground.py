@@ -1,9 +1,7 @@
 from lv0 import *
+from lv1 import *
 from lv1 import cf_api
-from lv1.wrapper import *
 from database.cache import *
-from lv1.subfilter import SubFilter
-from lv1.api_utils import find_problems
 from PIL import Image, ImageDraw, ImageFont
 
 logger = logging.getLogger(__name__)
@@ -91,7 +89,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             await message.edit(view=view.clear_items().add_item(next_problem))
         view.on_timeout = on_view_timeout
 
-        @interaction_check(inter)
+        @interaction_check(inter.author.id)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             nonlocal current_index
             await button_inter.response.defer()
@@ -157,7 +155,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await inter.edit_original_response(
             content=f'{title} solved problems by `{handle}`'
         )
-        await paginate(inter.author, await inter.original_message(), pages, self.bot)
+        await paginate(inter.author, await inter.original_message(), pages)
     
     @commands.slash_command(description = "Play a game of Tic Tac Toe")
     async def tictactoe(self, inter: disnake.ApplicationCommandInteraction):
@@ -177,7 +175,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         view = disnake.ui.View(timeout=None)
 
-        @interaction_check(inter)
+        @interaction_check(inter.author.id)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
             await inter.edit_original_response(view=None)
@@ -294,7 +292,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 if board[i] == ' ':
                     view.add_item(buttons[i])
 
-        @interaction_check(inter)
+        @interaction_check(inter.author.id)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
             nonlocal player, cmpter
             await button_inter.response.defer()
