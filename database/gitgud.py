@@ -170,7 +170,7 @@ def fetchall() -> list[dict]:
     cursor = _conn.execute("""
         SELECT * FROM gitgud
     """)
-    return [row._asdict() for row in cursor.fetchall()]
+    return [dict(row) for row in cursor.fetchall()]
 
 
 def get_log_ids(userid: int) -> list[str]:
@@ -182,7 +182,7 @@ def get_log_ids(userid: int) -> list[str]:
         SELECT logs FROM gitgud
         WHERE userid = ?
     """, (str(userid),))
-    res = cursor.fetchone().logs.split(';')
+    res = cursor.fetchone()['logs'].split(';')
     return res if res[0] else []
 
 
