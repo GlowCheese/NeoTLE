@@ -7,14 +7,13 @@ from lv0 import Problem
 from database import gitgud
 from database import _client
 from constants import GITLOG_DB
-from lv0 import namedtuple_factory
 
 logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitlog')
 _conn = sqlite3.connect(GITLOG_DB, isolation_level=None)
-_conn.row_factory = namedtuple_factory
+_conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS gitlog (
@@ -76,8 +75,8 @@ def time_spent(row) -> int | None:
     Return the time spent on a problem.
     """
 
-    return None if not row.finish_time \
-    else int(row.finish_time) - int(row.issue_time)
+    if not row['finish_time']: return None
+    return int(row['finish_time']) - int(row['issue_time'])
 
 
 def fetch_logs(userid: int, status: str = None) -> list[dict]:
@@ -93,16 +92,16 @@ def fetch_logs(userid: int, status: str = None) -> list[dict]:
             WHERE id = ?
         """, (log_id,))
         row = cursor.fetchone()
-        if status and row.status != status: continue
+        if status and row['status'] != status: continue
 
         res.append({
             'id': log_id,
-            'name': row.prob_name,
-            'rating': row.prob_rating,
-            'tag': row.prob_tag,
-            'url': row.prob_url,
+            'name': row['prob_name'],
+            'rating': row['prob_rating'],
+            'tag': row['prob_tag'],
+            'url': row['prob_url'],
             'time_spent': time_spent(row),
-            'status': row.status
+            'status': row['status']
         })
     
     return res

@@ -1,11 +1,9 @@
 import sqlite3
 import atexit
 from constants import AUTHOR_DB
-from lv0 import namedtuple_factory
-
 
 _conn = sqlite3.connect(AUTHOR_DB, isolation_level=None)
-_conn.row_factory = namedtuple_factory
+_conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS author_by (
@@ -27,7 +25,7 @@ def get_authors(contest_id: int) -> list[str] | None:
         WHERE contest_id = ?
     """, (contest_id,))
     if row := cursor.fetchone():
-        res = row.handles.split(';')
+        res = row['handles'].split(';')
         return res if res[0] else []
     return None
     
@@ -38,7 +36,7 @@ def get_contests(handle: str) -> list[int] | None:
         WHERE handle = ?
     """, (handle,))
     if row := cursor.fetchone():
-        return list(map(int, row.contest_ids.split(';')))
+        return list(map(int, row['contest_ids'].split(';')))
     return None
     
 

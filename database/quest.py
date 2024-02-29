@@ -69,7 +69,7 @@ def add_points(userid, points):
             get_points(userid) + points
         )
     })
-    add_credit(userid, points * 10000)
+    add_credit(userid, points * 8000)
 
 def add_gitguds(userid):
     if not is_bot_fanatic(userid): return

@@ -5,18 +5,18 @@ import sqlite3
 
 from database import *
 from lv0 import Problem
-from database import gitlog
+from lv1.wrapper import *
 from ast import literal_eval
 from database import _client
 from constants import GITGUD_DB
-from lv0 import namedtuple_factory
+from database import gitlog, duel
 
 logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitgud')
 _conn = sqlite3.connect(GITGUD_DB, isolation_level=None)
-_conn.row_factory = namedtuple_factory
+_conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS gitgud (
@@ -40,6 +40,22 @@ for doc in db.get():
         INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (doc.id, data['prev_tag'], data['curr_tag'], ";".join(data['logs']), data['solved'], str(data['statistics'])))
+
+
+#----------------------#
+#    Useful Wrapper    #
+#----------------------#
+    
+def gitgud_register():
+    def guard(fun):
+        @functools.wraps(fun)
+        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+            if not has_user(userid := inter.author.id):
+                elo = duel.get_duelist(userid)['elo']
+                new_user(userid, elo)
+            await fun(self, inter, *args, **kwargs)
+        return duel.duel_register()(handle_check()(f))
+    return guard
 
 
 #----------------------#
@@ -89,11 +105,11 @@ def next_tag(userid: int) -> str:
     """, (str(userid),))
 
     row = cursor.fetchone()
-    if row.curr_tag != row.prev_tag: return row.curr_tag
+    if row['curr_tag'] != row['prev_tag']: return row['curr_tag']
 
     while True:
         res = random.choice(GITGUD_TAGS)
-        if res != row.curr_tag: return res
+        if res != row['curr_tag']: return res
 
         
 def set_active_problem(userid: int, prob: Problem, tag: str):
@@ -140,9 +156,9 @@ def fetch(userid: int) -> dict | None:
         WHERE userid = ?
     """, (str(userid),))
     if row := cursor.fetchone():
-        row = row._asdict()
+        row = dict(row)
         row['statistics'] = literal_eval(row['statistics'])
-        return namedtuple_factory(cursor, tuple(row.values()))
+        return row
     return None
 
 
@@ -204,7 +220,7 @@ def end(userid: int, finish_time: int = None) -> int:
 
     delta = 0
     info = fetch(userid)
-    stats = info.statistics[info.curr_tag]
+    stats = info['statistics'][info['curr_tag']]
 
     randnum = random.randint(-3, 3)
     if not w:
@@ -225,8 +241,8 @@ def end(userid: int, finish_time: int = None) -> int:
 
     stats['tries'] += 1
     if stats['tries'] < INITIAL_TRIES:
-        if w: stats['coef'] += 3
-        else: stats['coef'] -= 4
+        if w: stats['coef'] += 4
+        else: stats['coef'] -= 5
         stats['coef'] = min( 10, stats['coef'])
         stats['coef'] = max(-12, stats['coef'])
     else:
@@ -235,5 +251,5 @@ def end(userid: int, finish_time: int = None) -> int:
         stats['coef'] = min( 5, stats['coef'])
         stats['coef'] = max(-5, stats['coef'])
 
-    update_stats(userid, info.statistics)
+    update_stats(userid, info['statistics'])
     return delta

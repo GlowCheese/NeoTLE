@@ -68,10 +68,10 @@ class Remind:
         if settings is None: return
         guild = Remind.bot.get_guild(guild_id)
 
-        before = settings.before
-        role = guild.get_role(settings.role_id)
-        channel = guild.get_channel(settings.channel_id)
-        localtz = pytz.timezone(settings.timezone)
+        before = settings['before']
+        role = guild.get_role(settings['role_id'])
+        channel = guild.get_channel(settings['channel_id'])
+        localtz = pytz.timezone(settings['timezone'])
 
         for start_time, contests in Remind.start_time_map.items():
             if not contests: continue
@@ -140,7 +140,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             raise OrdinaryWarning(empty_msg)
 
         settings = reminder.get(inter.guild.id)
-        zone = settings.timezone if settings else 'UTC'
+        zone = settings['timezone'] if settings else 'UTC'
 
         await inter.edit_original_response(title)
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
@@ -192,9 +192,9 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         channel_id = channel.id if channel else None
 
         if settings := reminder.get(inter.guild.id):
-            if not before: before = settings.before
-            if not role_id: role_id = settings.role_id
-            if not channel_id: channel_id = settings.channel_id
+            if not before: before = settings['before']
+            if not role_id: role_id = settings['role_id']
+            if not channel_id: channel_id = settings['channel_id']
 
         if not channel_id: channel_id = inter.channel.id
         
@@ -220,9 +220,9 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         settings = reminder.get(inter.guild.id)
         if not settings: raise NoReminderSet()
         
-        channel = inter.guild.get_channel(settings.channel_id)
-        role = inter.guild.get_role(settings.role_id)
-        before, localtz = settings.before, settings.timezone
+        channel = inter.guild.get_channel(settings['channel_id'])
+        role = inter.guild.get_role(settings['role_id'])
+        before, localtz = settings['before'], settings['timezone']
 
         embed = embed_success(
             title='Current reminder settings',

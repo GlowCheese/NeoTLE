@@ -15,9 +15,6 @@ def embed_alert(**kwargs):
 def embed_cheese(**kwargs):
     return disnake.Embed(**kwargs, color=0xff8c00)
 
-def embed_white(**kwargs):
-    return disnake.Embed(**kwargs, color=0xf1f1f1)
-
 def random_color():
     return random.choice(_CF_COLORS)
 

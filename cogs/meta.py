@@ -61,7 +61,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
                 embeds: list[disnake.Embed] = []
                 embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))
                 desc = f'**Hint:** Use </meta createrole:1124243514037911633> to create missing roles!'
-                embeds.append(embed_white(description=desc))
+                embeds.append(embed_neutral(description=desc))
                 await inter.send(embeds=embeds, ephemeral=True)
             else:
                 await inter.send(embed=embed_success(description="Roles updated successfully!"))

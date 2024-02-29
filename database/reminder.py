@@ -4,14 +4,13 @@ import logging
 
 from database import _client
 from constants import REMINDER_DB
-from lv0 import namedtuple_factory
 
 logger = logging.getLogger(__name__)
 
 
 db = _client.collection('reminder')
 _conn = sqlite3.connect(REMINDER_DB, isolation_level=None)
-_conn.row_factory = namedtuple_factory
+_conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS reminder (
@@ -47,17 +46,18 @@ def get(guild_id: int):
         WHERE guild_id = ?
     """, (str(guild_id),))
     if row := cursor.fetchone():
-        row = row._asdict()
+        row = dict(row)
+        row['guild_id'] = int(row['guild_id'])
         row['channel_id'] = int(row['channel_id'])
         if row['role_id']:
             row['role_id'] = int(row['role_id'])
-        return namedtuple_factory(cursor, tuple(row.values()))
+        return row
     return None
 
 
 def set(guild_id: int, channel_id: int, role_id: int, before: int):
     if row := get(guild_id):
-        timezone = row.timezone
+        timezone = row['timezone']
     else:
         timezone = 'UTC'
     db.document(str(guild_id)).set({

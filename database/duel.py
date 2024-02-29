@@ -3,9 +3,9 @@ import atexit
 import sqlite3
 
 from lv0 import *
+from lv1.wrapper import *
 from ast import literal_eval
 from database import _client
-from lv1.wrapper import handle_check
 from firebase_admin import firestore
 
 logger = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ PLACEMENT_DUELS = 10
 duelist = _client.collection('duelist')
 duellog = _client.collection('duellog')
 _conn = sqlite3.connect(DUELING_DB, isolation_level=None)
-_conn.row_factory = namedtuple_factory
+_conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
     CREATE TABLE IF NOT EXISTS duelist (
@@ -83,24 +83,20 @@ def has_duelist(userid: int) -> bool:
     return cursor.fetchone() is not None
 
 
-def create_duelist(userid: int) -> None:
+def create_duelist(userid: int, elo: int) -> None:
     """
     Create a new duelist with `userid`.
     """
     duelist.document(str(userid)).set({
-        'elo': 1200, 'max_elo': 1200,
+        'elo': elo, 'max_elo': elo,
         'wins': 0, 'losses': 0, 'draws': 0,
         'streak': 0, 'best_streak': 0,
         'logs': []
     })
     _conn.execute("""
         INSERT INTO duelist (userid, elo, max_elo, wins, losses, draws, streak, best_streak, logs)
-        VALUES (?, 1200, 1200, 0, 0, 0, 0, 0, '')
-    """, (str(userid),))
-
-
-def get_elo(info: dict) -> int:
-    return info['elo'] if info['total'] >= PLACEMENT_DUELS else "Unrated"
+        VALUES (?, ?, ?, 0, 0, 0, 0, 0, '')
+    """, (str(userid), elo, elo))
 
 
 def get_duelist(userid: int) -> dict[str] | None:
@@ -111,7 +107,7 @@ def get_duelist(userid: int) -> dict[str] | None:
         SELECT * FROM duelist WHERE userid = ?
     """, (str(userid),))
     if result := cursor.fetchone():
-        result = result._asdict()
+        result = dict(result)
         result['userid'] = int(result['userid'])
         result['total'] = result['wins'] + result['losses'] + result['draws']
         result['logs'] = get_log_ids(userid)
@@ -150,18 +146,81 @@ def update_duelist(
     """, (info['elo'], info['max_elo'], info['wins'], info['losses'], info['draws'], info['streak'], info['best_streak'], str(userid)))
 
 
-#-----------------#
-# Useful Wrappers #
-#-----------------#
-    
+#-----------------------#
+#    Useful Wrappers    #
+#-----------------------#
+
 def duel_register():
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            userid = inter.author.id
-            if not has_duelist(userid):
-                create_duelist(userid)
-            await fun(self, inter, *args, **kwargs)
+            if has_duelist(userid := inter.author.id):
+                return await fun(self, inter, *args, **kwargs)
+        
+            embed = embed_random(
+                description=(
+                    "Please select your "
+                    "initial rating to get started!"
+                ),
+                title="How do you rate your programming skill?"
+            )
+            await inter.send(embed=embed)
+
+            view = disnake.ui.View(timeout=30)
+            select = disnake.ui.Select()
+            for rank in RATED_RANKS[:4]:
+                rating = max(800, rank.low)
+                select.add_option(
+                    label=rank.title,
+                    description=f"{rating} - {rank.high}"
+                )
+
+            @interaction_check(inter)
+            async def select_callback(inter_: disnake.MessageInteraction):
+                view.stop()
+                await inter_.response.defer()
+
+                if has_duelist(userid):
+                    await inter.edit_original_response(
+                        embed=embed_neutral(
+                            description="You're already registered!"
+                        ),
+                        view = None
+                    )
+                else:
+                    rank = None
+                    for rank in RATED_RANKS:
+                        if rank.title == select.values[0]:
+                            break
+                    rating = max(rank.low, 800)
+
+                    create_duelist(userid, rating)
+                    article = "an" if rank.title == "Expert" else "a"
+                    desc = (
+                        f"Done. You're now {article} **{rank.title}** "
+                        f"with a rating of **{rating}**!\n> _You may "
+                         "now want to use this command again._"
+                    )
+                    await inter.edit_original_response(
+                        view=None,
+                        embed=embed_success(description=desc)
+                    )
+
+            async def on_timeout():
+                try:
+                    desc = "You didn't respond in time!"
+                    await inter.edit_original_response(
+                        view=None,
+                        embed=embed_neutral(description=desc)
+                    )
+                except:
+                    pass
+
+            select.callback = select_callback
+            view.add_item(select)
+            view.on_timeout = on_timeout
+            await inter.edit_original_response(view=view)
+
         return handle_check()(f)
     return guard
 
@@ -172,7 +231,8 @@ def has_ongoing_duel():
             userid = inter.author.id
             log = fetch_last_log(userid)
             if not log or log['status'] != "Ongoing":
-                raise OrdinaryWarning(f"<@{userid}> doesn't have any ongoing duel!")
+                desc = f"<@{userid}> doesn't have any ongoing duel!"
+                raise OrdinaryWarning(desc)
             await fun(self, inter, *args, **kwargs)
         return duel_register()(f)
     return guard
@@ -186,7 +246,7 @@ def get_log_ids(userid: int) -> list[str]:
     cursor = _conn.execute("""
         SELECT logs FROM duelist WHERE userid = ?
     """, (str(userid),))
-    res = cursor.fetchone().logs.split(';')
+    res = cursor.fetchone()['logs'].split(';')
     return res if res[0] else []
 
 
@@ -261,7 +321,7 @@ def fetch_logs(userid: int) -> list[dict]:
             WHERE id = ?
         """, (log_id,))
         if log := cursor.fetchone():
-            log = log._asdict()
+            log = dict(log)
             log['challenger'] = int(log['challenger'])
             log['challengee'] = int(log['challengee'])
             log['issue_time'] = int(log['issue_time'])

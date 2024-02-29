@@ -3,7 +3,6 @@ import functools
 from collections import defaultdict
 
 
-from database import gitgud
 from lv0.embeds_etc import *
 from lv0.error_handler import *
 from database.cache import userdat
@@ -48,7 +47,7 @@ def handle_check():
                 userdat.get(userid=inter.author.id)
             except NoHandleSet:
                 raise OrdinaryWarning(
-                    "You don't have your Codeforces handle set yet!"
+                    "You don't have your Codeforces handle set yet!\n"
                     "Please use `/handle identify` to identify yourself and try again!"
                 )
             await fun(self, inter, *args, **kwargs)
@@ -91,27 +90,9 @@ def is_owner(message: str = None):
                 return await fun(self, inter, *args, **kwargs)
             desc = "You must be my owner to use this command 🤨"
             embeds = [embed_alert(description=desc)]
-            if message: embeds.append(embed_white(description=message))
+            if message: embeds.append(embed_neutral(description=message))
             await inter.send(embeds=embeds, ephemeral=True)
         return f
-    return guard
-
-
-#--------------------#
-#    GITGUD CHECK    #
-#--------------------#
-
-def gitgud_register():
-    def guard(fun):
-        @functools.wraps(fun)
-        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-            userid = inter.author.id
-            if not gitgud.has_user(userid):
-                cfuser = userdat.get(userid=userid)
-                rating = cfuser.opt_rating
-                gitgud.new_user(userid, rating)
-            await fun(self, inter, *args, **kwargs)
-        return handle_check()(f)
     return guard
 
 

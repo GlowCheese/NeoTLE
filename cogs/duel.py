@@ -16,7 +16,7 @@ def rating_change(player, opponent, verdict):
         1 if verdict == "Win"  else 
         0 if verdict == "Loss" else 0.5
     )
-    K = 100 if player['total'] < PLACEMENT_DUELS else 32
+    K = 128 if player['total'] < PLACEMENT_DUELS else 32
     difference = opponent['elo'] - player['elo']
     expected_outcome = 1 / (1 + 10**(difference / 400))
     return int(K * (actual_outcome - expected_outcome))
@@ -208,7 +208,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         embed = embed_random()
         embed.set_author(name="Rating Change", icon_url=user.display_avatar)
-        embed.add_field("New Rating", f"`{duo.get_elo(info)}`")
+        embed.add_field("New Rating", f"**{info['elo']}**")
         if info['total'] < PLACEMENT_DUELS:
             embed.add_field("ΔRR", "`???`")
             embed.description = (
@@ -249,16 +249,16 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         if status == "Win":
             await challenger.send(embed=embed_success(
                 description=win_desc.format(challengee_handle)))
-            await challengee.send(embed=embed_white(
+            await challengee.send(embed=embed_random(
                 description=loss_desc.format(challenger_handle)))
         elif status == "Loss":
-            await challenger.send(embed=embed_white(
+            await challenger.send(embed=embed_random(
                 description=loss_desc.format(challengee_handle)))
             await challengee.send(embed=embed_success(
                 description=win_desc.format(challenger_handle)))
         else:
-            await challenger.send(embed=embed_white(description=draw_desc))
-            await challengee.send(embed=embed_white(description=draw_desc))
+            await challenger.send(embed=embed_neutral(description=draw_desc))
+            await challengee.send(embed=embed_neutral(description=draw_desc))
 
         await self._show_rating_change(challenger, delta1)
         await self._show_rating_change(challengee, delta2)
@@ -275,8 +275,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     @duo.has_ongoing_duel()
     async def draw(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
-
         log = duo.fetch_last_log(inter.author.id)
+        
         if inter.author.id == log['challenger']:
             opponent = await self.bot.fetch_user(log['challengee'])
         else:
@@ -318,7 +318,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                     pass
                 await self._duel_end(inter.author, opponent, "Draw")
             else:
-                embed = embed_white(description="Draw declined!")
+                embed = embed_neutral(description="Draw declined!")
                 await message.edit(embed=embed, view=None)
                 embed.description="Draw declined by your opponent!"
                 await inter.author.send(embed=embed)
@@ -341,8 +341,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     @duo.has_ongoing_duel()
     async def resign(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
-
         log = duo.fetch_last_log(inter.author.id)
+        
         if inter.author.id == log['challenger']:
             opponent = await self.bot.fetch_user(log['challengee'])
         else:
@@ -376,7 +376,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
             if button_inter.component.custom_id == confirm_button.custom_id:
                 desc = "You resigned! The match has ended."
-                embed = embed_white(description=desc)
+                embed = embed_neutral(description=desc)
                 try:
                     await inter.edit_original_response(embed=embed, view=None)
                     embed.description = desc.replace("You", "Your opponent")
@@ -389,7 +389,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 else:
                     await self._duel_end(opponent, inter.author, "Win")
             else:
-                embed = embed_white(description="Resignation cancelled!")
+                embed = embed_neutral(description="Resignation cancelled!")
                 await inter.edit_original_response(embed=embed, view=None)
             confirm_button.disabled = True
 
@@ -405,9 +405,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     @commands.bot_has_permissions(send_messages=True)
     @duo.has_ongoing_duel()
     async def refresh(self, inter: disnake.ApplicationCommandInteraction):
-        await inter.send("Refreshing...", ephemeral=True)
-
+        await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
+
         if inter.author.id == log['challenger']:
             opponent = await self.bot.fetch_user(log['challengee'])
             has_changed = await self._duel_refresh(inter.author, opponent)
@@ -420,9 +420,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             embed = embed_success(description=desc)
         else:
             desc = "No change in duel status."
-            embed = embed_white(description=desc)
+            embed = embed_neutral(description=desc)
 
-        await inter.edit_original_response(None, embed=embed)
+        await inter.send(embed=embed, ephemeral=True)
 
 
     @duel.sub_command(description="Start a duel challenge!")
@@ -437,12 +437,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         ----------
         mode: Gamemode of the challenge (default is `classic`).
         """
-
         await inter.response.defer()
+
         duo.check_available_for_duel(inter.author.id)
         if mode != "classic":
-            await inter.send("This mode is not yet available!", ephemeral=True)
-            return
+            raise OrdinaryWarning("This mode is not yet available!")
 
         author = inter.author
         desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
@@ -548,7 +547,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         if info['total'] == 0:
             raise OrdinaryWarning(f"{duelist.mention} hasn't played any duel yet!")
         
-        rating = f"**{duo.get_elo(info)}**"
+        rating = f"**{info['elo']}**"
         if rating != "**Unrated**": rating += f" (max. **{info['max_elo']}**)"
         win_rate = int(100*info['wins']/info['total'])
         streak = f"**{info['streak']}** wins (best. **{info['best_streak']}**)"
@@ -556,7 +555,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         desc = f"Showing duelist profile of [{cfuser.handle}]({cfuser.url})"
         embed = embed_random(description=desc)
-        embed.add_field("Duel Rating", f"`{duo.get_elo(info)}`")
+        embed.add_field("Duel Rating", f"**{info['elo']}**")
         embed.add_field("Duels", f"**{info['total']}** played")
         embed.add_field("Total Wins", f"**{info['wins']}** wins ({win_rate}%)")
         embed.add_field("Current Streak", streak)
