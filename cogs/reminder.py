@@ -141,7 +141,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
         await inter.edit_original_response(title)
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
-        await paginate(inter.author, await inter.original_message(), pages)
+        await paginate(inter.author, await inter.original_response(), pages)
 
     async def _verify_reminder_settings(self, inter, channel: disnake.TextChannel, role):
         err = None
@@ -442,7 +442,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             icon_url = self.bot.user.display_avatar,
             text = f"Fetched {cache_age} ago"
         )
-        await paginate(inter.author, await inter.original_message(), pages, [embed])
+        await paginate(inter.author, await inter.original_response(), pages, [embed])
 
     def _make_standings_pages(self, contest: Contest, indices: list[str], standings: list[RanklistRow], deltas=None):
         standings_chunks = chunkify(standings, 10)

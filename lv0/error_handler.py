@@ -83,7 +83,7 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         await inter.send(embed=embed)
 
         try:
-            extra = {'jump_url': (await inter.original_message()).jump_url}
+            extra = {'jump_url': (await inter.original_response()).jump_url}
         except:
             extra = None
 

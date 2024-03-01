@@ -292,7 +292,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
         # show pages
         await inter.edit_original_response(f"Gitgud history of `{member.name}`")
-        await paginate(inter.author, await inter.original_message(), pages)
+        await paginate(inter.author, await inter.original_response(), pages)
 
 
     @commands.slash_command(description="Show your gitgud statistics.")

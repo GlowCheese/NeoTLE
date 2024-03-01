@@ -155,7 +155,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await inter.edit_original_response(
             content=f'{title} solved problems by `{handle}`'
         )
-        await paginate(inter.author, await inter.original_message(), pages)
+        await paginate(inter.author, await inter.original_response(), pages)
     
     @commands.slash_command(description = "Play a game of Tic Tac Toe")
     async def tictactoe(self, inter: disnake.ApplicationCommandInteraction):

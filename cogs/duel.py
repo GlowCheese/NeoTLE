@@ -514,7 +514,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             content = tableblock(titles, matrix, ">^^^^", "><^^<")
             pages.append(embed_random(description=content))
 
-        message = await inter.original_message()
+        message = await inter.original_response()
         await paginate(inter.author, message, pages)
 
 
