@@ -4,6 +4,7 @@ import aiohttp
 import functools
 
 from lv0 import *
+from .paginator import chunkify
 from .subfilter import SubFilter
 
 logger = logging.getLogger(__name__)
