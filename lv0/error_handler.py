@@ -87,6 +87,9 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         except:
             extra = None
 
-        msg = f'Ignoring exception in command {inter.application_command.name}:'
+        try:
+            msg = f'Ignoring exception in command {inter.application_command.name}:'
+        except:
+            msg = f'Ignoring exception in a MessageInteraction:'
         log_error(logger, msg, exception, extra)
         

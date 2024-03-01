@@ -112,7 +112,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         self.bot = bot
 
 
-    @commands.slash_command(description="Start a challenge")
+    @commands.slash_command(description="Start a coding challenge.")
     @gg.gitgud_register
     @user_guard(group="gitgud", msg="You used this command twice in a row, did you? 🤨")
     async def gitgud(
@@ -159,10 +159,14 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         embed.add_field("Rating", f"`{rating}`")
         embed.add_field("Query Tag", tag)
 
-        # cancel button and callback
+        # buttons and callbacks
         cancel_button = disnake.ui.Button(
             label=f"Cancel Challenge",
             style=disnake.ButtonStyle.red
+        )
+        readme_button = disnake.ui.Button(
+            label="Read Me!",
+            style=disnake.ButtonStyle.gray
         )
 
         @interaction_check(inter.author.id)
@@ -175,9 +179,14 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             cancel_button.disabled = True
         cancel_button.callback = cancel_callback
 
+        @interaction_check(inter.author.id)
+        async def readme_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.send(embed=GITGUD_GUIDE, ephemeral=True)
+        readme_button.callback = readme_callback
+
         # send challenge
         view = disnake.ui.View(timeout=30)
-        view.add_item(cancel_button)
+        view.add_item(cancel_button).add_item(readme_button)
         await inter.send(f"{invoker}, here's your challenge!", embed=embed, view=view)
 
         # wait for user to cancel or timeout
@@ -206,7 +215,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         asyncio.create_task(start_gitgud_timer(inter.author, cfuser, problem, tag, timer-0.5))
 
 
-    @commands.slash_command(description="Complete a challenge")
+    @commands.slash_command(description="Complete the challenge.")
     @gg.gitgud_register
     @user_guard(group="gitgud", msg="Wow! You solved this challenge under 30 seconds? 🤨")
     async def gotgud(self, inter: disnake.ApplicationCommandInteraction):
@@ -229,7 +238,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             await inter.send(embed=embed_alert(description=desc))
 
 
-    @commands.slash_command(description="Resign a challenge")
+    @commands.slash_command(description="Give up on the challenge.")
     @gg.gitgud_register
     @user_guard(group="gitgud", msg="Excuse me, what are you doing? 🤨")
     async def nogud(self, inter: disnake.ApplicationCommandInteraction):
@@ -246,7 +255,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         await inter.send(embeds=await gitgud_fail(userid, cfuser, prob, tag))
 
 
-    @commands.slash_command(description="Show gitgud history")
+    @commands.slash_command(description="Show your gitgud history.")
     @commands.bot_has_permissions(add_reactions=True)
     async def gitlog(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         """
@@ -286,7 +295,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         await paginate(inter.author, await inter.original_message(), pages)
 
 
-    @commands.slash_command(description="Show gitgud statistics")
+    @commands.slash_command(description="Show your gitgud statistics.")
     async def gitstats(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
         """
         Parameters
