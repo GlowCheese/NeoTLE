@@ -88,7 +88,7 @@ def add_duels(userid):
         "daily.duels": duels + 1,
         "weekly.duels": get_weekly(userid).get("duels") + 1
     })
-    add_credit(userid, 1000)
+    add_credit(userid, 2000)
 
 def clear():
     for doc in db.stream():

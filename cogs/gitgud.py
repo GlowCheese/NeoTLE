@@ -179,7 +179,6 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             cancel_button.disabled = True
         cancel_button.callback = cancel_callback
 
-        @interaction_check(inter.author.id)
         async def readme_callback(button_inter: disnake.MessageInteraction):
             await button_inter.send(embed=GITGUD_GUIDE, ephemeral=True)
         readme_button.callback = readme_callback
