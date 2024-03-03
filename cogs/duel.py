@@ -446,6 +446,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             emoji="⛔", label="Cancel",
             style=disnake.ButtonStyle.red
         )
+        readme_button = disnake.ui.Button(
+            label="Read Me!",
+            style=disnake.ButtonStyle.gray
+        )
 
         @interaction_check(inter.author.id)
         async def cancel_callback(button_inter: disnake.MessageInteraction):
@@ -456,13 +460,17 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             embed.description = "Challenge has been cancelled!"
 
             await message.edit(embed=embed, view=None)
+        cancel_button.callback = cancel_callback
+
+        async def readme_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.send(embed=DUEL_CLASSIC_GUIDE, ephemeral=True)
+        readme_button.callback = readme_callback
 
         async def cancelled():
             while not cancel_button.disabled:
                 await asyncio.sleep(1)
 
-        cancel_button.callback = cancel_callback
-        view.add_item(cancel_button)
+        view.add_item(cancel_button).add_item(readme_button)
         await message.edit(embed=embed, view=view)
 
         cancel_task = asyncio.create_task(cancelled())
