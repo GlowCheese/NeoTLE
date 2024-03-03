@@ -110,7 +110,7 @@ def get_duelist(userid: int) -> dict[str] | None:
         result = dict(result)
         result['userid'] = int(result['userid'])
         result['total'] = result['wins'] + result['losses'] + result['draws']
-        result['logs'] = get_log_ids(userid)
+        result.pop('logs')
         return result
     return None
 
@@ -124,6 +124,7 @@ def update_duelist(
     Update the `duelist` with given parameters.
     """
     info = get_duelist(userid)
+    info.pop('total')
 
     if result == "Win":
         info['wins'] += 1
