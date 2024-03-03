@@ -430,8 +430,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         await inter.response.defer()
 
         duo.check_available_for_duel(inter.author.id)
-        if mode != "classic":
-            raise OrdinaryWarning("This mode is not yet available!")
+        if mode == "tictactoe":
+            raise OrdinaryWarning("This gamemode will be available soon!")
 
         author = inter.author
         desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
