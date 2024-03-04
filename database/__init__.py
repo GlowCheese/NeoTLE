@@ -18,6 +18,6 @@ if not firebase_admin._apps:
 _client: Client = firestore.client()
 
 MAX_RR, AVG_DELTA, INITIAL_TRIES = 80, 20, 5
-GITGUD_TAGS = "probabilities;brute force;geometry;dp;games" \
-    "combinatorics;graphs;interactive;math;matrices;greedy" \
+GITGUD_TAGS = "probabilities;brute force;geometry;dp;games;" \
+    "combinatorics;graphs;interactive;math;matrices;greedy;" \
     "data structures;strings;constructive algorithms".split(';')
