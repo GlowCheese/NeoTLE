@@ -308,7 +308,7 @@ def time_spent(log: dict) -> int | None:
     else log['finish_time'] - log['issue_time']
 
 
-def fetch_logs(userid: int) -> list[dict]:
+def fetch_logs(userid: int, count_: int = None) -> list[dict]:
     log_ids = get_log_ids(userid)
     res = []
     for log_id in reversed(log_ids):
@@ -326,11 +326,12 @@ def fetch_logs(userid: int) -> list[dict]:
             if log['problems']:
                 log['problems'] = literal_eval(log['problems'])
             res.append(log)
+            if count_ and len(res) == count_: break
     return res
 
 
 def fetch_last_log(userid: int) -> dict[str]:
-    logs = fetch_logs(userid)
+    logs = fetch_logs(userid, 1)
     return logs[0] if logs else None
 
 

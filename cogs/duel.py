@@ -217,9 +217,12 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     async def _duel_end(self, challenger: disnake.User, challengee: disnake.User, status: str):
-        quest.add_duels(challenger.id)
-        quest.add_duels(challengee.id)
-        duo.update_status(challenger.id, status, int(time.time()))
+        finish_time = int(time.time())
+        issue_time = duo.fetch_last_log(challenger.id)['issue_time']
+        if finish_time - issue_time >= 120:
+            if status == "Win":  quest.add_duels(challenger.id)
+            if status == "Loss": quest.add_duels(challengee.id)
+        duo.update_status(challenger.id, status, finish_time)
         
         challenger_ = duo.get_duelist(challenger.id)
         challengee_ = duo.get_duelist(challengee.id)
