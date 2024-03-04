@@ -91,10 +91,12 @@ def add_duels(userid):
     add_credit(userid, 3000)
     
 def clear_credit(userid: int):
-    doc = db.document(str(userid))
-    doc.update({"credit": 0})
+    doc = db.document(str(userid)).get()
+    doc.reference.update({"credit": 0})
     if doc.get("beta_tester"):
-        doc.update({"points": 0})
+        doc.reference.update({
+            "points": 0
+        })
     if doc.get("bot_fanatic"):
         doc.reference.update({
             "daily": {
