@@ -84,12 +84,6 @@ class Quest(commands.Cog):
         desc = f"Added {points} points to {member.mention}"
         await inter.send(embed=embed_success(description=desc), ephemeral=True)
 
-    @commands.slash_command(description="Clear Quests")
-    @is_owner()
-    async def clear_quests(self, inter: disnake.ApplicationCommandInteraction):
-        qu.clear()
-        await inter.send(embed=embed_success(description="Done!"), ephemeral=True)
-
     @commands.slash_command(description="Check your credit")
     @qu.is_devor()
     async def check_credit(self, inter: disnake.ApplicationCommandInteraction,

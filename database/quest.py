@@ -10,8 +10,8 @@ db = _client.collection('quest')
 logger = logging.getLogger(__name__)
 
 WEEKLY_POINTS_GOAL = 5
-DAILY_GITGUDS_GOAL = 2
-DAILY_DUELS_GOAL   = 3
+DAILY_GITGUDS_GOAL = 1
+DAILY_DUELS_GOAL   = 2
 WEEKLY_GITGUDS_GOAL = 6 * DAILY_GITGUDS_GOAL
 WEEKLY_DUELS_GOAL   = 6 * DAILY_DUELS_GOAL
 
@@ -78,7 +78,7 @@ def add_gitguds(userid):
         "daily.gitguds": gitguds + 1,
         "weekly.gitguds": get_weekly(userid).get("gitguds") + 1
     })
-    add_credit(userid, 1000)
+    add_credit(userid, 2000)
 
 def add_duels(userid):
     if not is_bot_fanatic(userid): return
@@ -88,30 +88,25 @@ def add_duels(userid):
         "daily.duels": duels + 1,
         "weekly.duels": get_weekly(userid).get("duels") + 1
     })
-    add_credit(userid, 2000)
-
-def clear():
-    for doc in db.stream():
-        if doc.get("beta_tester"):
-            doc.reference.update({
-                "points": 0
-            })
-        if doc.get("bot_fanatic"):
-            doc.reference.update({
-                "daily": {
-                    "duels": 0,
-                    "gitguds": 0
-                },
-                "weekly": {
-                    "duels": 0,
-                    "gitguds": 0
-                }
-            })
+    add_credit(userid, 3000)
     
 def clear_credit(userid: int):
-    db.document(str(userid)).update({
-        "credit": 0
-    })
+    doc = db.document(str(userid))
+    doc.update({"credit": 0})
+    if doc.get("beta_tester"):
+        doc.update({"points": 0})
+    if doc.get("bot_fanatic"):
+        doc.reference.update({
+            "daily": {
+                "duels": 0,
+                "gitguds": 0
+            },
+            "weekly": {
+                "duels": 0,
+                "gitguds": 0
+            }
+        })
+
 
 def is_devor():
     def guard(fun):
