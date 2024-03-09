@@ -636,6 +636,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
 
     @plot.sub_command(description="Plot rating changes by rank")
+    @no_dm_channel
     async def visualrank(
         self, inter: disnake.ApplicationCommandInteraction,
         contest_id: int, args: str = ""

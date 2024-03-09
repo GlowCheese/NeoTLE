@@ -62,6 +62,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         )
 
         players_ready = 0
+        @callback_handler
         async def ready_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
 
@@ -465,6 +466,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             await message.edit(embed=embed, view=None)
         cancel_button.callback = cancel_callback
 
+        @callback_handler
         async def readme_callback(button_inter: disnake.MessageInteraction):
             await button_inter.send(embed=DUEL_CLASSIC_GUIDE, ephemeral=True)
         readme_button.callback = readme_callback

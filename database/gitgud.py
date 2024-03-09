@@ -48,11 +48,13 @@ for doc in db.get():
 def gitgud_register(fun):
     @functools.wraps(fun)
     async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-        if not has_user(userid := inter.author.id):
-            elo = duel.get_duelist(userid)['elo']
-            new_user(userid, elo)
-        await fun(self, inter, *args, **kwargs)
-    return duel.duel_register(handle_check(f))
+        if has_user(inter.author.id):
+            return await fun(self, inter, *args, **kwargs)
+        rank = await query_initial_rating(inter)
+        if rank: new_user(inter.author.id, max(rank.low, 800))
+
+    msg = "Another gitgud registration is already running for you!"
+    return user_guard(group="gitgud register", msg=msg)(handle_check(f))
 
 
 #----------------------#

@@ -168,6 +168,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description='Set contest reminder in a specified channel')
     @is_admin
+    @no_dm_channel
     async def create(
         self,
         inter: disnake.ApplicationCommandInteraction,
@@ -211,6 +212,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description='Show reminder settings')
     @is_admin
+    @no_dm_channel
     async def settings(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -233,6 +235,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description='Clear all reminder settings')
     @is_admin
+    @no_dm_channel
     async def disable(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -243,6 +246,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         Remind._reschedule_tasks(inter.guild.id)
 
     @remind.sub_command(description="Set the server\'s timezone")
+    @no_dm_channel
     async def timezone(self, inter: disnake.ApplicationCommandInteraction, timezone: str):
         ok = timezone in pytz.all_timezones
         if await self.bot.is_owner(inter.author) or ok:
@@ -352,6 +356,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         
     @commands.bot_has_permissions(add_reactions=True)
     @commands.slash_command(description="Show ranklist for given contest")
+    @no_dm_channel
     async def ranklist(
         self, inter: disnake.ApplicationCommandInteraction,
         contest_id: commands.Range[int, 1, ...] = None, args: str = ""

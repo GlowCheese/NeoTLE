@@ -1,8 +1,4 @@
-import logging
-import disnake
-from .wrapper import interaction_check
-
-from disnake.ext import commands
+from lv0 import *
 
 logger = logging.getLogger(__name__)
 
