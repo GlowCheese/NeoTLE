@@ -247,9 +247,14 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description="Set the server\'s timezone")
     @no_dm_channel
-    async def timezone(self, inter: disnake.ApplicationCommandInteraction, timezone: str):
-        ok = timezone in pytz.all_timezones
-        if await self.bot.is_owner(inter.author) or ok:
+    async def timezone(self, inter: disnake.ApplicationCommandInteraction, timezone: str = None):
+        """
+        Parameters
+        ----------
+        timezone: Your local area's timezone (leave blank for instructions)
+        """
+        
+        if timezone in pytz.all_timezones:
             await inter.response.defer()
             if not reminder.get(inter.guild.id): raise NoReminderSet()
             
@@ -259,63 +264,14 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                     f'Succesfully set the server timezone to `{timezone}`'
                 ))
             )
-        elif await self.bot.is_owner(inter.author):
+
+        else:
             desc = 'The given timezone is invalid\n'
             desc += 'All valid timezones can be found [here](https://pastes.io/raw/x14fms3z0o)\n\n'
             desc += 'Examples of valid timezones:\n'
             desc += '```\n' + '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
-            raise OrdinaryError(desc)
-        else:
-            await inter.send(ephemeral=True, embed=embed_alert(description=
-                "This feature is not fully functioned.\nPlease come back later!"
-            ))
+            raise OrdinaryWarning(desc)
 
-    #     """
-        
-    #     Parameters
-    #     ----------
-    #     timezone: Your local area's timezone
-    #     """
-    #     await inter.response.defer()
-
-    #     modal = disnake.ui.Modal(title="Choose your timezone")
-    #     modal.add_text_input(label="Timezone", custom_id="timezone", placeholder="Your selection")
-
-    #     input = disnake.ui.TextInput(
-    #         label="Timezone",
-    #         custom_id="timezone",
-    #         placeholder="Your selection",
-    #     )
-
-    #     modal = disnake.ui.Modal(components=[input], custom_id="timezone")
-        
-
-    #     class ReplyModal(disnake.ui.Modal):
-    #         def __init__(self, msg: disnake.Message) -> None:
-    #             components = [
-    #                 disnake.ui.TextInput(
-    #                     label="Reply",
-    #                     custom_id="reply_message",
-    #                     placeholder="Write your reply message",
-    #                 )
-    #             ]
-    #             self.msg = msg
-    #             super().__init__(title="Reply", custom_id="reply", components=components)
-
-    #         async def callback(self, inter: disnake.ModalInteraction) -> None:
-    #             await self.msg.reply(inter.text_values['reply_message'])
-    #             await inter.send("Sent!", ephemeral = True, delete_after=1)
-
-    #     if not (timezone in pytz.all_timezones):
-    #         desc = 'The given timezone is invalid\n'
-    #         desc += 'All valid timezones can be found [here](https://pastebin.com/cydNeAyr)\n\n'
-    #         desc += 'Examples of valid timezones:\n'
-    #         desc += '```\n' + '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
-    #         return await inter.edit_original_response(embed=embed_alert(description=desc))
-    #     reminder.update(inter.guild.id, timezone=str(pytz.timezone(timezone)))
-    #     await inter.edit_original_response(embed=embed_success(
-    #         description=f'Succesfully set the server timezone to {timezone}'
-    #     ))
 
     @commands.slash_command(description='Commands for listing contests')
     async def clist(self, inter: disnake.ApplicationCommandInteraction):
