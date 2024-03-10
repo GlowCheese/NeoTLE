@@ -71,7 +71,7 @@ async def _send_tictactoe_board(user: disnake.User, log: dict):
         desc = "Solve a problem to make your move!\n"
         for idx, p in enumerate(log["problems"]):
             if p["solved"] != 0: continue
-            desc += f"{EM}[{idx+1}](<{p["url"]}>)"
+            desc += f"{EM}[{idx+1}](<{p['url']}>)"
         embed.description = desc
 
     return await user.send(embed=embed, file=image)
