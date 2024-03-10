@@ -1,6 +1,5 @@
 from lv0 import *
 from lv1 import *
-from database import quest
 import database.duel as duo
 from database.cache import contestdat
 from database.duel import PLACEMENT_DUELS
@@ -373,9 +372,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         finish_time = int(time.time())
         log = duo.fetch_last_log(challenger.id)
         issue_time, mode = log["issue_time"], log["mode"]
-        if finish_time - issue_time >= 120:
-            if status == "Win":  quest.add_duels(challenger.id)
-            if status == "Loss": quest.add_duels(challengee.id)
         duo.update_status(challenger.id, status, finish_time)
         
         challenger_ = duo.get_duelist(challenger.id)

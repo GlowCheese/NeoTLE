@@ -1,6 +1,5 @@
 from lv0 import *
 from lv1 import *
-from database import quest
 from database.cache import *
 import database.gitgud as gg
 from database import gitlog, GITGUD_TAGS
@@ -33,7 +32,6 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
 
 
 async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_time: int) -> list[disnake.Embed]:
-    quest.add_gitguds(userid)
     old_stats = gg.fetch(userid)['statistics'][tag]
     delta = gg.end(userid, finish_time)
     new_stats = gg.fetch(userid)['statistics'][tag]
