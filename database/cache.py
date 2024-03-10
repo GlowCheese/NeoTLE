@@ -219,6 +219,14 @@ class userdat:
             log_error(logger, f"Error while updating user cache", e)
             exit(1)
 
+    @staticmethod
+    def handle_check(fun):
+        @functools.wraps(fun)
+        async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+            userdat.get(userid=inter.author.id)
+            await fun(self, inter, *args, **kwargs)
+        return f
+
 
 #--------------------#
 # ContestRound cache #

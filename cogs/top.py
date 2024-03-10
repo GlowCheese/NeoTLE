@@ -1,5 +1,4 @@
 from lv0 import *
-from lv1 import *
 from database import gitgud
 from database.cache import userdat
 

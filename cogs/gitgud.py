@@ -1,7 +1,10 @@
 from lv0 import *
-from lv1 import *
+from lv1.wrapper import *
+from lv1.paginator import *
+from lv1.api_utils import *
 from database.cache import *
 import database.gitgud as gg
+from lv1.guide import GITGUD_GUIDE
 from database import gitlog, GITGUD_TAGS
 
 logger = logging.getLogger(__name__)
@@ -115,7 +118,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
     @user_guard(group="gitgud", msg="You used this command twice in a row, did you? 🤨")
     async def gitgud(
         self, inter: disnake.ApplicationCommandInteraction,
-        tag: commands.option_enum(GITGUD_TAGS) = None,
+        tag: commands.option_enum(GITGUD_TAGS) = None, # type: ignore
         timer: commands.Range[int, 1, 120] = None                 
     ):
         """

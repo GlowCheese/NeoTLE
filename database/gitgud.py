@@ -5,10 +5,11 @@ import sqlite3
 from database import *
 from lv0 import Problem
 from lv1.wrapper import *
+from database import gitlog
 from ast import literal_eval
 from database import _client
 from constants import GITGUD_DB
-from database import gitlog, duel
+from database.cache import userdat
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ def gitgud_register(fun):
         if rank: new_user(inter.author.id, max(rank.low, 800))
 
     msg = "Another gitgud registration is already running for you!"
-    return user_guard(group="gitgud register", msg=msg)(handle_check(f))
+    return user_guard(group="gitgud register", msg=msg)(userdat.handle_check(f))
 
 
 #----------------------#

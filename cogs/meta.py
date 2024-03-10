@@ -1,5 +1,5 @@
 from lv0 import *
-from lv1 import *
+from lv1.wrapper import *
 from database.cache import userdat
 
 logger = logging.getLogger(__name__)    

@@ -1,9 +1,12 @@
 from lv0 import *
-from lv1 import *
+from lv1.api_utils import *
+from lv1.paginator import *
 import database.duel as duo
-from database.cache import contestdat
+from lv1.wrapper import user_guard
+from lv1.guide import DUEL_CLASSIC_GUIDE
 from database.duel import PLACEMENT_DUELS
 from PIL import Image, ImageDraw, ImageFont
+from database.cache import userdat, contestdat
 
 logger = logging.getLogger(__name__)
 
@@ -573,7 +576,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     @duo.duel_register
     async def start(
         self, inter: disnake.ApplicationCommandInteraction,
-        mode: commands.option_enum(duo.GAME_MODES)="classic"
+        mode: commands.option_enum(duo.GAME_MODES)="classic" # type: ignore
     ):
         """
         Parameters

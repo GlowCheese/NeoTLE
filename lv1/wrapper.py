@@ -3,7 +3,6 @@ import functools
 
 from lv0.embeds_etc import *
 from lv0.error_handler import *
-from database.cache import userdat
 from collections import defaultdict
 
 logger = logging.getLogger(__name__)
@@ -32,24 +31,6 @@ def user_guard(*, group, msg=None):
                 active.remove(userid)
         return f
     return guard
-
-
-#--------------------#
-#    HANDLE CHECK    #
-#--------------------#
-
-def handle_check(fun):
-    @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-        try:
-            userdat.get(userid=inter.author.id)
-        except NoHandleSet:
-            raise OrdinaryWarning(
-                "You don't have your Codeforces handle set yet!\n"
-                "Please use `/handle identify` to identify yourself and try again!"
-            )
-        await fun(self, inter, *args, **kwargs)
-    return f
 
 
 #-------------------#

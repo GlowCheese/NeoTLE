@@ -8,9 +8,9 @@ from PIL import Image, ImageFont, ImageDraw
 from matplotlib.ticker import MultipleLocator
 
 from lv0 import *
-from lv1 import *
 from lv1 import cf_api
 from database.cache import *
+from lv1.wrapper import no_dm_channel
 
 logger = logging.getLogger(__name__)
 

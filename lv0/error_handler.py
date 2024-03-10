@@ -41,7 +41,7 @@ class HandleNotRated(OrdinaryError):
 
 class NoHandleSet(OrdinaryError):
     def __init__(self, userid):
-        super().__init__(f'No handle set for user <@{userid}>')
+        super().__init__(f'No handle set for user <@{userid}>.')
 
 class UnauthorizedInteraction(OrdinaryError):
     def __init__(self):

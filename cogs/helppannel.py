@@ -1,5 +1,6 @@
 from lv0 import *
-from lv1 import *
+from lv1.paginator import *
+
 from disnake import OptionType
 
 logger = logging.getLogger(__name__)
@@ -13,7 +14,7 @@ class Help(commands.Cog):
     @commands.slash_command()
     @commands.bot_has_permissions(add_reactions=True)
     async def help(self, inter: disnake.ApplicationCommandInteraction,
-                   plugin: commands.option_enum(_COGS_NAMES) = None):
+                   plugin: commands.option_enum(_COGS_NAMES) = None): # type: ignore
         """
         NeoTLE help assistant for Plugins Commands
         

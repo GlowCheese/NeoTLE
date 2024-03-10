@@ -1,10 +1,13 @@
 import pytz
 
 from lv0 import *
-from lv1 import *
+
 from pytz import tzinfo
+from lv1.wrapper import *
+from lv1.paginator import *
 from database.cache import *
 from database import reminder
+from collections import defaultdict
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +55,10 @@ class Remind:
     @staticmethod
     def _reschedule_all_tasks():
         for guild in Remind.bot.guilds:
-            Remind._reschedule_tasks(guild.id)
+            try:
+                Remind._reschedule_tasks(guild.id)
+            except:
+                pass
 
     @staticmethod
     def _reschedule_tasks(guild_id: int):
@@ -101,11 +107,8 @@ class Remind:
         contests = _contests_embed_fields(contests, localtz)
         for name, value in contests: embed.add_field(name, value)
         
-        try:
-            message = await channel.send(embed=embed)
-            if role: await message.edit(role.mention)
-        except Exception as e:
-            log_error(logger, 'Failed to send contest reminder', e)
+        message = await channel.send(embed=embed)
+        if role: await message.edit(role.mention)
 
 
 class Reminder(commands.Cog, description = "Follow upcoming CP contests with our contest reminders"):

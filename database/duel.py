@@ -6,6 +6,7 @@ from lv0 import *
 from lv1.wrapper import *
 from ast import literal_eval
 from database import _client
+from database.cache import userdat
 from firebase_admin import firestore
 from database import query_initial_rating
 
@@ -176,7 +177,7 @@ def duel_register(fun):
         if rank: create_duelist(inter.author.id, max(rank.low, 800))
 
     msg = "Another duel registration is already running for you!"
-    return user_guard(group="duel register", msg=msg)(handle_check(f))
+    return user_guard(group="duel register", msg=msg)(userdat.handle_check(f))
 
 def has_ongoing_duel(fun):
     @functools.wraps(fun)
