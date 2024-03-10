@@ -3,6 +3,7 @@ from lv1 import cf_api
 from lv1.paginator import *
 from lv1.api_utils import *
 from database.cache import *
+from PIL import Image, ImageDraw, ImageFont
 
 logger = logging.getLogger(__name__)
 
@@ -10,6 +11,7 @@ logger = logging.getLogger(__name__)
 class Playground(commands.Cog, description = "Miscellaneous entertaining commands"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
+        self.font = ImageFont.truetype(CJK_REGULAR, size=150)
 
     @commands.slash_command(description = "Suggest Codeforces problem")
     @commands.bot_has_permissions(send_messages=True, embed_links=True)
@@ -106,6 +108,42 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await message.edit(view=view)
 
 
+    @commands.slash_command(description="Upsolve problems you failed to solve in contests")
+    @commands.cooldown(1, 5 * 60, commands.BucketType.user)
+    async def upsolve(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.response.defer()
+
+        handle = userdat.get(userid=inter.author.id).handle
+        submissions = await cf_api.user.status(handle)
+
+        problems  = set()
+        blacklist = set()
+
+        for sub in submissions:
+            if sub.verdict == 'OK':
+                blacklist.add(sub.problem)
+            else:
+                problems.add(sub.problem)
+
+        problems.difference_update(blacklist)
+        problems = list(problems)
+        random.shuffle(problems)
+        problems = list(enumerate(problems, 1))
+        
+        embeds = []
+        for chunk in chunkify(list(problems), 10):
+            embed = embed_random(description="")
+            for i, problem in chunk:
+                embed.description += (
+                    f"{i}. [{problem.name}]"
+                    f"({problem.url}) ({problem.rating})\n"
+                )
+            embeds.append(embed)
+
+        await inter.send(f"{inter.author.mention}, upsolve these problems:")
+        await paginate(inter.author, await inter.original_response(), embeds)
+
+
     @commands.slash_command(description = "Stalk a user")
     async def stalk(self, inter: disnake.ApplicationCommandInteraction,
                     handle: str = None, args: str = "",
@@ -154,6 +192,169 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             content=f'{title} solved problems by `{handle}`'
         )
         await paginate(inter.author, await inter.original_response(), pages)
+
+
+    @commands.slash_command(description = "Play a game of Tic Tac Toe")
+    async def tictactoe(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.response.defer()
+
+        content="Wanna play first or second?"
+
+        first = disnake.ui.Button(
+            label="First",
+            style=disnake.ButtonStyle.blurple
+        )
+
+        second = disnake.ui.Button(
+            label="Second",
+            style=disnake.ButtonStyle.blurple
+        )
+
+        view = disnake.ui.View(timeout=None)
+
+        @interaction_check(inter.author.id)
+        async def button_pressed_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+            await inter.edit_original_response(view=None)
+
+            await self.tictactoe_game_scene(inter, button_inter.component.label == "First")
+
+        first.callback = button_pressed_callback
+        second.callback = button_pressed_callback
+        view.add_item(first).add_item(second)
+
+        await inter.send(embed=embed_cheese(description=content), view=view)
+
+    async def tictactoe_game_scene(self, inter: disnake.ApplicationCommandInteraction, first: bool):
+        board = [' '] * 9
+        player = 'X' if first else 'O'
+        cmpter = 'O' if first else 'X'
+
+        def who_wins(board: list[str]) -> int:
+            for i in range(3):
+                if board[i*3] == board[i*3+1] == board[i*3+2] != ' ':
+                    return 1 if board[i*3] == 'X' else -1
+                if board[i] == board[i+3] == board[i+6] != ' ':
+                    return 1 if board[i] == 'X' else -1
+            if board[0] == board[4] == board[8] != ' ':
+                return 1 if board[0] == 'X' else -1
+            if board[2] == board[4] == board[6] != ' ':
+                return 1 if board[2] == 'X' else -1
+            return 0
+
+        def minimax(board: list[str], is_maximizing: bool) -> int:
+            score = who_wins(board)
+            if score != 0: return score
+            if ' ' not in board: return 0
+
+            if is_maximizing:
+                drawable = False
+                for i in range(9):
+                    if board[i] == ' ':
+                        board[i] = 'X'
+                        score = minimax(board, False)
+                        board[i] = ' '
+                        if score == 1: return 1
+                        if score == 0: drawable = True
+                return 0 if drawable else -1
+            else:
+                drawable = False
+                for i in range(9):
+                    if board[i] == ' ':
+                        board[i] = 'O'
+                        score = minimax(board, True)
+                        board[i] = ' '
+                        if score == -1: return -1
+                        if score == 0: drawable = True
+                return 0 if drawable else 1
+
+        def cmpter_move(board: list[str]):
+            moves = [i for i in range(9) if board[i] == ' ']
+            board[random.choice(moves)] = cmpter
+
+        if not first: cmpter_move(board)
+        embed = embed_cheese(description="Your turn!")
+
+        async def set_tictactoe_image(board: list[str]):
+            image = Image.new('RGB', (900, 900), color = (255, 255, 255))
+            d = ImageDraw.Draw(image)
+
+            for i in range(1, 3):
+                d.line([i*300, 0, i*300, 900], fill=(0,0,0), width=10)
+                d.line([0, i*300, 900, i*300], fill=(0,0,0), width=10)
+
+            for i in range(9):
+                if board[i] == 'X':
+                    d.line([i%3*300+75, i//3*300+75, i%3*300+225, i//3*300+225], fill=(255,0,0), width=10)
+                    d.line([i%3*300+225, i//3*300+75, i%3*300+75, i//3*300+225], fill=(255,0,0), width=10)
+                elif board[i] == 'O':
+                    d.ellipse([i%3*300+75, i//3*300+75, i%3*300+225, i//3*300+225], outline=(0,0,255), width=10)
+                else:
+                    d.text([i%3*300+150, i//3*300+150], str(i+1), fill=(0,0,0), font=self.font, anchor='mm')
+
+            image = image.resize((200, 200), Image.LANCZOS)
+            image = image_to_file(image)
+
+            embed.set_image(url='attachment://image.png')
+            await inter.edit_original_response(file=image)
+
+        await set_tictactoe_image(board)
+
+        view = disnake.ui.View(timeout=None)
+        buttons = [
+            disnake.ui.Button(
+                label=f"{i}",
+                style=disnake.ButtonStyle.blurple,
+            )
+            for i in range(1, 10)
+        ]
+
+        def reset_buttons():
+            view.clear_items()
+            for i in range(9):
+                if board[i] == ' ':
+                    view.add_item(buttons[i])
+
+        @interaction_check(inter.author.id)
+        async def button_pressed_callback(button_inter: disnake.MessageInteraction):
+            nonlocal player, cmpter
+            await button_inter.response.defer()
+
+            index = int(button_inter.component.label) - 1
+            board[index] = player
+            await set_tictactoe_image(board)
+
+            if who_wins(board) != 0:
+                embed.description = "You win!"
+                await inter.edit_original_response(embed=embed, view=None)
+                return
+
+            if ' ' not in board:
+                embed.description = "It's a draw!"
+                await inter.edit_original_response(embed=embed, view=None)
+                return
+
+            cmpter_move(board)
+            await set_tictactoe_image(board)
+
+            if who_wins(board) != 0:
+                embed.description = "You lose!"
+                await inter.edit_original_response(embed=embed, view=None)
+                return
+
+            if ' ' not in board:
+                embed.description = "It's a draw!"
+                await inter.edit_original_response(embed=embed, view=None)
+                return
+
+            reset_buttons()
+            await inter.edit_original_response(embed=embed, view=view)
+
+        for button in buttons:
+            button.callback = button_pressed_callback
+
+        reset_buttons()
+        await inter.edit_original_response(embed=embed, view=view)
     
 
 def setup(bot: commands.AutoShardedInteractionBot):

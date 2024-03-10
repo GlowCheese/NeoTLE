@@ -119,6 +119,14 @@ class Problem:
     def all_tag_matched(self, query_tags) -> bool:
         return len(query_tags) == len(self.matching_tags(query_tags))
     
+    def __hash__(self):
+        return hash(self.alias)
+    
+    def __eq__(self, other):
+        if isinstance(other, Problem):
+            return self.alias == other.alias
+        return False
+    
     
 @dataclass
 class ProblemStatistics:
