@@ -1,9 +1,9 @@
 from lv0 import *
+from lv1.guide import *
 from lv1.api_utils import *
 from lv1.paginator import *
 import database.duel as duo
 from lv1.wrapper import user_guard
-from lv1.guide import DUEL_CLASSIC_GUIDE
 from database.duel import PLACEMENT_DUELS
 from PIL import Image, ImageDraw, ImageFont
 from database.cache import userdat, contestdat
@@ -621,7 +621,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         @callback_handler
         async def readme_callback(button_inter: disnake.MessageInteraction):
-            await button_inter.send(embed=DUEL_CLASSIC_GUIDE, ephemeral=True)
+            if mode == "classic": await button_inter.send(embed=DUEL_CLASSIC_GUIDE, ephemeral=True)
+            if mode == "tictactoe": await button_inter.send(embed=DUEL_TICTACTOE_GUIDE, ephemeral=True)
         readme_button.callback = readme_callback
 
         async def cancelled():

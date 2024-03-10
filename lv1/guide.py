@@ -25,3 +25,10 @@ DUEL_CLASSIC_GUIDE = embed_cheese(
         "Ready to get started? Type `/help plugin:Duel` to see the available commands!"
     )
 )
+
+DUEL_TICTACTOE_GUIDE = embed_cheese(
+    title="About this gamemode (TicTacToe)",
+    description=(
+        "This page is not yet updated. Please come back later!"
+    )
+)
