@@ -648,7 +648,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     @duel.sub_command(description="Show recent duel history")
-    @commands.bot_has_permissions(add_reactions=True)
     async def recent(self, inter: disnake.ApplicationCommandInteraction,
                      duelist: disnake.Member = None):
         await inter.response.defer()

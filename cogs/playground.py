@@ -106,7 +106,6 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await message.edit(view=view)
 
 
-    @commands.bot_has_permissions(add_reactions=True)
     @commands.slash_command(description = "Stalk a user")
     async def stalk(self, inter: disnake.ApplicationCommandInteraction,
                     handle: str = None, args: str = "",

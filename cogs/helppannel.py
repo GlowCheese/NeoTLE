@@ -12,7 +12,6 @@ class Help(commands.Cog):
         self.bot = bot
 
     @commands.slash_command()
-    @commands.bot_has_permissions(add_reactions=True)
     async def help(self, inter: disnake.ApplicationCommandInteraction,
                    plugin: commands.option_enum(_COGS_NAMES) = None): # type: ignore
         """

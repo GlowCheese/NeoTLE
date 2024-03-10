@@ -188,7 +188,6 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
         await inter.send(embed = embed)
 
-    @commands.bot_has_permissions(add_reactions=True)
     @handle.sub_command(description="List server members handle")
     @no_dm_channel
     async def list(self, inter: disnake.ApplicationCommandInteraction):
