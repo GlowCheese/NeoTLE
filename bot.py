@@ -54,7 +54,7 @@ for extension in cogs: bot.load_extension(f'cogs.{extension}')
 async def on_ready():
     while cachesys.userdat._forced:
         await asyncio.sleep(1)
-    userids = [x[0] for x in cachesys.userdat._users]
+    userids = [x[0] for x in cachesys.userdat._users if x]
         
     while True:
         userid = random.choice(userids)

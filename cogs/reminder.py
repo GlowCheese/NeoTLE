@@ -326,9 +326,9 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             
         filt = SubFilter()
         if '+server' in filt.parse(args):
-            for userid, cfuser in userdat._users:
-                if inter.guild.get_member(userid):
-                    filt.handles.append(cfuser.handle)
+            for _, user in userdat.from_guild(inter.guild):
+                filt.handles.append(user.handle)
+                
             if not filt.handles:
                 raise OrdinaryWarning(
                     "No member of this server has "
