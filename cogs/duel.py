@@ -4,19 +4,96 @@ from database import quest
 import database.duel as duo
 from database.cache import contestdat
 from database.duel import PLACEMENT_DUELS
+from PIL import Image, ImageDraw, ImageFont
 
 logger = logging.getLogger(__name__)
 
 
-def rating_change(player, opponent, verdict):
+number_emojis = [
+    "0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣",
+    "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣",
+]
+
+def rating_change(player, opponent, verdict, mode):
     actual_outcome = (
         1 if verdict == "Win"  else 
-        0 if verdict == "Loss" else 0.5
+        0.1 if verdict == "Loss" else 0.5
     )
-    K = 128 if player['total'] < PLACEMENT_DUELS else 32
-    difference = opponent['elo'] - player['elo']
+    K = 128 if player["total"] < PLACEMENT_DUELS else 32
+    if mode == "tictactoe": K *= 2
+    difference = opponent["elo"] - player["elo"]
     expected_outcome = 1 / (1 + 10**(difference / 400))
     return int(K * (actual_outcome - expected_outcome))
+
+async def _send_tictactoe_board(user: disnake.User, log: dict):
+    board = [p["solved"] for p in log["problems"]]
+    font = ImageFont.truetype(CJK_REGULAR, size=150)
+    
+    image = Image.new("RGB", (900, 900), color = (255, 255, 255))
+    d = ImageDraw.Draw(image)
+
+    for i in range(1, 3):
+        d.line([i*300, 0, i*300, 900], fill=(0,0,0), width=10)
+        d.line([0, i*300, 900, i*300], fill=(0,0,0), width=10)
+
+    colo = {1: (255,0,0), 2: (0,0,255)}
+    for i in range(9):
+        if board[i] == 1:
+            d.line([i%3*300+75, i//3*300+75, i%3*300+225, i//3*300+225], fill=colo[1], width=10)
+            d.line([i%3*300+225, i//3*300+75, i%3*300+75, i//3*300+225], fill=colo[1], width=10)
+        elif board[i] == 2:
+            d.ellipse([i%3*300+75, i//3*300+75, i%3*300+225, i//3*300+225], outline=colo[2], width=10)
+        else:
+            d.text([i%3*300+150, i//3*300+150], str(i+1), fill=(0,0,0), font=font, anchor='mm')
+
+    if board[0] == board[4] == board[8] != 0: # diagonal
+        d.line([50, 50, 850, 850], fill=colo[board[0]], width=10)
+    if board[2] == board[4] == board[6] != 0: # diagonal
+        d.line([850, 50, 50, 850], fill=colo[board[2]], width=10)
+    for i in range(3):
+        if board[i*3] == board[i*3+1] == board[i*3+2] != 0:
+            d.line([50, i*300+150, 850, i*300+150], fill=colo[board[i*3]], width=10)
+        if board[i] == board[i+3] == board[i+6] != 0:
+            d.line([i*300+150, 50, i*300+150, 850], fill=colo[board[i+3]], width=10)
+
+    image = image.resize((200, 200), Image.LANCZOS)
+    image = image_to_file(image)
+
+    player = "X" if log["challenger"] == user.id else "O"
+    embed = disnake.Embed() \
+        .set_image(url="attachment://image.png") \
+        .set_footer(text=f"You're playing as {player}")
+    
+    # If the game is ongoing, show the unsolved problems
+    if _tictactoe_predict(log["problems"]) is None:
+        desc = "Solve a problem to make your move!\n"
+        for idx, p in enumerate(log["problems"]):
+            if p["solved"] != 0: continue
+            desc += f"{EM}[{idx+1}](<{p["url"]}>)"
+        embed.description = desc
+
+    return await user.send(embed=embed, file=image)
+
+
+def _tictactoe_predict(problems: list[tuple[str, dict]]) -> int | None:
+    board = [p['solved'] for p in problems]
+    for i in range(3):
+        if board[i*3] == board[i*3+1] == board[i*3+2] != 0: return board[i*3]
+        if board[i]   == board[i+3]   == board[i+6]   != 0: return board[i]
+    if board[0] == board[4] == board[8] != 0: return board[0]
+    if board[2] == board[4] == board[6] != 0: return board[2]
+    
+    def check_line(a, b, c):
+        return all(x in [a, b, c] for x in [1, 2])
+    
+    drawable = True
+    for i in range(3):
+        drawable &= check_line(board[i*3], board[i*3+1], board[i*3+2])
+        drawable &= check_line(board[i],   board[i+3],   board[i+6])
+    drawable &= check_line(board[0], board[4], board[8])
+    drawable &= check_line(board[2], board[4], board[6])
+
+    return 0 if drawable else None
 
 
 class Duel(commands.Cog, description="Coding challenge with people around the world!"):
@@ -31,7 +108,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
     async def _duel_get_ready(self, challenger: disnake.User, mode: str):
         log = duo.fetch_last_log(challenger.id)
-        challengee = await self.bot.fetch_user(log['challengee'])
+        challengee = await self.bot.getch_user(log['challengee'])
         challenger_handle = userdat.get(userid=challenger.id).handle
         challengee_handle = userdat.get(userid=challengee.id).handle
 
@@ -127,34 +204,39 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         try:
             problems = await find_problems(
                 [challenger_handle, challengee_handle],
-                f"r>={min(3200, challenger_rating, challengee_rating)}"
+                f"r>={min(3300, challenger_rating, challengee_rating) - 100}"
             )
             problems.sort(key=lambda x: x.rating)
+            print(len(problems))
 
             size = 1 if mode == "classic" else 9
             max_rating = problems[size-1].rating
-            problems = [p for p in problems if p.rating <= max_rating]
+            problems = [p for p in problems if p.rating <= max_rating + 100]
             random.shuffle(problems)
-            duo.update_problemset(challenger.id, problems[:size])
+            duo.attach_problemset(challenger.id, problems[:size])
         except Exception as e:
             duo.update_status(challenger.id, "Cancelled")
-            desc = "Failed to prepare problems! Please try again later."
+            desc = (
+                "Failed to prepare problems! If the error persists, please"
+                " contact the bot owner (@glowcheese) to report the issue."
+            )
             await challenger.send(embed=embed_alert(description=desc))
             await challengee.send(embed=embed_alert(description=desc))
             log_error(logger, "Failed to prepare problems!", e)
         else:
             duo.update_status(challenger.id, "Ongoing")
             if mode == "classic": await self._duel_classic(challenger, challengee)
+            if mode == "tictactoe": await self._duel_tictactoe(challenger, challengee)
 
 
     async def _duel_classic(self, challenger: disnake.User, challengee: disnake.User):
         log = duo.fetch_last_log(challenger.id)
 
-        prob_name, prob = list(log['problems'].items())[0]
+        prob = log["problems"][0]
         await challenger.send(f"{challenger.mention}, here's your challenge!")
         await challengee.send(f"{challengee.mention}, here's your challenge!")
 
-        embed = embed_cheese(title=prob_name, url=prob['url'])
+        embed = embed_cheese(title=prob["name"], url=prob["url"])
         contest = contestdat.get_by_id(prob['contestId'])
         embed.description = contest.name
         embed.add_field("Rating", f"`{prob['rating']}`")
@@ -169,15 +251,26 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         await challenger.send(embed=embed, view=view)
         await challengee.send(embed=embed, view=view)
 
+    
+    async def _duel_tictactoe(self, challenger: disnake.User, challengee: disnake.User):
+        log = duo.fetch_last_log(challenger.id)
+
+        await challenger.send(f"{challenger.mention}, here's your challenge!")
+        await challengee.send(f"{challengee.mention}, here's your challenge!")
+
+        await _send_tictactoe_board(challenger, log)
+        await _send_tictactoe_board(challengee, log)
+
 
     async def _duel_refresh(self, challenger: disnake.User, challengee: disnake.User):
         mode = duo.fetch_last_log(challenger.id)['mode']
         if mode == "classic": return await self._refresh_classic(challenger, challengee)
+        if mode == "tictactoe": return await self._refresh_tictactoe(challenger, challengee)
 
 
     async def _refresh_classic(self, challenger: disnake.User, challengee: disnake.User):
         log = duo.fetch_last_log(challenger.id)
-        prob_name, _ = list(log['problems'].items())[0]
+        prob_name = log["problems"][0]["name"]
         
         sub1 = await has_submission(
             userdat.get(userid=challenger.id).handle,
@@ -197,6 +290,65 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         
         return False
     
+
+    async def _refresh_tictactoe(self, challenger: disnake.User, challengee: disnake.User):
+        log = duo.fetch_last_log(challenger.id)
+        issue_time = log['issue_time']
+        challenger_handle = userdat.get(userid=challenger.id).handle
+        challengee_handle = userdat.get(userid=challengee.id).handle
+
+        updates = []
+        problems = log["problems"]
+        for idx, prob in enumerate(problems):
+            if prob['solved'] != 0: continue
+            sub1 = await has_submission(
+                challenger_handle, prob["name"],
+                f"df>={log['issue_time']} +ac"
+            )
+            sub2 = await has_submission(
+                challengee_handle, prob["name"],
+                f"df>={log['issue_time']} +ac"
+            )
+
+            if sub1 and (not sub2 or sub1.creationTimeSeconds < sub2.creationTimeSeconds):
+                updates.append((idx, 1, sub1.creationTimeSeconds))
+            elif sub2:
+                updates.append((idx, 2, sub2.creationTimeSeconds))
+
+        if not updates: return False
+        msg = "{0}, there are new updates in current game status!"
+
+        desc = ""
+        updates.sort(key=lambda x: x[2])
+        for idx, player, finish_time in updates:
+            problems[idx]['solved'] = player
+            duration = finish_time - issue_time
+            desc += (
+                f"- Problem {number_emojis[idx+1]} has been solved by "
+                f"`{challenger_handle if player == 1 else challengee_handle}`"
+                f" after `{pretty_time_format(duration, significant=1)}`!\n"
+            )
+            if _tictactoe_predict(problems) is not None:
+                break
+        embed = embed_success(description=desc.rstrip())
+
+        duo.update_problemset(challenger.id, problems)
+        await challenger.send(embed=embed)
+        await challengee.send(embed=embed)
+
+        await _send_tictactoe_board(challenger, log)
+        await _send_tictactoe_board(challengee, log)
+
+        result = _tictactoe_predict(problems)
+        if result == 1:
+            await self._duel_end(challenger, challengee, "Win")
+        elif result == 2:
+            await self._duel_end(challenger, challengee, "Loss")
+        elif result == 0:
+            await self._duel_end(challenger, challengee, "Draw")
+
+        return True
+
 
     async def _show_rating_change(self, user: disnake.User, delta: int):
         info = duo.get_duelist(user.id)
@@ -219,7 +371,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
     async def _duel_end(self, challenger: disnake.User, challengee: disnake.User, status: str):
         finish_time = int(time.time())
-        issue_time = duo.fetch_last_log(challenger.id)['issue_time']
+        log = duo.fetch_last_log(challenger.id)
+        issue_time, mode = log["issue_time"], log["mode"]
         if finish_time - issue_time >= 120:
             if status == "Win":  quest.add_duels(challenger.id)
             if status == "Loss": quest.add_duels(challengee.id)
@@ -231,8 +384,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         challengee_handle = userdat.get(userid=challengee.id).handle
 
         status2 = duo.opposite_status(status)
-        delta1 = rating_change(challenger_, challengee_, status)
-        delta2 = rating_change(challengee_, challenger_, status2)
+        delta1 = rating_change(challenger_, challengee_, status,  mode)
+        delta2 = rating_change(challengee_, challenger_, status2, mode)
         duo.update_duelist(challenger.id, delta=delta1, result=status)
         duo.update_duelist(challengee.id, delta=delta2, result=status2)
 
@@ -272,9 +425,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         log = duo.fetch_last_log(inter.author.id)
         
         if inter.author.id == log['challenger']:
-            opponent = await self.bot.fetch_user(log['challengee'])
+            opponent = await self.bot.getch_user(log['challengee'])
         else:
-            opponent = await self.bot.fetch_user(log['challenger'])
+            opponent = await self.bot.getch_user(log['challenger'])
 
         desc = f"{inter.author.mention} has offered a draw!"
         embed = embed_random(description=desc)
@@ -338,9 +491,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         log = duo.fetch_last_log(inter.author.id)
         
         if inter.author.id == log['challenger']:
-            opponent = await self.bot.fetch_user(log['challengee'])
+            opponent = await self.bot.getch_user(log['challengee'])
         else:
-            opponent = await self.bot.fetch_user(log['challenger'])
+            opponent = await self.bot.getch_user(log['challenger'])
 
         desc = "Are you sure you want to resign?"
         embed = embed_random(description=desc)
@@ -403,10 +556,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         log = duo.fetch_last_log(inter.author.id)
 
         if inter.author.id == log['challenger']:
-            opponent = await self.bot.fetch_user(log['challengee'])
+            opponent = await self.bot.getch_user(log['challengee'])
             has_changed = await self._duel_refresh(inter.author, opponent)
         else:
-            opponent = await self.bot.fetch_user(log['challenger'])
+            opponent = await self.bot.getch_user(log['challenger'])
             has_changed = await self._duel_refresh(opponent, inter.author)
 
         if has_changed:
@@ -434,13 +587,14 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         await inter.response.defer()
 
         duo.check_available_for_duel(inter.author.id)
-        if mode == "tictactoe":
-            raise OrdinaryWarning("This gamemode will be available soon!")
 
         author = inter.author
         desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
         embed = embed_random(description=desc)
-        embed.set_author(name=author.name, icon_url=author.display_avatar)
+        embed.set_author(
+            icon_url=author.display_avatar,
+            name=mode.capitalize() + " Duel"
+        )
 
         message = await inter.channel.send(embed=embed)
         await inter.delete_original_response()
@@ -519,7 +673,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         for chunk in chunkify(list(enumerate(logs, start=1)), 10):
             matrix = []
             for i, log in chunk:
-                opponent = await self.bot.fetch_user(log['opponent'])
+                opponent = await self.bot.getch_user(log['opponent'])
                 matrix.append([
                     i, opponent, log['mode'],
                     log['status'], time_spent(log)

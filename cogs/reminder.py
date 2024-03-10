@@ -358,7 +358,6 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         if ranklist.is_rated:
             embed.add_field('Deltas', ranklist.deltas_status)
 
-        EM = '\N{EN SPACE}'
         if contest.phase == 'CODING':
             when =  f'Started <t:{contest.startTimeSeconds}:R>'
             when += f'{EM}|{EM}`{contest.remaining_time()}` left'

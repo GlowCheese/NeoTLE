@@ -52,20 +52,36 @@ _conn.execute("""
 
 for doc in duelist.get():
     data = doc.to_dict()
-    logs = ";".join(data['logs'])
+
+    logs, flag = [], False
+    for log in data["logs"]:
+        if duellog.document(log).get().get("status") != "Cancelled":
+            logs.append(log)
+        else:
+            flag = True
+    if flag: duelist.document(doc.id).update({"logs": logs})
+
+    logs = ";".join(logs)
     _conn.execute("""
         INSERT OR REPLACE INTO duelist (userid, elo, max_elo, wins, losses, draws, streak, best_streak, logs)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, data['elo'], data['max_elo'], data['wins'], data['losses'], data['draws'], data['streak'], data['best_streak'], logs))
+    """, (doc.id, data["elo"], data["max_elo"], data["wins"], data["losses"], data["draws"], data["streak"], data["best_streak"], logs))
 
 for doc in duellog.get():
     data = doc.to_dict()
-    finish_time = str(data['finish_time']) if 'finish_time' in data else None
-    problems = str(data['problems']) if 'problems' in data else None
+    if data["status"] == "Cancelled":
+        doc.reference.delete()
+        continue
+    if data["status"] != "Ongoing" and "problems" in data:
+        data.pop("problems")
+        doc.reference.update({"problems": firestore.DELETE_FIELD})
+
+    problems = str(data["problems"]) if "problems" in data else None
+    finish_time = str(data["finish_time"]) if "finish_time" in data else None
     _conn.execute("""
         INSERT OR REPLACE INTO duellog (id, challenger, challengee, mode, issue_time, finish_time, status, problems)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, str(data['challenger']), str(data['challengee']), data['mode'], str(data['issue_time']), finish_time, data['status'], problems))
+    """, (doc.id, str(data["challenger"]), str(data["challengee"]), data["mode"], str(data["issue_time"]), finish_time, data["status"], problems))
 
 
 #-----------------#
@@ -89,10 +105,10 @@ def create_duelist(userid: int, elo: int) -> None:
     Create a new duelist with `userid`.
     """
     duelist.document(str(userid)).set({
-        'elo': elo, 'max_elo': elo,
-        'wins': 0, 'losses': 0, 'draws': 0,
-        'streak': 0, 'best_streak': 0,
-        'logs': []
+        "elo": elo, "max_elo": elo,
+        "wins": 0, "losses": 0, "draws": 0,
+        "streak": 0, "best_streak": 0,
+        "logs": []
     })
     _conn.execute("""
         INSERT INTO duelist (userid, elo, max_elo, wins, losses, draws, streak, best_streak, logs)
@@ -156,7 +172,7 @@ def duel_register(fun):
     async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
         if has_duelist(inter.author.id):
             return await fun(self, inter, *args, **kwargs)
-        rank = await query_initial_rating(inter)
+        rank = await query_initial_rating(inter, 4)
         if rank: create_duelist(inter.author.id, max(rank.low, 800))
 
     msg = "Another duel registration is already running for you!"
@@ -263,8 +279,8 @@ def fetch_logs(userid: int, count_: int = None) -> list[dict]:
             log['issue_time'] = int(log['issue_time'])
             if log['finish_time']:
                 log['finish_time'] = int(log['finish_time'])
-            if log['problems']:
-                log['problems'] = literal_eval(log['problems'])
+            if log["problems"]:
+                log["problems"] = literal_eval(log["problems"])
             res.append(log)
             if count_ and len(res) == count_: break
     return res
@@ -273,6 +289,16 @@ def fetch_logs(userid: int, count_: int = None) -> list[dict]:
 def fetch_last_log(userid: int) -> dict[str]:
     logs = fetch_logs(userid, 1)
     return logs[0] if logs else None
+
+
+def update_problemset(userid: int, problems: list[dict]):
+    log_id = get_log_ids(userid)[-1]
+    duellog.document(log_id).update({"problems": problems})
+    _conn.execute("""
+        UPDATE duellog
+        SET problems = ?
+        WHERE id = ?
+    """, (str(problems), log_id))
 
 
 def update_status(userid: int, status: str, finish_time: int = None):
@@ -292,17 +318,16 @@ def update_status(userid: int, status: str, finish_time: int = None):
         """, (str(finish_time), log_id))
 
 
-def update_problemset(userid: int, problems: list[Problem]):
+def attach_problemset(userid: int, problems: list[Problem]):
     log_id = get_log_ids(userid)[-1]
-    problems = {
-        prob.long_name: {
-            'url': prob.url,
-            'rating': prob.rating,
-            'contestId': prob.contestId,
-            'solved': 0,
-        }
-        for prob in problems
-    }
+    problems = [{
+        'name': prob.long_name,
+        'rating': prob.rating,
+        'url': prob.url,
+        'contestId': prob.contestId,
+        'solved': 0
+    } for prob in problems]
+
     duellog.document(log_id).update({'problems': problems})
     _conn.execute("""
         UPDATE duellog
@@ -398,6 +423,7 @@ async def matching_loop():
         for mode, queue in queue_by_mode.items():
             if len(queue) < 2: continue
 
+            max_points = 0
             for j in range(1, len(queue)):
                 for i in range(j):
                     duel1, duel2 = queue[i][1], queue[j][1]
@@ -406,11 +432,10 @@ async def matching_loop():
                     max_points = points
                     result = (queue[i][0], queue[j][0])
 
-        if random.randint(1, 100) <= max_points:
-            mode = _queue[result[0]][0]
-            new_log_entry(*result, mode)
-            _queue.pop(result[0])
-            _queue.pop(result[1])
+            if random.randint(1, 100) <= max_points:
+                new_log_entry(*result, mode)
+                _queue.pop(result[0])
+                _queue.pop(result[1])
 
 
 async def wait_until_matched(userid: int, mode: str):

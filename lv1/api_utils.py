@@ -1,4 +1,5 @@
 from . import cf_api
+from lv0.common import LNP
 from lv0.components import *
 from database import authordb
 from database.cache import problemdat
@@ -24,7 +25,9 @@ async def has_submission(
     handle: str,
     prob_name: str, args: str
 ) -> Submission | None:
-    for sub in await cf_api.user.status(handle, count=200, args=args):
+    contestId = LNP(prob_name)
+    for sub in await cf_api.contest.status(
+        contestId, handle=handle, args=args):
         if sub.problem.long_name == prob_name:
             return sub
     return None

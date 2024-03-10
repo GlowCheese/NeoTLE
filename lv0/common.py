@@ -1,5 +1,7 @@
+import itertools
 from logging import Logger
-from collections import namedtuple
+
+EM = '\N{EN SPACE}'
 
 CF_ALL_TAGS = \
     "2-sat;binary search;bitmasks;brute force;chinese remainder theorem;"\
@@ -30,3 +32,7 @@ def shrink(s: str, maxlen: int) -> str:
 def log_error(logger: Logger, msg, exception, extra=None):
     exc_info = type(exception), exception, exception.__traceback__
     logger.exception(msg, exc_info=exc_info, extra=extra)
+
+def LNP(s: str) -> str:
+    """LNP = Longest Numeric Prefix"""
+    return int(''.join(itertools.takewhile(str.isdigit, s)))

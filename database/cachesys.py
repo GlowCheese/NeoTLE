@@ -10,10 +10,10 @@ logger = logging.getLogger(__name__)
 """ ================================================== """
 
 def start_caching():
-    userdat.self_cache.start()
+    # userdat.self_cache.start()
     rounddat.self_cache.start()
-    contestdat.self_cache.start()
-    problemdat.self_cache.start()
+    # contestdat.self_cache.start()
+    # problemdat.self_cache.start()
     ranklistdat.self_cache.start()
     quest.reset_daily_values.start()
 

@@ -88,13 +88,25 @@ async def _query_api(path, data=None):
 
         async with aiohttp.ClientSession() as session:
             async with session.post(url, data=data, headers=headers) as resp:
+                try:
+                    respjson = await resp.json()
+                except aiohttp.ContentTypeError:
+                    raise ApiClientError()
+                
                 if resp.status in [503, 405]:
                     raise CallLimitError("Service Unavailable")
-                elif resp.status != 200:
-                    raise ApiClientError(resp.status)
+                elif resp.status == 200:
+                    return respjson['result']
                 
-                return (await resp.json())['result']
-                
+                comment = (
+                    f"HTTP Error {resp.status},"
+                    f"{respjson.get('comment')}"
+                )
+                if "limit exceeded" in comment:
+                    raise CallLimitError(comment)
+                else:
+                    raise TrueApiError(comment)
+
     except (aiohttp.ClientError, aiohttp.ContentTypeError) as e:
         logger.error(f'Request to CF API encountered error: {e!r}')
         raise ApiClientError() from e
@@ -106,9 +118,9 @@ class problemset:
     async def problems(*, tags=None) -> tuple[list[Problem], list[ProblemStatistics]]:
         params = {}
         if tags is not None:
-            params['tags'] = ';'.join(tags)
-        resp = await _query_api('problemset.problems', params)
-        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
+            params["tags"] = ';'.join(tags)
+        resp = await _query_api("problemset.problems", params)
+        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp["problems"]]
         problemstats = [make_from_dict(ProblemStatistics, problemstat_dict) for problemstat_dict in
                         resp['problemStatistics']]
         return problems, problemstats
@@ -196,6 +208,32 @@ class user:
 
 class contest:
     @staticmethod
+    async def status(contest_id, *, handle=None, args: str = None) -> list[Submission]:
+        params = {'contestId': contest_id}
+        if handle is not None: params['handle'] = handle
+
+        while True:
+            try:
+                resp = await _query_api('contest.status', params)
+                break
+            except TrueApiError as e:
+                if 'should contain' in e.comment:
+                    raise HandleInvalidError(handle, e.comment)
+                elif 'not found' in e.comment:
+                    params['handle'] = await handle_unmagic(handle)
+                else:
+                    raise
+
+        for submission in resp:
+            submission['problem'] = make_from_dict(Problem, submission['problem'])
+            submission['author']['members'] = [make_from_dict(Member, member)
+                                               for member in submission['author']['members']]
+            submission['author'] = make_from_dict(Party, submission['author'])
+
+        resp = [make_from_dict(Submission, submission_dict) for submission_dict in resp]
+        return resp if not args else SubFilter(args).filter_submissions(resp)
+
+    @staticmethod
     async def standings(contest_id, *, from_=None, count=None, handles=None, room=None,
                         show_unofficial=None) -> tuple[Contest, list[Problem], list[RanklistRow]]:
         params = {'contestId': contest_id}
@@ -212,7 +250,7 @@ class contest:
                 raise ContestNotFoundError(contest_id, e.comment)
             raise
         contest_ = make_from_dict(Contest, resp['contest'])
-        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp['problems']]
+        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp["problems"]]
         for row in resp['rows']:
             row['party']['members'] = [make_from_dict(Member, member)
                                        for member in row['party']['members']]
