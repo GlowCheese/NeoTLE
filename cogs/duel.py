@@ -417,7 +417,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         
     @duel.sub_command(description="Offer a draw to your opponent")
     @user_guard(group='duel draw', msg='Draw already offered!')
-    @commands.bot_has_permissions(send_messages=True)
+    @commands.bot_has_permissions(view_channel=True, send_messages=True)
     @duo.has_ongoing_duel
     async def draw(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
@@ -483,7 +483,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     
     @duel.sub_command(description="Resign from the ongoing duel")
     @user_guard(group='duel resign', msg='Resignation already offered!')
-    @commands.bot_has_permissions(send_messages=True)
+    @commands.bot_has_permissions(view_channel=True, send_messages=True)
     @duo.has_ongoing_duel
     async def resign(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
@@ -548,7 +548,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     @duel.sub_command(description="Refresh ongoing duel status")
-    @commands.bot_has_permissions(send_messages=True)
+    @commands.bot_has_permissions(view_channel=True, send_messages=True)
     @duo.has_ongoing_duel
     async def refresh(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
@@ -572,7 +572,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     @duel.sub_command(description="Start a duel challenge!")
-    @commands.bot_has_permissions(send_messages=True, embed_links=True)
+    @commands.bot_has_permissions(view_channel=True, send_messages=True, embed_links=True)
     @duo.duel_register
     async def start(
         self, inter: disnake.ApplicationCommandInteraction,

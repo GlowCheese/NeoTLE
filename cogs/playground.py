@@ -14,7 +14,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         self.font = ImageFont.truetype(CJK_REGULAR, size=150)
 
     @commands.slash_command(description = "Suggest Codeforces problem")
-    @commands.bot_has_permissions(send_messages=True, embed_links=True)
+    @commands.bot_has_permissions(view_channel=True, send_messages=True, embed_links=True)
     async def gimme(self, inter: disnake.ApplicationCommandInteraction,
                     rating: commands.Range[int, 800, 3500]=None,
                     args: str=""):

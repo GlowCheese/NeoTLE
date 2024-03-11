@@ -157,6 +157,11 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                 "`Send Messages` permission is required\n"
                 "to send contest reminders in this channel!"
             )
+        if channel.permissions_for(inter.guild.me).view_channel == False:
+            err = (
+                "`View Channel` permission is required\n"
+                "to send contest reminders in this channel!"
+            )
         if channel.permissions_for(inter.guild.me).embed_links == False:
             err = (
                 "`Embed Links` permission is required\n"
