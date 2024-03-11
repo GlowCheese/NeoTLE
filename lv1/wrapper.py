@@ -12,10 +12,10 @@ logger = logging.getLogger(__name__)
 #    USER GUARD    #
 #------------------#
 
-active_groups = defaultdict(set)
+_active_groups = defaultdict(set)
 
 def user_guard(*, group, msg=None):
-    active = active_groups[group]
+    active = _active_groups[group]
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):

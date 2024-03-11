@@ -18,7 +18,7 @@ DUEL_CLASSIC_GUIDE = embed_cheese(
     description=(
         "Tired of solo practice? The Classic gamemode is the perfect way to put you in a 1v1 coding duel against another coder to see the one who's better!\n\n"
         "Here's how it works:\n"
-        "- **Issue the challenge:** enter a matchmaking queue to find an opponent.\n"
+        "- **Join the Game:** enter a matchmaking queue to find an opponent.\n"
         "- **Get ready:** when a match is found, both players are notified to get ready for the duel.\n"
         "- **The race begins:** both players will face an unsolved problem and try to solve it.\n"
         "- **Solve and conquer:** Whoever solves the problem first claims victory!\n\n"
@@ -27,8 +27,14 @@ DUEL_CLASSIC_GUIDE = embed_cheese(
 )
 
 DUEL_TICTACTOE_GUIDE = embed_cheese(
-    title="About this gamemode (TicTacToe)",
+    title="About this gamemode (Tictactoe)",
     description=(
-        "This page is not yet updated. Please come back later!"
+        "Get ready for a unique twist on the traditional game of Tictactoe. This duel mode combines your coding skills with strategic thinking for an exciting challenge.\n\n"
+        "Here's how it works:\n"
+        "- **Join the Game:** enter the matchmaking queue to find an opponent.\n"
+        "- **Solve to Conquer:** The game board is a 3x3 grid where each cell represents a coding problem.\n"
+        "- **Claim Your Spot:** Be the first to solve a problem in a cell to mark it with your symbol (X or O). The first player to complete a row, column, or diagonal with their symbol wins!\n"
+        "- **Tie Game:** If there are no winning move for both players, it's a tie!\n\n"
+        "Ready to get started? Type `/help plugin:Duel` to see the available commands!"
     )
 )

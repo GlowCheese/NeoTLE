@@ -168,16 +168,22 @@ def update_duelist(
 #    Useful Wrappers    #
 #-----------------------#
 
+_active = set()
+
 def duel_register(fun):
     @functools.wraps(fun)
     async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
         if has_duelist(inter.author.id):
             return await fun(self, inter, *args, **kwargs)
-        rank = await query_initial_rating(inter, 4)
-        if rank: create_duelist(inter.author.id, max(rank.low, 800))
-
-    msg = "Another duel registration is already running for you!"
-    return user_guard(group="duel register", msg=msg)(userdat.handle_check(f))
+        if inter.author.id in _active:
+            msg = "Another duel registration is already running for you!"
+            await inter.send(embed=embed_alert(description=msg), ephemeral=True)
+        else:
+            _active.add(inter.author.id)
+            rank = await query_initial_rating(inter, 4)
+            if rank: create_duelist(inter.author.id, max(rank.low, 800))
+            _active.remove(inter.author.id)
+    return userdat.handle_check(f)
 
 def has_ongoing_duel(fun):
     @functools.wraps(fun)
