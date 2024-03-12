@@ -643,6 +643,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed.description = "Match found! Check your DMs."
         try:
             await message.edit(embed=embed, view=None)
+        except disnake.errors.NotFound:
+            pass
         finally:
             if author.id == duo.fetch_last_log(author.id)['challenger']:
                 await self._duel_get_ready(author, mode)

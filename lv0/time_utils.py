@@ -1,6 +1,7 @@
 import math
 import time
 from datetime import datetime
+from .error_handler import InvalidArgument
 
 def time_format(seconds):
     seconds = int(seconds)
@@ -44,5 +45,9 @@ def parse_date(arg):
     elif len(arg) == 4:
         fmt = '%Y'
     else:
-        raise ValueError
-    return time.mktime(datetime.strptime(arg, fmt).timetuple())
+        raise InvalidArgument(arg)
+    
+    try:
+        return time.mktime(datetime.strptime(arg, fmt).timetuple())
+    except ValueError:
+        raise InvalidArgument(arg)

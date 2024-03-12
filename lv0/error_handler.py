@@ -47,6 +47,10 @@ class UnauthorizedInteraction(OrdinaryError):
     def __init__(self):
         super().__init__("You don't have permission to do that!")
 
+class InvalidArgument(OrdinaryWarning):
+    def __init__(self, arg):
+        super().__init__(f'The argument passed is invalid: `{arg}`')
+
 
 async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     if getattr(exception, 'handled', False):
@@ -75,13 +79,6 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     elif isinstance(exception, OrdinaryWarning):
         await inter.send(embed=embed_neutral(description=exception))
     else:
-        embed = embed_alert(description='Opps! Something went wrong!')
-        embed.set_footer(text='Whatever happened, it was probably our fault. Please try again!')
-        with open(FAIL_GIFS, 'r') as f:
-            lines = f.readlines()
-            embed.set_image(random.choice(lines))
-        await inter.send(embed=embed)
-
         try:
             extra = {'jump_url': (await inter.original_response()).jump_url}
         except:
@@ -91,5 +88,16 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
             msg = f'Ignoring exception in command {inter.application_command.name}:'
         except:
             msg = f'Ignoring exception in a MessageInteraction:'
+
         log_error(logger, msg, exception, extra)
-        
+
+        try:
+            embed = embed_alert(description='Opps! Something went wrong!')
+            embed.set_footer(text="Whatever happened, it was "
+                                "probably our fault. Please try again!")
+            with open(FAIL_GIFS, 'r') as f:
+                lines = f.readlines()
+                embed.set_image(random.choice(lines))
+            await inter.send(embed=embed)
+        except:
+            pass

@@ -87,7 +87,11 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         async def on_view_timeout():
             next_problem.disabled = True
-            await message.edit(view=view.clear_items().add_item(next_problem))
+            view.clear_items().add_item(next_problem)
+            try:
+                await message.edit(view=view)
+            except disnake.errors.NotFound:
+                pass
         view.on_timeout = on_view_timeout
 
         @interaction_check(inter.author.id)
