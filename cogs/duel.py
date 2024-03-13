@@ -590,7 +590,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
             desc = "Challenge accepted! Check your DMs."
             await inter.edit_original_response(
-                None, sview=None,
+                None, view=None,
                 embed=embed_success(description=desc)
             )
             accept_button.disabled = True
