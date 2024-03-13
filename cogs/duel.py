@@ -129,8 +129,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         msg1 = await challenger.send(embed=embed1)
         msg2 = await challengee.send(embed=embed2)
 
-        view1 = disnake.ui.View(timeout=30)
-        view2 = disnake.ui.View(timeout=30)
+        view1 = disnake.ui.View(timeout=40)
+        view2 = disnake.ui.View(timeout=40)
         ready_button1 = disnake.ui.Button(
             emoji="✅", label="Ready",
             style=disnake.ButtonStyle.green
@@ -185,19 +185,17 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             await self._duel_start(challenger, challengee, mode)
         else:
             ready_task.cancel()
+            duo.update_status(challenger.id, "Cancelled")
+            await msg1.edit(view=None)
+            await msg2.edit(view=None)
             desc = "One of the players didn't ready in time!"
             embed = embed_neutral(description=desc)
             embed.set_author(name="Match Cancelled!", icon_url=self.bot.user.display_avatar)
-            await msg1.edit(embed=embed, view=None)
-            await msg2.edit(embed=embed, view=None)
-            duo.update_status(challenger.id, "Cancelled")
+            await challenger.send(embed=embed, view=None)
+            await challengee.send(embed=embed, view=None)
                 
 
     async def _duel_start(self, challenger: disnake.User, challengee: disnake.User, mode: str):
-        desc = f"Challenge will start in a few seconds! Good luck ⚔️"
-        await challenger.send(embed=embed_random(description=desc), delete_after=5)
-        await challengee.send(embed=embed_random(description=desc), delete_after=5)
-
         challenger_handle = userdat.get(userid=challenger.id).handle
         challengee_handle = userdat.get(userid=challengee.id).handle
         challenger_rating: int = duo.get_duelist(challenger.id)['elo']
@@ -583,8 +581,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         ----------
         mode: Gamemode of the challenge (default is `classic`).
         """
-        await inter.response.defer()
 
+        await inter.send(inter.author.mention)
         duo.check_available_for_duel(inter.author.id)
 
         author = inter.author
@@ -594,9 +592,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             icon_url=author.display_avatar,
             name=mode.capitalize() + " Duel"
         )
-
         message = await inter.channel.send(embed=embed)
-        await inter.delete_original_response()
 
         view = disnake.ui.View(timeout=None)
         cancel_button = disnake.ui.Button(
