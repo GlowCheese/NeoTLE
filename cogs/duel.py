@@ -114,9 +114,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         challenger_handle = userdat.get(userid=challenger.id).handle
         challengee_handle = userdat.get(userid=challengee.id).handle
 
-        await challenger.create_dm()
-        await challengee.create_dm()
-
         ready_msg = "Ready :white_check_mark:"
         waiting_msg = "Waiting <a:Loading:1203230894782160936>"
 
@@ -132,11 +129,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         view1 = disnake.ui.View(timeout=40)
         view2 = disnake.ui.View(timeout=40)
         ready_button1 = disnake.ui.Button(
-            emoji="✅", label="Ready",
+            emoji="☑️", label="Ready",
             style=disnake.ButtonStyle.green
         )
         ready_button2 = disnake.ui.Button(
-            emoji="✅", label="Ready",
+            emoji="☑️", label="Ready",
             style=disnake.ButtonStyle.green
         )
 
@@ -432,11 +429,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         view = disnake.ui.View(timeout=120)
         accept_button = disnake.ui.Button(
-            emoji="✅", label="Accept",
+            emoji="☑️", label="Accept",
             style=disnake.ButtonStyle.green
         )
         decline_button = disnake.ui.Button(
-            emoji="❌", label="Decline",
+            emoji="❎", label="Decline",
             style=disnake.ButtonStyle.red
         )
         log_id = duo.fetch_last_log(inter.author.id)['id']
@@ -498,11 +495,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         view = disnake.ui.View(timeout=120)
         confirm_button = disnake.ui.Button(
-            emoji="✅", label="Confirm",
+            emoji="☑️", label="Confirm",
             style=disnake.ButtonStyle.green
         )
         cancel_button = disnake.ui.Button(
-            emoji="❌", label="Cancel",
+            emoji="❎", label="Cancel",
             style=disnake.ButtonStyle.red
         )
         log_id = duo.fetch_last_log(inter.author.id)['id']
@@ -569,22 +566,83 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         await inter.send(embed=embed, ephemeral=True)
 
 
-    @duel.sub_command(description="Start a duel challenge!")
-    @commands.bot_has_permissions(view_channel=True, send_messages=True, embed_links=True)
-    @duo.duel_register
-    async def start(
-        self, inter: disnake.ApplicationCommandInteraction,
-        mode: commands.option_enum(duo.GAME_MODES)="classic" # type: ignore
-    ):
-        """
-        Parameters
-        ----------
-        mode: Gamemode of the challenge (default is `classic`).
-        """
+    async def _duel_with_user(self, inter: disnake.ApplicationCommandInteraction, mode: str, opponent: disnake.Member):
+        if not duo.has_duelist(opponent.id):
+            raise OrdinaryWarning(f"{opponent.mention} has not registered as a duelist!")
 
+        accept_button = disnake.ui.Button(
+            emoji="☑️", label="Accept",
+            style=disnake.ButtonStyle.green
+        )
+        decline_button = disnake.ui.Button(
+            emoji="❎", label="Decline",
+            style=disnake.ButtonStyle.red
+        )
+        readme_button = disnake.ui.Button(
+            label="Read Me!",
+            style=disnake.ButtonStyle.gray
+        )
+
+        @interaction_check(opponent.id)
+        async def accept_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+            await duo.new_log_entry(inter.author.id, opponent.id, mode)
+
+            desc = "Challenge accepted! Check your DMs."
+            await inter.edit_original_response(
+                view=None,
+                embed=embed_success(description=desc)
+            )
+            accept_button.disabled = True
+            await self._duel_start(inter.author, opponent, mode)
+
+        @interaction_check(opponent.id, inter.author.id)
+        async def decline_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+
+            desc = "Challenge declined!"
+            await inter.edit_original_response(
+                view=None,
+                embed=embed_neutral(description=desc)
+            )
+            accept_button.disabled = True
+
+        @callback_handler
+        async def readme_callback(button_inter: disnake.MessageInteraction):
+            if mode == "classic": await button_inter.send(embed=DUEL_CLASSIC_GUIDE, ephemeral=True)
+            if mode == "tictactoe": await button_inter.send(embed=DUEL_TICTACTOE_GUIDE, ephemeral=True)
+
+        accept_button.callback = accept_callback
+        decline_button.callback = decline_callback
+        readme_button.callback = readme_callback
+
+        view = disnake.ui.View(timeout=150)
+        view.add_item(accept_button)
+        view.add_item(decline_button)
+        view.add_item(readme_button)
+
+        content = f"{inter.author.mention} is challenging"
+        f" {opponent.mention} to a {mode.capitalize()} Duel!"
+        
+        await inter.send(content, view=view)
+
+        for _ in range(120):
+            if accept_button.disabled: return
+            await asyncio.sleep(1)
+        else:
+            desc = (
+                "Challenge has been cancelled because "
+                "your opponent didn't ready in time!"
+            )
+            await inter.edit_original_response(
+                view=None,
+                embed=embed_neutral(description=desc)
+            )
+
+
+    async def _duel_matchmaking(self, inter: disnake.ApplicationCommandInteraction, mode: str):
         await inter.send(inter.author.mention)
-        duo.check_available_for_duel(inter.author.id)
-
+        
         author = inter.author
         desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
         embed = embed_random(description=desc)
@@ -644,6 +702,33 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         finally:
             if author.id == duo.fetch_last_log(author.id)['challenger']:
                 await self._duel_get_ready(author, mode)
+
+
+    @duel.sub_command(description="Start a duel challenge!")
+    @user_guard(group="duel start", msg="You've already started a duel!")
+    @duo.duel_register
+    @commands.bot_has_permissions(view_channel=True, send_messages=True, embed_links=True)
+    async def start(
+        self, inter: disnake.ApplicationCommandInteraction,
+        mode: commands.option_enum(duo.GAME_MODES)="classic", # type: ignore
+        opponent: disnake.Member = None
+    ):
+        """
+        Parameters
+        ----------
+        mode: Gamemode of the challenge (default is `classic`).
+        opponent: Mention the user you want to challenge.
+        """
+
+        await inter.response.defer()
+        await inter.author.create_dm()
+        duo.check_available_for_duel(inter.author.id)
+
+        if not opponent:
+            await self._duel_matchmaking(inter, mode)
+        else:
+            await opponent.create_dm()
+            await self._duel_with_user(inter, mode, opponent)
 
 
     @duel.sub_command(description="Show recent duel history")

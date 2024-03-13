@@ -151,7 +151,7 @@ def update_duelist(
         info['losses'] += 1
         info['streak'] = 0
     if result == "Draw":
-        info['draws'] = 1
+        info['draws'] += 1
     info['elo'] += delta
     info['max_elo'] = max(info['max_elo'], info['elo'])
     info['best_streak'] = max(info['best_streak'], info['streak'])
@@ -381,11 +381,9 @@ _queue: dict[int, tuple[str, int, int]] = {}
 
 def check_available_for_duel(userid: int):
     log = fetch_last_log(userid)
-    if userid in _queue or (
-        log and log["status"] 
-        in ["Pending", "Ongoing"]
-    ): raise DuelistBusy(userid)
-    
+    if log and log["status"] \
+    in ["Pending", "Ongoing"]:
+        raise DuelistBusy(userid)
 
 fixed_time: int = 0
 matching_task: asyncio.Task = None
@@ -410,7 +408,7 @@ def _get_matching_points(
     time_points_1 = _get_time_points(fixed_time - duel1[0])
     time_points_2 = _get_time_points(fixed_time - duel2[0])
     delta_points = _get_delta_points(abs(duel1[1] - duel2[1]))
-    return queue_points + time_points_1 + time_points_2 + delta_points
+    return 10 + queue_points + time_points_1 + time_points_2 + delta_points
 
 
 async def matching_loop():
