@@ -129,11 +129,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         view1 = disnake.ui.View(timeout=40)
         view2 = disnake.ui.View(timeout=40)
         ready_button1 = disnake.ui.Button(
-            emoji="☑️", label="Ready",
+            emoji="✅", label="Ready",
             style=disnake.ButtonStyle.green
         )
         ready_button2 = disnake.ui.Button(
-            emoji="☑️", label="Ready",
+            emoji="✅", label="Ready",
             style=disnake.ButtonStyle.green
         )
 
@@ -429,11 +429,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         view = disnake.ui.View(timeout=120)
         accept_button = disnake.ui.Button(
-            emoji="☑️", label="Accept",
+            emoji="✅", label="Accept",
             style=disnake.ButtonStyle.green
         )
         decline_button = disnake.ui.Button(
-            emoji="❎", label="Decline",
+            emoji="⛔", label="Decline",
             style=disnake.ButtonStyle.red
         )
         log_id = duo.fetch_last_log(inter.author.id)['id']
@@ -495,11 +495,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         view = disnake.ui.View(timeout=120)
         confirm_button = disnake.ui.Button(
-            emoji="☑️", label="Confirm",
+            emoji="✅", label="Confirm",
             style=disnake.ButtonStyle.green
         )
         cancel_button = disnake.ui.Button(
-            emoji="❎", label="Cancel",
+            emoji="⛔", label="Cancel",
             style=disnake.ButtonStyle.red
         )
         log_id = duo.fetch_last_log(inter.author.id)['id']
@@ -571,11 +571,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             raise OrdinaryWarning(f"{opponent.mention} has not registered as a duelist!")
 
         accept_button = disnake.ui.Button(
-            emoji="☑️", label="Accept",
+            emoji="✅", label="Accept",
             style=disnake.ButtonStyle.green
         )
         decline_button = disnake.ui.Button(
-            emoji="❎", label="Decline",
+            emoji="⛔", label="Decline",
             style=disnake.ButtonStyle.red
         )
         readme_button = disnake.ui.Button(
@@ -621,7 +621,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         view.add_item(decline_button)
         view.add_item(readme_button)
 
-        content = f"{inter.author.mention} is challenging"
+        content = f"{inter.author.mention} is challenging" \
         f" {opponent.mention} to a {mode.capitalize()} Duel!"
         
         await inter.send(content, view=view)

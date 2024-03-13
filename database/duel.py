@@ -450,8 +450,9 @@ async def wait_until_matched(userid: int, mode: str):
         _queue[userid] = (mode, int(time.time()), rating)
         while userid in _queue: await asyncio.sleep(1)
     except asyncio.CancelledError:
-        matching_task.cancel()
-        matching_task = asyncio.create_task(matching_loop())
+        if matching_task:
+            matching_task.cancel()
+            matching_task = asyncio.create_task(matching_loop())
         raise
     finally:
         _queue.pop(userid, None)
