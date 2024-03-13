@@ -586,7 +586,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         @interaction_check(opponent.id)
         async def accept_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
-            await duo.new_log_entry(inter.author.id, opponent.id, mode)
+            duo.new_log_entry(inter.author.id, opponent.id, mode)
 
             desc = "Challenge accepted! Check your DMs."
             await inter.edit_original_response(
@@ -616,27 +616,25 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         decline_button.callback = decline_callback
         readme_button.callback = readme_callback
 
-        view = disnake.ui.View(timeout=150)
+        view = disnake.ui.View(timeout=None)
         view.add_item(accept_button)
         view.add_item(decline_button)
         view.add_item(readme_button)
 
         content = f"{inter.author.mention} is challenging" \
-        f" {opponent.mention} to a {mode.capitalize()} Duel!"
+        f" {opponent.mention} to a {mode.capitalize()} duel."
         
         await inter.send(content, view=view)
 
-        for _ in range(120):
+        for _ in range(600):
             if accept_button.disabled: return
             await asyncio.sleep(1)
         else:
-            desc = (
-                "Challenge has been cancelled because "
-                "your opponent didn't ready in time!"
-            )
             await inter.edit_original_response(
-                None, view=None,
-                embed=embed_neutral(description=desc)
+                embed=embed_neutral(description=(
+                    "Challenge has been cancelled\nbecause"
+                    f"{opponent.mention} didn't ready in time!"
+                )), content=None, view=None
             )
 
 
@@ -720,7 +718,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         opponent: Mention the user you want to challenge.
         """
 
-        await inter.response.defer()
         await inter.author.create_dm()
         duo.check_available_for_duel(inter.author.id)
 
