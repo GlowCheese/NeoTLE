@@ -727,6 +727,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             raise OrdinaryWarning("You can't challenge yourself!")
         else:
             await opponent.create_dm()
+            duo.check_available_for_duel(inter.author.id)
             await self._duel_with_user(inter, mode, opponent)
 
 
