@@ -590,7 +590,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
             desc = "Challenge accepted! Check your DMs."
             await inter.edit_original_response(
-                view=None,
+                None, sview=None,
                 embed=embed_success(description=desc)
             )
             accept_button.disabled = True
@@ -602,7 +602,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
             desc = "Challenge declined!"
             await inter.edit_original_response(
-                view=None,
+                None, view=None,
                 embed=embed_neutral(description=desc)
             )
             accept_button.disabled = True
@@ -635,7 +635,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 "your opponent didn't ready in time!"
             )
             await inter.edit_original_response(
-                view=None,
+                None, view=None,
                 embed=embed_neutral(description=desc)
             )
 
