@@ -51,6 +51,7 @@ def gitgud_register(fun):
     async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
         if has_user(inter.author.id):
             return await fun(self, inter, *args, **kwargs)
+        await inter.response.defer()
         rank = await query_initial_rating(inter)
         if rank: new_user(inter.author.id, max(rank.low, 800))
 
@@ -92,6 +93,13 @@ def new_user(userid: int, elo: int):
         INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics)
         VALUES (?, NULL, NULL, '', 0, ?)
     """, (str(userid), str({tag: stats for tag in GITGUD_TAGS})))
+
+
+def reset_rating(userid: int, elo: int):
+    all_stats = fetch(userid)['statistics']
+    for stats in all_stats.values():
+        stats["elo"] = elo
+    update_stats(userid, all_stats)
 
 
 def next_tag(userid: int) -> str:
@@ -160,17 +168,6 @@ def fetch(userid: int) -> dict | None:
         row['statistics'] = literal_eval(row['statistics'])
         return row
     return None
-
-
-def fetchall() -> list[dict]:
-    """
-    Return a `list` containing all gitgud info.
-    """
-
-    cursor = _conn.execute("""
-        SELECT * FROM gitgud
-    """)
-    return [dict(row) for row in cursor.fetchall()]
 
 
 def get_log_ids(userid: int) -> list[str]:

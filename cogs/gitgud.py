@@ -6,6 +6,7 @@ from database.cache import *
 import database.gitgud as gg
 from lv1.guide import GITGUD_GUIDE
 from database import gitlog, GITGUD_TAGS
+from database import query_initial_rating
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +112,52 @@ async def stats_table(member: disnake.Member) -> str:
 class Gitgud(commands.Cog, description = "Challenge yourself to become better!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
+
+
+    @commands.slash_command(description="Reset your gitgud rating.")
+    @gg.gitgud_register
+    async def gitreset(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.response.defer()
+
+        embed = embed_neutral(description=(
+            "This command will reset your gitgud rating.\n"
+            "Are you sure you want to proceed?"
+        ))
+
+        view = disnake.ui.View(timeout=60)
+        accept_button = disnake.ui.Button(
+            emoji="✅", label="Yes, I do!",
+            style=disnake.ButtonStyle.green
+        )
+        refuse_button = disnake.ui.Button(
+            emoji="⛔", label="No, cancel it!",
+            style=disnake.ButtonStyle.red
+        )
+
+        @interaction_check(inter.author.id)
+        async def refuse_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+            accept_button.disabled = True
+            embed.description = "Cancelled! Your rating will be kept safe!"
+            await inter.edit_original_response(embed=embed, view=None)
+        refuse_button.callback = refuse_callback
+        
+        @interaction_check(inter.author.id)
+        async def accept_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+            accept_button.disabled = True
+            rank = await query_initial_rating(inter)
+            if rank: gg.reset_rating(inter.author.id, rank.low)
+        accept_button.callback = accept_callback
+
+        async def on_timeout():
+            if accept_button.disabled: return
+            embed.description = "This interaction has expired."
+            await inter.edit_original_response(embed=embed)
+        view.on_timeout = on_timeout
+
+        view.add_item(accept_button).add_item(refuse_button)
+        await inter.send(embed=embed, view=view)
 
 
     @commands.slash_command(description="Start a coding challenge.")

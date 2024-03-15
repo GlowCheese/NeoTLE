@@ -34,7 +34,7 @@ async def query_initial_rating(
         ),
         title="How do you rate your programming skill?"
     )
-    await inter.send(embed=embed)
+    await inter.edit_original_response(embed=embed, view=None)
 
     view = disnake.ui.View(timeout=30)
     select = disnake.ui.Select()

@@ -164,6 +164,15 @@ def update_duelist(
     """, (info['elo'], info['max_elo'], info['wins'], info['losses'], info['draws'], info['streak'], info['best_streak'], str(userid)))
 
 
+def reset_elo(userid: int, elo: int):
+    duelist.document(str(userid)).update({"elo": elo})
+    _conn.execute("""
+        UPDATE duelist
+        SET elo = ?
+        WHERE userid = ?
+    """, (elo, userid))
+
+
 #-----------------------#
 #    Useful Wrappers    #
 #-----------------------#
@@ -180,6 +189,7 @@ def duel_register(fun):
             await inter.send(embed=embed_alert(description=msg), ephemeral=True)
         else:
             _active.add(inter.author.id)
+            await inter.response.defer()
             rank = await query_initial_rating(inter, 4)
             if rank: create_duelist(inter.author.id, max(rank.low, 800))
             _active.remove(inter.author.id)

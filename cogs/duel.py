@@ -4,6 +4,7 @@ from lv1.api_utils import *
 from lv1.paginator import *
 import database.duel as duo
 from lv1.wrapper import user_guard
+from database import query_initial_rating
 from database.duel import PLACEMENT_DUELS
 from PIL import Image, ImageDraw, ImageFont
 from database.cache import userdat, contestdat
@@ -409,6 +410,52 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     async def duel(self, inter):
         pass
 
+
+    @duel.sub_command(description="Rechoose your duel rating")
+    @duo.duel_register
+    async def reset(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.response.defer()
+
+        embed = embed_neutral(description=(
+            "This command will reset your duel rating.\n"
+            "Are you sure you want to proceed?"
+        ))
+
+        view = disnake.ui.View(timeout=60)
+        accept_button = disnake.ui.Button(
+            emoji="✅", label="Yes, I do!",
+            style=disnake.ButtonStyle.green
+        )
+        refuse_button = disnake.ui.Button(
+            emoji="⛔", label="No, cancel it!",
+            style=disnake.ButtonStyle.red
+        )
+
+        @interaction_check(inter.author.id)
+        async def refuse_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+            accept_button.disabled = True
+            embed.description = "Cancelled! Your rating will be kept safe!"
+            await inter.edit_original_response(embed=embed, view=None)
+        refuse_button.callback = refuse_callback
+        
+        @interaction_check(inter.author.id)
+        async def accept_callback(button_inter: disnake.MessageInteraction):
+            await button_inter.response.defer()
+            accept_button.disabled = True
+            rank = await query_initial_rating(inter, 4)
+            if rank: duo.reset_elo(inter.author.id, rank.low)
+        accept_button.callback = accept_callback
+
+        async def on_timeout():
+            if accept_button.disabled: return
+            embed.description = "This interaction has expired."
+            await inter.edit_original_response(embed=embed)
+        view.on_timeout = on_timeout
+
+        view.add_item(accept_button).add_item(refuse_button)
+        await inter.send(embed=embed, view=view)
+
         
     @duel.sub_command(description="Offer a draw to your opponent")
     @user_guard(group='duel draw', msg='Draw already offered!')
@@ -567,8 +614,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
 
     async def _duel_with_user(self, inter: disnake.ApplicationCommandInteraction, mode: str, opponent: disnake.Member):
-        if not duo.has_duelist(opponent.id):
-            raise OrdinaryWarning(f"{opponent.mention} has not registered as a duelist!")
+        duo.new_log_entry(inter.author.id, opponent.id, mode)
 
         accept_button = disnake.ui.Button(
             emoji="✅", label="Accept",
@@ -586,7 +632,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         @interaction_check(opponent.id)
         async def accept_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
-            duo.new_log_entry(inter.author.id, opponent.id, mode)
 
             desc = "Challenge accepted! Check your DMs."
             await inter.edit_original_response(
@@ -599,6 +644,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         @interaction_check(opponent.id, inter.author.id)
         async def decline_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
+            duo.update_status(inter.author.id, "Cancelled")
 
             desc = "Challenge declined!"
             await inter.edit_original_response(
@@ -725,6 +771,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             await self._duel_matchmaking(inter, mode)
         elif opponent.id == inter.author.id:
             raise OrdinaryWarning("You can't challenge yourself!")
+        elif not duo.has_duelist(opponent.id):
+            raise OrdinaryWarning(f"{opponent.mention} has not registered as a duelist!")
         else:
             await opponent.create_dm()
             duo.check_available_for_duel(inter.author.id)
