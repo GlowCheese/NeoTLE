@@ -237,7 +237,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             tags = ', '.join(filt.notags)
             embed.add_field("Excluded tags", tags)
 
-        title = f"Mashup contest for {", ".join(handles)}."
+        title = f"Mashup contest for {', '.join(handles)}."
         await inter.send(title, embed=embed)
 
 
