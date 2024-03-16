@@ -40,9 +40,10 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         unsolved_problems = await find_problems([handle], args)
         if not unsolved_problems:
-            await inter.send(embed = embed_neutral(description=
-                f"No unsolved problems within the parameters for user {handle}."))
-            return
+            raise OrdinaryWarning(
+                "No unsolved problems within "
+                f"the parameters for user {handle}."
+            )
         
         # unsolved problems exist -> responding
         current_index: int = 0
@@ -65,7 +66,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 filt.notags.remove("*special")
             if filt.notags:
                 tags = ', '.join(filt.notags)
-                embed.add_field("Excluded tags", tags, inline=False)
+                embed.add_field("Excluded tags", tags)
 
             return embed
         
@@ -83,16 +84,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             style=disnake.ButtonStyle.green,
             emoji="➡️"
         )
-        view = disnake.ui.View(timeout=3600)
-
-        async def on_view_timeout():
-            next_problem.disabled = True
-            view.clear_items().add_item(next_problem)
-            try:
-                await message.edit(view=view)
-            except disnake.errors.NotFound:
-                pass
-        view.on_timeout = on_view_timeout
+        view = disnake.ui.View(timeout=None)
 
         @interaction_check(inter.author.id)
         async def button_pressed_callback(button_inter: disnake.MessageInteraction):
@@ -108,8 +100,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             await message.edit(embed=await create_problem_embed(), view=view)
 
         next_problem.callback = button_pressed_callback
-        view.add_item(next_problem)
-        await message.edit(view=view)
+        await message.edit(view=view.add_item(next_problem))
 
 
     @commands.slash_command(description="Upsolve problems you failed to solve in contests")
@@ -196,7 +187,59 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             content=f'{title} solved problems by `{handle}`'
         )
         await paginate(inter.author, await inter.original_response(), pages)
+
     
+    @commands.slash_command(description="Create mashup contest.")
+    async def mashup(self, inter: disnake.ApplicationCommandInteraction,
+                     handles: str = None, args: str = ""):
+        """
+        Parameters
+        ----------
+        handles: List of handles separated by spaces
+        args: (+tags) (~notags)
+        """
+
+        await inter.response.defer()
+
+        if handles: handles = handles.split()
+        else: handles = [userdat.get(userid=inter.author.id).handle]
+
+        cfusers = await cf_api.user.info(handles)
+        sum_rating = sum(cfuser.rating for cfuser in cfusers)
+        avg_rating = sum_rating // len(cfusers)
+        args += f" r<={avg_rating+200}"
+        args += f" r>={min(3100, avg_rating-300)}"
+        problems = await find_problems(handles, args)
+        problems.sort(key=lambda p: p.rating)
+
+        tots = len(problems)
+        takes = min(5, tots)
+        if takes == 0: raise OrdinaryWarning(
+            "No unsolved problems within the "
+            f"parameters for the provided handles."
+        )
+
+        desc = ""
+        for i in range(takes):
+            l = i*tots//takes
+            r = min(tots, (i+1)*tots//takes)
+            p = problems[random.randrange(l, r)]
+            desc += f"{i+1}. [{p.long_name}]({p.url}) ({p.rating})\n"
+
+        filt = SubFilter(args)
+        embed=embed_random(description=desc)
+        if filt.tags:
+            tags = ', '.join(filt.tags)
+            embed.add_field("Matched tags", tags)
+        if "*special" in filt.notags:
+            filt.notags.remove("*special")
+        if filt.notags:
+            tags = ', '.join(filt.notags)
+            embed.add_field("Excluded tags", tags)
+
+        title = f"Mashup contest for {", ".join(handles)}."
+        await inter.send(title, embed=embed)
+
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Playground(bot))

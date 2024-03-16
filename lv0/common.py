@@ -13,14 +13,20 @@ CF_ALL_TAGS = \
     "trees;ternary search;*special".split(';')
 
 def translate_tags(arr: list[str]) -> list[str]:
-    result = []
+    result = set()
+    if "string" in arr:
+        result.add("strings")
+        arr.remove("string")
+    if "graph" in arr:
+        result.add("graphs")
+        arr.remove("graph")
     for tag in CF_ALL_TAGS:
         tmp = tag.split()
         for tag2 in arr:
             if any(t.startswith(tag2) for t in tmp):
-                result.append(tag)
+                result.add(tag)
                 break
-    return result
+    return list(result)
 
 def make_from_dict(classname, json):
     field_vals = [json.get(field.name) for field in classname.__dataclass_fields__.values()]

@@ -529,7 +529,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         Parameters
         ----------
-        handles: CodeForces handles (separated by spaces)
+        handles: List of handles separated by spaces
         args: (+contest) (+virtual)
         period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """

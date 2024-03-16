@@ -218,9 +218,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 "Failed to prepare problems! If the error persists, please"
                 " contact the bot owner (@glowcheese) to report the issue."
             )
+            log_error(logger, "Failed to prepare problems!", e)
             await challenger.send(embed=embed_alert(description=desc))
             await challengee.send(embed=embed_alert(description=desc))
-            log_error(logger, "Failed to prepare problems!", e)
         else:
             duo.update_status(challenger.id, "Ongoing")
             if mode == "classic": await self._duel_classic(challenger, challengee)
@@ -245,7 +245,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 label="Open the challenge!"
             )
         )
-
         await challenger.send(embed=embed, view=view)
         await challengee.send(embed=embed, view=view)
 
