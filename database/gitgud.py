@@ -82,7 +82,7 @@ def new_user(userid: int, elo: int):
     Create new gitgud user.
     """
 
-    stats = { "elo": elo, "rr": 0, "tries": 0, "streak": 0, "coef": 0}
+    stats = { "elo": elo, "rr": 0, "tries": 0, "streak": 0, "coef": 0 }
 
     db.document(str(userid)).set({
         "prev_tag": None,
@@ -90,10 +90,11 @@ def new_user(userid: int, elo: int):
         "logs": [],
         "solved": 0,
         "statistics": {tag: stats for tag in GITGUD_TAGS},
+        "lo": 0, "hi": 0
     })
     _conn.execute("""
-        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics)
-        VALUES (?, NULL, NULL, '', 0, ?)
+        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics, lo, hi)
+        VALUES (?, NULL, NULL, '', 0, ?, 0, 0)
     """, (str(userid), str({tag: stats for tag in GITGUD_TAGS})))
 
 
