@@ -126,6 +126,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         problems = list(enumerate(problems, 1))
         
         embeds = []
+        size = len(problems)
         for chunk in chunkify(list(problems), 10):
             embed = embed_random(description="")
             for i, problem in chunk:
@@ -133,9 +134,9 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                     f"{i}. [{problem.name}]"
                     f"({problem.url}) ({problem.rating})\n"
                 )
+            embed.set_footer(text=f"You have {size} problems to upsolve.")
             embeds.append(embed)
 
-        await inter.send(f"{inter.author.mention}, upsolve these problems:")
         await paginate(inter.author, await inter.original_response(), embeds)
 
 
@@ -207,7 +208,8 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         cfusers = await cf_api.user.info(handles)
         sum_rating = sum(cfuser.rating for cfuser in cfusers)
         avg_rating = sum_rating // len(cfusers)
-        args += f" r<={avg_rating+200}"
+        avg_rating = int(100 * round(avg_rating/100))
+        args += f" r<={max(1000, avg_rating+200)}"
         args += f" r>={min(3100, avg_rating-300)}"
         problems = await find_problems(handles, args)
         problems.sort(key=lambda p: p.rating)

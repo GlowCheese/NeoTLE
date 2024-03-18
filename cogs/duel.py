@@ -675,6 +675,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             if accept_button.disabled: return
             await asyncio.sleep(1)
         else:
+            duo.update_status(inter.author.id, "Cancelled")
             await inter.edit_original_response(
                 embed=embed_neutral(description=(
                     "Challenge has been cancelled\nbecause"

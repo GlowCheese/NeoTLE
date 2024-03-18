@@ -18,8 +18,8 @@ class TrueApiError(OrdinaryError):
 
 class ApiClientError(OrdinaryError):
     """An error caused by a request to the API failing."""
-    def __init__(self, status="Unknown"):
-        super().__init__(f'Error connecting to Codeforces API. Status: {status}')
+    def __init__(self):
+        super().__init__(f'Error connecting to Codeforces API.')
 
 class CallLimitError(TrueApiError):
     def __init__(self, comment=""):
@@ -271,6 +271,8 @@ class contest:
             if 'Rating changes are unavailable' in e.comment:
                 raise RatingChangesUnavailable(contest_id, e.comment)
             raise
+
+        if not resp: raise RatingChangesUnavailable(contest_id)
 
         resp = [make_from_dict(RatingChange, change_dict) for change_dict in resp]
         return resp if not args else SubFilter(args).filter_rating_changes(resp)

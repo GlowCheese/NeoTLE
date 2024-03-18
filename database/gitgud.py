@@ -25,7 +25,9 @@ _conn.execute("""
         curr_tag    TEXT,
         logs        TEXT,
         solved      INTEGER,
-        statistics  TEXT
+        statistics  TEXT,
+        lo          INTEGER,
+        hi          INTEGER
     )
 """)
 
@@ -37,9 +39,9 @@ _conn.execute("""
 for doc in db.get():
     data = doc.to_dict()
     _conn.execute("""
-        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (doc.id, data['prev_tag'], data['curr_tag'], ";".join(data['logs']), data['solved'], str(data['statistics'])))
+        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics, lo, hi)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (doc.id, data["prev_tag"], data["curr_tag"], ";".join(data["logs"]), data["solved"], str(data["statistics"]), data["lo"], data["hi"]))
 
 
 #----------------------#
@@ -83,11 +85,11 @@ def new_user(userid: int, elo: int):
     stats = { "elo": elo, "rr": 0, "tries": 0, "streak": 0, "coef": 0}
 
     db.document(str(userid)).set({
-        'prev_tag': None,
-        'curr_tag': None,
-        'logs': [],
-        'solved': 0,
-        'statistics': {tag: stats for tag in GITGUD_TAGS},
+        "prev_tag": None,
+        "curr_tag": None,
+        "logs": [],
+        "solved": 0,
+        "statistics": {tag: stats for tag in GITGUD_TAGS},
     })
     _conn.execute("""
         INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics)

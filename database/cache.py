@@ -65,7 +65,7 @@ class authordat:
             if resp.status in [503, 405]:
                 raise cf_api.CallLimitError("Service Unavailable")
             if resp.status != 200:
-                raise cf_api.ApiClientError(resp.status)
+                raise cf_api.ApiClientError()
             if url != str(resp.url): return
 
             html = await resp.text()
