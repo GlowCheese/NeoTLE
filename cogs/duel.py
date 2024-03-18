@@ -205,7 +205,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 f"r>={min(3300, challenger_rating, challengee_rating) - 100}"
             )
             problems.sort(key=lambda x: x.rating)
-            print(len(problems))
 
             size = 1 if mode == "classic" else 9
             max_rating = problems[size-1].rating

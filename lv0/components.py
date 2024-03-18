@@ -146,12 +146,12 @@ class Party:
     room: int
     startTimeSeconds: int
 
-    PARTICIPANT_TYPES = 'CONTESTANT PRACTICE VIRTUAL MANAGER OUT_OF_COMPETITION'.split()
+    PARTICIPANT_TYPES = "CONTESTANT PRACTICE VIRTUAL MANAGER OUT_OF_COMPETITION".split()
 
 
 _NONSTANDARD_CONTEST_INDICATORS = \
-    'wild fools surprise unknown friday q# testing' \
-    'marathon kotlin onsite experimental abbyy'.split()
+    "wild fools surprise unknown friday q# testing" \
+    "marathon kotlin onsite experimental abbyy".split()
 
 @dataclass
 class Contest:

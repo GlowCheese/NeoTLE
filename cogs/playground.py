@@ -117,7 +117,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         for sub in submissions:
             if sub.verdict == 'OK':
                 blacklist.add(sub.problem)
-            else:
+            elif sub.author.participantType == "CONTESTANT":
                 problems.add(sub.problem)
 
         problems.difference_update(blacklist)
@@ -209,6 +209,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         sum_rating = sum(cfuser.rating for cfuser in cfusers)
         avg_rating = sum_rating // len(cfusers)
         avg_rating = int(100 * round(avg_rating/100))
+
         args += f" r<={max(1000, avg_rating+200)}"
         args += f" r>={min(3100, avg_rating-300)}"
         problems = await find_problems(handles, args)
