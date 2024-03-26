@@ -35,6 +35,22 @@ def user_guard(*, group, msg=None):
     return guard
 
 
+#------------------------#
+#    DM CHANNEL CHECK    #
+#------------------------#
+
+def no_dm_channel(fun):
+    @functools.wraps(fun)
+    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+        if not inter.guild:
+            raise OrdinaryWarning(
+                "This command is not available in DMs!"
+            )
+        await fun(self, inter, *args, **kwargs)
+    return f
+
+
+
 #-------------------#
 #    ADMIN CHECK    #
 #-------------------#
@@ -55,7 +71,7 @@ def is_admin(fun):
             f"**⚠️{EM}|{EM}**You don't have "
             "`Administrator` permission to use this command!"
         )), ephemeral=True)
-    return f
+    return no_dm_channel(f)
 
 
 #-------------------#
@@ -78,18 +94,3 @@ def is_owner(message: str = None):
             await inter.send(embeds=embeds, ephemeral=True)
         return f
     return guard
-
-
-#------------------------#
-#    DM CHANNEL CHECK    #
-#------------------------#
-
-def no_dm_channel(fun):
-    @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-        if not inter.guild:
-            raise OrdinaryWarning(
-                "This command is not available in DMs!"
-            )
-        await fun(self, inter, *args, **kwargs)
-    return f

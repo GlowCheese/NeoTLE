@@ -104,7 +104,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
 
     @commands.slash_command(description="Upsolve problems you failed to solve in contests")
-    @commands.cooldown(1, 5 * 60, commands.BucketType.user)
+    @commands.cooldown(1, 60, commands.BucketType.user)
     async def upsolve(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -194,6 +194,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
     
     @commands.slash_command(description="Create mashup contest.")
+    @commands.bot_has_permissions(embed_links=True)
     async def mashup(self, inter: disnake.ApplicationCommandInteraction,
                      handles: str = None, args: str = ""):
         """

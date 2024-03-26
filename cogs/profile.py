@@ -62,8 +62,8 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         await inter.send(embed = self._profile_embed(user, cfuser))
 
     @handle.sub_command(description="Identify yourself")
-    @user_guard(group='handle', msg='Identification is already running for you!')
     @commands.bot_has_permissions(embed_links=True)
+    @user_guard(group='handle', msg='Identification is already running for you!')
     async def identify(self, inter: disnake.ApplicationCommandInteraction, handle: str):
         """
         Parameters

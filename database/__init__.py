@@ -70,7 +70,7 @@ async def query_initial_rating(
         rating = max(result.low, 800)
         article = "an" if result.title == "Expert" else "a"
         desc = (
-            f"**ℹ️{EM}|{EM}**Done. You're now {article} "
+            f"Done. You're now {article} "
             f"**{result.title}** with a rating of **{rating}**!"
              "\n> _You may now want to use this command again._"
         )

@@ -139,8 +139,10 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         if len(contests) == 0:
             raise OrdinaryWarning(empty_msg)
 
-        settings = reminder.get(inter.guild.id)
-        zone = settings['timezone'] if settings else 'UTC'
+        try:
+            zone = reminder.get(inter.guild.id)["timezone"]
+        except:
+            zone = 'UTC'
 
         await inter.edit_original_response(title)
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
@@ -176,7 +178,6 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description='Set contest reminder in a specified channel')
     @is_admin
-    @no_dm_channel
     async def create(
         self,
         inter: disnake.ApplicationCommandInteraction,
@@ -220,7 +221,6 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description='Show reminder settings')
     @is_admin
-    @no_dm_channel
     async def settings(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -243,7 +243,6 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
     @remind.sub_command(description='Clear all reminder settings')
     @is_admin
-    @no_dm_channel
     async def disable(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
@@ -255,7 +254,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         Remind._reschedule_tasks(inter.guild.id)
 
     @remind.sub_command(description="Set the server\'s timezone")
-    @no_dm_channel
+    @is_admin
     async def timezone(self, inter: disnake.ApplicationCommandInteraction, timezone: str = None):
         """
         Parameters

@@ -383,9 +383,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         pass
 
 
-    @commands.cooldown(1, 60, commands.BucketType.guild)
     @commands.slash_command(description='Show weekly leaderboard')
     @no_dm_channel
+    @commands.cooldown(1, 60, commands.BucketType.guild)
     async def leaderboard(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
