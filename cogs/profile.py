@@ -17,8 +17,8 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         if not userid or userid == author_id: return
         raise OrdinaryWarning(f"This handle is already taken by <@{userid}>")
 
-    def _profile_embed(self, member: disnake.Member, cfuser: User) -> disnake.Embed:
-        invoker = member.mention
+    def _profile_embed(self, user: disnake.User, cfuser: User) -> disnake.Embed:
+        invoker = user.mention
         description = f"Handle for {invoker} is currently set to [{cfuser.handle}]({cfuser.url})"
 
         embed = disnake.Embed(description=description, color=cfuser.color)
@@ -32,7 +32,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         if last_active < 3600: last_active = "Online now"
         else: last_active = pretty_time_format(last_active, significant=1)
 
-        return embed.set_footer(text=f"Last active: {last_active}", icon_url=member.display_avatar)
+        return embed.set_footer(text=f"Last active: {last_active}", icon_url=user.display_avatar)
 
     @commands.slash_command(description='Commands that have to do with handles')
     async def handle(self, inter):
@@ -40,7 +40,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
 
     @handle.sub_command(description="Set a handle for someone")
     @is_owner("**Hint:** Try using </handle identify:1122947470578692126> command instead!")
-    async def set(self, inter: disnake.ApplicationCommandInteraction, handle: str, member: disnake.Member = None):
+    async def set(self, inter: disnake.ApplicationCommandInteraction, handle: str, user: disnake.User = None):
         """
         Link a codeforces account to discord account.
 
@@ -52,14 +52,14 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         await inter.response.defer()
 
         # fetch user info
-        if not member: member = inter.author
+        if not user: user = inter.author
 
         handle = await cf_api.handle_unmagic(handle)
-        self._check_handle_availability(member.id, handle)
+        self._check_handle_availability(user.id, handle)
         cfuser, = await cf_api.user.info([handle])
 
-        userdat.set_handle(member.id, cfuser)
-        await inter.send(embed = self._profile_embed(member, cfuser))
+        userdat.set_handle(user.id, cfuser)
+        await inter.send(embed = self._profile_embed(user, cfuser))
 
     @handle.sub_command(description="Identify yourself")
     @user_guard(group='handle', msg='Identification is already running for you!')
@@ -155,36 +155,36 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         await inter.edit_original_response(embed=embed, view=None)
 
     @handle.sub_command(description = "Remove your handle")
-    async def remove(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
+    async def remove(self, inter: disnake.ApplicationCommandInteraction, user: disnake.User = None):
         """
         Parameters
         ----------
-        member: (owner-only option)
+        user: (owner-only option)
         """
         await inter.response.defer()
 
-        member = member or inter.author
-        if member.id == inter.author.id or await self.bot.is_owner(inter.author):
-            userdat.remove_handle(userid=member.id)
-            desc = f'Handle for {member.mention} has been removed.'
+        user = user or inter.author
+        if user.id == inter.author.id or await self.bot.is_owner(inter.author):
+            userdat.remove_handle(userid=user.id)
+            desc = f"**ℹ️{EM}|{EM}**Handle for {user.mention} has been removed."
             await inter.send(embed = embed_success(description=desc))
         else:
-            desc = f"You're not allowed to remove other's handle!"
+            desc = f"**⚠️{EM}|{EM}**You're not allowed to remove other's handle!"
             await inter.send(embed = embed_alert(description=desc))
     
     @handle.sub_command(description = "Get your handle")
-    async def get(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
+    async def get(self, inter: disnake.ApplicationCommandInteraction, user: disnake.User = None):
         """
         Parameters
         ----------
-        member: Whose profile do you want to show?
+        user: Whose profile do you want to show?
         """
         
         await inter.response.defer()
-        if not member: member = inter.author
+        if not user: user = inter.author
 
-        cfuser = userdat.get(userid=member.id)
-        embed = self._profile_embed(member, cfuser)
+        cfuser = userdat.get(userid=user.id)
+        embed = self._profile_embed(user, cfuser)
 
         await inter.send(embed = embed)
 
@@ -213,7 +213,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             for chunk in chunks
         ]
         await inter.send(content="List of server members' handle")
-        await paginate(inter.author, await inter.original_response(), pages)
+        await paginate(inter.author.id, await inter.original_response(), pages)
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Profile(bot))

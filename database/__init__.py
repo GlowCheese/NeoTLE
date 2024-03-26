@@ -27,9 +27,9 @@ GITGUD_TAGS = "probabilities;brute force;geometry;dp;games;" \
 async def query_initial_rating(
     inter: disnake.ApplicationCommandInteraction, lim: int = None
 ) -> Rank:
-    embed = embed_random(
+    embed = embed_cheese(
         description=(
-            "Please select your "
+            f"**ℹ️{EM}|{EM}**Please select your "
             "initial rating to get started!"
         ),
         title="How do you rate your programming skill?"
@@ -70,9 +70,9 @@ async def query_initial_rating(
         rating = max(result.low, 800)
         article = "an" if result.title == "Expert" else "a"
         desc = (
-            f"Done. You're now {article} **{result.title}** "
-            f"with a rating of **{rating}**!\n> _You may "
-                "now want to use this command again._"
+            f"**ℹ️{EM}|{EM}**Done. You're now {article} "
+            f"**{result.title}** with a rating of **{rating}**!"
+             "\n> _You may now want to use this command again._"
         )
         await inter.edit_original_response(
             view=None,
@@ -82,7 +82,7 @@ async def query_initial_rating(
     
     except asyncio.TimeoutError:
         try:
-            desc = "You didn't respond in time!"
+            desc = f"**⚠️{EM}|{EM}**You didn't respond in time!"
             await inter.edit_original_response(
                 view=None,
                 embed=embed_neutral(description=desc)

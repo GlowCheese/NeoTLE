@@ -41,7 +41,8 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
                     name=rank.title,
                     colour=disnake.Colour(rank.color_embed)
                 )
-            await inter.send(embed=embed_success(description="Roles created successfully."))
+            desc = f"**ℹ️{EM}|{EM}**Roles created successfully."
+            await inter.send(embed=embed_success(description=desc))
         except Exception as e:
             embeds = [embed_alert(description=str(e))]
             await inter.send(embeds=embeds)
@@ -59,14 +60,17 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             missing_role = await update_members_role(inter.guild, guild_users)
             if missing_role:
                 embeds: list[disnake.Embed] = []
-                embeds.append(embed_alert(description=f'Role `{missing_role}` is missing in this server.'))
-                desc = f'**Hint:** Use </meta createrole:1124243514037911633> to create missing roles!'
+                desc = f"**⚠️{EM}|{EM}**Role `{missing_role}` is missing in this server."
+                embeds.append(embed_alert(description=desc))
+                desc = f"**ℹ️{EM}|{EM}Hint:** Use `/meta createrole` to create missing roles!"
                 embeds.append(embed_neutral(description=desc))
                 await inter.send(embeds=embeds, ephemeral=True)
             else:
-                await inter.send(embed=embed_success(description="Roles updated successfully!"))
+                desc = f"**ℹ️{EM}|{EM}**Roles updated successfully!"
+                await inter.send(embed=embed_success(description=desc))
         except Exception as e:
-            embeds = [embed_alert(description=str(e))]
+            log_error(logger, "Exception raised in roleupdate command.", e)
+            embeds = [embed_alert(description=f"**⛔{EM}|**{e}")]
             await inter.send(embeds=embeds)
 
     @meta.sub_command(description = 'Is NeoTLE up?')

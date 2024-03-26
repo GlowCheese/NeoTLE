@@ -185,7 +185,7 @@ def duel_register(fun):
         if has_duelist(inter.author.id):
             return await fun(self, inter, *args, **kwargs)
         if inter.author.id in _active:
-            msg = "Another duel registration is already running for you!"
+            msg = f"**⚠️{EM}|{EM}**Another duel registration is already running for you!"
             await inter.send(embed=embed_alert(description=msg), ephemeral=True)
         else:
             _active.add(inter.author.id)

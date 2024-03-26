@@ -127,8 +127,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         msg1 = await challenger.send(embed=embed1)
         msg2 = await challengee.send(embed=embed2)
 
-        view1 = disnake.ui.View(timeout=40)
-        view2 = disnake.ui.View(timeout=40)
+        view1 = disnake.ui.View(timeout=120)
+        view2 = disnake.ui.View(timeout=120)
         ready_button1 = disnake.ui.Button(
             emoji="✅", label="Ready",
             style=disnake.ButtonStyle.green
@@ -186,7 +186,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             duo.update_status(challenger.id, "Cancelled")
             await msg1.edit(view=None)
             await msg2.edit(view=None)
-            desc = "One of the players didn't ready in time!"
+            desc = f"**ℹ️{EM}|{EM}**One of the players didn't ready in time!"
             embed = embed_neutral(description=desc)
             embed.set_author(name="Match Cancelled!", icon_url=self.bot.user.display_avatar)
             await challenger.send(embed=embed, view=None)
@@ -214,8 +214,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         except Exception as e:
             duo.update_status(challenger.id, "Cancelled")
             desc = (
-                "Failed to prepare problems! If the error persists, please"
-                " contact the bot owner (@glowcheese) to report the issue."
+                f"**⛔{EM}|{EM}**Failed to prepare problems! If the error persists"
+                ", please contact the bot owner (@glowcheese) to report the issue."
             )
             log_error(logger, "Failed to prepare problems!", e)
             await challenger.send(embed=embed_alert(description=desc))
@@ -382,9 +382,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         duo.update_duelist(challenger.id, delta=delta1, result=status)
         duo.update_duelist(challengee.id, delta=delta2, result=status2)
 
-        draw_desc = "The duel has ended in a draw! :handshake:"
-        win_desc = "Congrats! You have bested `{0}` in a duel! :trophy:"
-        loss_desc = "Aww man! `{0}` has bested you in a duel! :cry:"
+        draw_desc = f"**🤝{EM}|{EM}**The duel has ended in a draw!"
+        win_desc = f"**🏆{EM}|{EM}**Congrats! You have bested `{0}` in a duel!"
+        loss_desc = f"**😢{EM}|{EM}**Aww man! `{0}` has bested you in a duel!"
 
         if status == "Win":
             await challenger.send(embed=embed_success(
@@ -415,8 +415,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         await inter.response.defer()
 
         embed = embed_neutral(description=(
-            "This command will reset your duel rating.\n"
-            "Are you sure you want to proceed?"
+            f"**ℹ️{EM}|{EM}**This command will reset your "
+            "duel rating.\nAre you sure you want to proceed?"
         ))
 
         view = disnake.ui.View(timeout=60)
@@ -469,7 +469,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             opponent = await self.bot.getch_user(log['challenger'])
 
         desc = f"{inter.author.mention} has offered a draw!"
-        embed = embed_random(description=desc)
+        embed = embed_random(description=f"desc")
         message = await opponent.send(embed=embed, delete_after=110)
 
         view = disnake.ui.View(timeout=120)
@@ -504,9 +504,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                     pass
                 await self._duel_end(inter.author, opponent, "Draw")
             else:
-                embed = embed_neutral(description="Draw declined!")
+                embed = embed_neutral(description=f"**ℹ️{EM}|{EM}**Draw declined!")
                 await message.edit(embed=embed, view=None)
-                embed.description="Draw declined by your opponent!"
+                embed.description=f"**ℹ️{EM}|{EM}**Draw declined by your opponent!"
                 await inter.author.send(embed=embed)
                 
             accept_button.disabled = True
@@ -561,7 +561,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 raise OrdinaryWarning("This duel has already ended!")
 
             if button_inter.component.custom_id == confirm_button.custom_id:
-                desc = "You resigned! The match has ended."
+                desc = f"**🏳️{EM}|{EM}**You resigned! The match has ended."
                 embed = embed_neutral(description=desc)
                 try:
                     await inter.edit_original_response(embed=embed, view=None)
@@ -575,7 +575,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 else:
                     await self._duel_end(opponent, inter.author, "Win")
             else:
-                embed = embed_neutral(description="Resignation cancelled!")
+                desc = f"**⛔{EM}|{EM}**Resignation cancelled!"
+                embed = embed_neutral(description=desc)
                 await inter.edit_original_response(embed=embed, view=None)
             confirm_button.disabled = True
 
@@ -602,10 +603,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             has_changed = await self._duel_refresh(opponent, inter.author)
 
         if has_changed:
-            desc = "Duel status has been updated!"
+            desc = f"**ℹ️{EM}|{EM}**Duel status has been updated!"
             embed = embed_success(description=desc)
         else:
-            desc = "No change in duel status."
+            desc = f"**ℹ️{EM}|{EM}**No change in duel status."
             embed = embed_neutral(description=desc)
 
         await inter.send(embed=embed, ephemeral=True)
@@ -631,7 +632,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         async def accept_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
 
-            desc = "Challenge accepted! Check your DMs."
+            desc = f"**✅{EM}|{EM}**Challenge accepted! Check your DMs."
             await inter.edit_original_response(
                 None, view=None,
                 embed=embed_success(description=desc)
@@ -644,7 +645,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             await button_inter.response.defer()
             duo.update_status(inter.author.id, "Cancelled")
 
-            desc = "Challenge declined!"
+            desc = f"**ℹ️{EM}|{EM}**Challenge declined!"
             await inter.edit_original_response(
                 None, view=None,
                 embed=embed_neutral(description=desc)
@@ -677,14 +678,17 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             duo.update_status(inter.author.id, "Cancelled")
             await inter.edit_original_response(
                 embed=embed_neutral(description=(
-                    "Challenge has been cancelled\nbecause"
-                    f"{opponent.mention} didn't ready in time!"
+                    f"**⚠️{EM}|{EM}**Challenge has been cancelled\n"
+                    f"because {opponent.mention} didn't ready in time!"
                 )), content=None, view=None
             )
 
 
     async def _duel_matchmaking(self, inter: disnake.ApplicationCommandInteraction, mode: str):
         await inter.send(inter.author.mention)
+
+        owner = await self.bot.getch_user(self.bot.owner_id)
+        await owner.send(f"{owner.mention}, someone has started a {mode} matchmaking!")
         
         author = inter.author
         desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
@@ -760,7 +764,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         Parameters
         ----------
         mode: Gamemode of the challenge (default is `classic`).
-        opponent: Mention the user you want to challenge.
+        opponent: Mention the member you want to challenge.
         """
 
         await inter.author.create_dm()
@@ -780,7 +784,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
     @duel.sub_command(description="Show recent duel history")
     async def recent(self, inter: disnake.ApplicationCommandInteraction,
-                     duelist: disnake.Member = None):
+                     duelist: disnake.User = None):
         await inter.response.defer()
 
         if not duelist: duelist = inter.author
@@ -811,12 +815,12 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             pages.append(embed_random(description=content))
 
         message = await inter.original_response()
-        await paginate(inter.author, message, pages)
+        await paginate(inter.author.id, message, pages)
 
 
     @duel.sub_command(description="Show duelist profile")
     async def profile(self, inter: disnake.ApplicationCommandInteraction,
-                      duelist: disnake.Member = None):
+                      duelist: disnake.User = None):
         """
         Parameters
         ----------

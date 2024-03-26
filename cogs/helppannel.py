@@ -100,7 +100,7 @@ class Help(commands.Cog):
             pages.append(embed)
 
         await inter.edit_original_response("Please wait...", view=None)
-        await paginate(inter.author, await inter.original_response(), pages)
+        await paginate(inter.author.id, await inter.original_response(), pages)
         await inter.edit_original_response("")
 
 def setup(bot: commands.AutoShardedInteractionBot):

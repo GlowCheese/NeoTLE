@@ -144,7 +144,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
         await inter.edit_original_response(title)
         pages = self._make_contest_pages(contests, pytz.timezone(zone))
-        await paginate(inter.author, await inter.original_response(), pages)
+        await paginate(inter.author.id, await inter.original_response(), pages)
 
     async def _verify_reminder_settings(self, inter, channel: disnake.TextChannel, role):
         err = None
@@ -211,8 +211,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
         await inter.edit_original_response(
             embed=embed_success(description=(
-                "Contest reminder has successfully been created!"
-                "\nType `/remind settings` to show current settings."                                           
+                f"**ℹ️{EM}|{EM}**Contest reminder has successfully been "
+                "created!\nType `/remind settings` to show current settings."                                           
             ))
         )
 
@@ -248,9 +248,10 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         await inter.response.defer()
 
         reminder.remove(inter.guild.id)
-        await inter.edit_original_response(embed=embed_success(
-            description='Contest reminder has been disabled for this server.'
-        ))
+        await inter.send(embed=embed_success(description=(
+            f"**ℹ️{EM}|{EM}**Contest reminder "
+            "has been disabled for this server."
+        )))
         Remind._reschedule_tasks(inter.guild.id)
 
     @remind.sub_command(description="Set the server\'s timezone")
@@ -269,7 +270,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             reminder.update_timezone(inter.guild.id, timezone)
             await inter.edit_original_response(
                 embed=embed_success(description=(
-                    f'Succesfully set the server timezone to `{timezone}`'
+                    f'**ℹ️{EM}|{EM}**Succesfully set the server timezone to `{timezone}`'
                 ))
             )
 
@@ -406,7 +407,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             icon_url = self.bot.user.display_avatar,
             text = f"Fetched {cache_age} ago"
         )
-        await paginate(inter.author, await inter.original_response(), pages, [embed])
+        await paginate(inter.author.id, await inter.original_response(), pages, [embed])
 
     def _make_standings_pages(self, contest: Contest, indices: list[str], standings: list[RanklistRow], deltas=None):
         standings_chunks = chunkify(standings, 10)

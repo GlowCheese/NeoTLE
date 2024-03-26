@@ -22,7 +22,9 @@ def user_guard(*, group, msg=None):
             userid = inter.author.id
             if userid in active:
                 if msg is not None:
-                    await inter.send(embed=embed_alert(description=msg), delete_after=7, ephemeral=True)
+                    await inter.send(embed=embed_alert(
+                        description=f"**⚠️{EM}|{EM}**{msg}"
+                    ), delete_after=7, ephemeral=True)
                 return
             active.add(userid)
             try:
@@ -49,8 +51,10 @@ def is_admin(fun):
             or inter.author.guild_permissions.administrator
         ):
             return await fun(self, inter, *args, **kwargs)
-        desc="You must be an `Administrator` to use this command!"
-        await inter.send(embed=embed_alert(description=desc), ephemeral=True)
+        await inter.send(embed=embed_alert(description=(
+            f"**⚠️{EM}|{EM}**You don't have "
+            "`Administrator` permission to use this command!"
+        )), ephemeral=True)
     return f
 
 
@@ -64,9 +68,11 @@ def is_owner(message: str = None):
         async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
             if await self.bot.is_owner(inter.author):
                 return await fun(self, inter, *args, **kwargs)
-            desc = "You must be my owner to use this command 🤨"
+            desc = f"**⚠️{EM}|{EM}**You must be my owner to use this command 🤨"
             embeds = [embed_alert(description=desc)]
-            if message: embeds.append(embed_neutral(description=message))
+            if message:
+                message = f"**ℹ️{EM}|{EM}**{message}"
+                embeds.append(embed_neutral(description=message))
             await inter.send(embeds=embeds, ephemeral=True)
         return f
     return guard

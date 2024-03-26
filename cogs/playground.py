@@ -123,7 +123,10 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         problems.difference_update(blacklist)
         problems = list(problems)
         random.shuffle(problems)
-        problems = list(enumerate(problems, 1))
+        
+        if not (problems := list(enumerate(problems, 1))):
+            desc = "Spectacular! Currently you have no problem to upsolve!"
+            return await inter.send(embed=embed_success(description=desc))
         
         embeds = []
         size = len(problems)
@@ -137,7 +140,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             embed.set_footer(text=f"You have {size} problems to upsolve.")
             embeds.append(embed)
 
-        await paginate(inter.author, await inter.original_response(), embeds)
+        await paginate(inter.author.id, await inter.original_response(), embeds)
 
 
     @commands.slash_command(description = "Stalk a user")
@@ -161,8 +164,8 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         submissions = await cf_api.user.status(handle, args=f"{args} {period} +ac +unique")
 
         if not submissions:
-            await inter.send(embed=embed_alert(description=f'User `{handle}` doesn\'t have any submission.'))
-            return
+            desc = f"User `{handle}` doesn't have any submission."
+            raise OrdinaryWarning(description=desc)
         
         if hardest:
             submissions.sort(
@@ -187,7 +190,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await inter.edit_original_response(
             content=f'{title} solved problems by `{handle}`'
         )
-        await paginate(inter.author, await inter.original_response(), pages)
+        await paginate(inter.author.id, await inter.original_response(), pages)
 
     
     @commands.slash_command(description="Create mashup contest.")

@@ -175,7 +175,6 @@ class userdat:
         except KeyError:
             if userid is not None:
                 raise NoHandleSet(userid)
-            return None
 
     @staticmethod
     def set_handle(userid: int, cfuser: User):

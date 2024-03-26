@@ -83,13 +83,13 @@ async def gitgud_fail(userid: int, cfuser: User, prob: Problem, tag: str) -> lis
     return embeds
 
 
-async def stats_table(member: disnake.Member) -> str:
-    stats = gg.fetch(member.id)['statistics']
+async def stats_table(user: disnake.User) -> str:
+    stats = gg.fetch(user.id)['statistics']
     assert isinstance(stats, dict)
 
     stats = list(stats.items())
     stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
-    wins = [x for x in gitlog.fetch_logs(member.id, "Ok")]
+    wins = [x for x in gitlog.fetch_logs(user.id, "Ok")]
 
     matrix = []
     for tag, x in stats:
@@ -106,7 +106,7 @@ async def stats_table(member: disnake.Member) -> str:
 
     titles = ['Tag', 'Rating', 'Streak', 'Total Wins']
     if matrix: return tableblock(titles, matrix, '^^^^', '<<<<')
-    else: return f"User `{member.name}` has not solved any challenge."
+    else: return f"User `{user.name}` has not solved any challenge."
 
 
 class Gitgud(commands.Cog, description = "Challenge yourself to become better!"):
@@ -120,8 +120,8 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         await inter.response.defer()
 
         embed = embed_neutral(description=(
-            "This command will reset your gitgud rating.\n"
-            "Are you sure you want to proceed?"
+            f"**ℹ️{EM}|{EM}**This command will reset your "
+            "gitgud rating.\nAre you sure you want to proceed?"
         ))
 
         view = disnake.ui.View(timeout=60)
@@ -162,7 +162,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
     @commands.slash_command(description="Start a coding challenge.")
     @gg.gitgud_register
-    @user_guard(group="gitgud", msg="You used this command twice in a row, did you? 🤨")
+    @user_guard(group="gitgud", msg="You used this command twice in a row, didn't you? 🤨")
     async def gitgud(
         self, inter: disnake.ApplicationCommandInteraction,
         tag: commands.option_enum(GITGUD_TAGS) = None, # type: ignore
@@ -220,9 +220,10 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         @interaction_check(inter.author.id)
         async def cancel_callback(button_inter: disnake.MessageInteraction):
             await button_inter.response.defer()
+            desc = f"**ℹ️{EM}|{EM}**Challenge has been cancelled."
             await inter.edit_original_response(
                 view=None, content=None,
-                embed=embed_neutral(description="Challenge has been cancelled.")
+                embed=embed_neutral(description=desc)
             )
             cancel_button.disabled = True
         cancel_button.callback = cancel_callback
@@ -282,7 +283,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
             embeds = await gitgud_ok(userid, cfuser, prob, tag, finish_time)
             await inter.send(embeds=embeds)
         else:
-            desc = "You have not solved this problem."
+            desc = f"**ℹ️{EM}|{EM}**You have not solved this problem!"
             await inter.send(embed=embed_alert(description=desc))
 
 
@@ -304,21 +305,21 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
 
 
     @commands.slash_command(description="Show your gitgud history.")
-    async def gitlog(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
+    async def gitlog(self, inter: disnake.ApplicationCommandInteraction, user: disnake.User = None):
         """
         Parameters
         ----------
-        member: Show gitgud history of this member.
+        user: Show gitgud history of this user.
         """
         await inter.response.defer()
 
-        # fetch member informations
-        if not member: member = inter.author
-        if not gg.has_user(member.id):
-            raise OrdinaryWarning(f"{member.mention} is not a gitgudder!")
+        # fetch user informations
+        if not user: user = inter.author
+        if not gg.has_user(user.id):
+            raise OrdinaryWarning(f"{user.mention} is not a gitgudder!")
 
-        invoker = member.mention
-        if not (history := gitlog.fetch_logs(member.id)):
+        invoker = user.mention
+        if not (history := gitlog.fetch_logs(user.id)):
             raise OrdinaryWarning(f"{invoker} haven't taken any challenge.")
 
         # reformat informations
@@ -338,26 +339,26 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         ]
 
         # show pages
-        await inter.edit_original_response(f"Gitgud history of `{member.name}`")
-        await paginate(inter.author, await inter.original_response(), pages)
+        await inter.edit_original_response(f"Gitgud history of `{user.name}`")
+        await paginate(inter.author.id, await inter.original_response(), pages)
 
 
     @commands.slash_command(description="Show your gitgud statistics.")
-    async def gitstats(self, inter: disnake.ApplicationCommandInteraction, member: disnake.Member = None):
+    async def gitstats(self, inter: disnake.ApplicationCommandInteraction, user: disnake.User = None):
         """
         Parameters
         ----------
-        member: Show gitgud statistics of this member.
+        user: Show gitgud statistics of this user.
         """
         
         await inter.response.defer()
-        if not member: member = inter.author
-        if not gg.has_user(member.id):
-            raise OrdinaryWarning(f"{member.mention} is not a gitgudder!")
+        if not user: user = inter.author
+        if not gg.has_user(user.id):
+            raise OrdinaryWarning(f"{user.mention} is not a gitgudder!")
 
         await inter.send(embed=embed_cheese(
-            description=await stats_table(member)
-        ), content=f"Gitgud statistics of `{member.name}`")
+            description=await stats_table(user)
+        ), content=f"Gitgud statistics of `{user.name}`")
 
 
 

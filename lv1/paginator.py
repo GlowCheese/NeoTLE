@@ -40,7 +40,7 @@ def tableblock(titles: list, matrix: list[list],
 """ ================================================= """
 
 async def paginate(
-    author: disnake.Member,
+    author_id: int,
     message: disnake.Message,
     pages: list[disnake.Embed],
     extras: list[disnake.Embed] = []
@@ -71,23 +71,23 @@ async def paginate(
     # if only 1 page appears
     # skip reaction paging
 
-    @interaction_check(author.id)
+    @interaction_check(author_id)
     async def show_first(_):
         await _.response.defer()
         await show_page(1)
 
-    @interaction_check(author.id)
+    @interaction_check(author_id)
     async def show_last(_):
         await _.response.defer()
         await show_page(size)
 
-    @interaction_check(author.id)
+    @interaction_check(author_id)
     async def show_prev(_):
         await _.response.defer()
         if current_index == 1: return
         await show_page(current_index - 1)
 
-    @interaction_check(author.id)
+    @interaction_check(author_id)
     async def show_next(_):
         await _.response.defer()
         if current_index == size: return
