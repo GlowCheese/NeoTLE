@@ -382,9 +382,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         duo.update_duelist(challenger.id, delta=delta1, result=status)
         duo.update_duelist(challengee.id, delta=delta2, result=status2)
 
-        draw_desc = f"**🤝{EM}|{EM}**The duel has ended in a draw!"
-        win_desc = f"**🏆{EM}|{EM}**Congrats! You have bested `{0}` in a duel!"
-        loss_desc = f"**😢{EM}|{EM}**Aww man! `{0}` has bested you in a duel!"
+        draw_desc = f"🤝{EM}The duel has ended in a draw!"
+        win_desc  = f"🏆{EM}Congrats! You have bested `{0}` in a duel!"
+        loss_desc = f"😢{EM}Aww man! `{0}` has bested you in a duel!"
 
         if status == "Win":
             await challenger.send(embed=embed_success(
@@ -469,7 +469,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             opponent = await self.bot.getch_user(log['challenger'])
 
         desc = f"{inter.author.mention} has offered a draw!"
-        embed = embed_random(description=f"desc")
+        embed = embed_random(description=desc)
         message = await opponent.send(embed=embed, delete_after=110)
 
         view = disnake.ui.View(timeout=120)
