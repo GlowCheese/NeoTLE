@@ -70,6 +70,8 @@ def is_owner(message: str = None):
                 return await fun(self, inter, *args, **kwargs)
             desc = f"**⚠️{EM}|{EM}**You must be my owner to use this command 🤨"
             embeds = [embed_alert(description=desc)]
+            
+            nonlocal message
             if message:
                 message = f"**ℹ️{EM}|{EM}**{message}"
                 embeds.append(embed_neutral(description=message))
