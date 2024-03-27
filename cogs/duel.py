@@ -112,23 +112,16 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     @commands.Cog.listener()
     async def on_message(self, message: disnake.Message):
         author = message.author
-
-        # do not response if the message
-        # isn't DMs, or from the bot itself
-        if message.author.bot or message.guild: return
-
-        if not duo.has_duelist(author.id): return
-        log = duo.fetch_last_log(author.id)
         try:
-            # do not response if the sender
-            # doesn't have ongoing challenge
-            assert log["status"] == "Ongoing"
-        except:
-            return
+            assert message.content != ""         # content not empty
+            assert not message.author.bot        # not message from the bot
+            assert message.guild != None         # message must come from DMs
+            assert duo.has_duelist(author.id)
+            log = duo.fetch_last_log(author.id)
+            assert log["status"] == "Ongoing"    # sender has an ongoing duel
 
-        opponent = author.id ^ log["challenger"] ^ log["challengee"]
-        if not (opponent := await self.bot.getch_user(opponent)): return
-        try:
+            opponent = author.id ^ log["challenger"] ^ log["challengee"]
+            if not (opponent := await self.bot.getch_user(opponent)): return
             await opponent.send(f"> **{author.name}: ** {message.content}")
             await author.send("Message sent to your opponent!", delete_after=3)
         except:
