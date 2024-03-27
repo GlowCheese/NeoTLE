@@ -108,6 +108,32 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         duo.cancel_all_pending_logs()
         duo.matching_task = asyncio.create_task(duo.matching_loop())
 
+    
+    @commands.Cog.listener()
+    async def on_message(self, message: disnake.Message):
+        author = message.author
+
+        # do not response if the message
+        # isn't DMs, or from the bot itself
+        if message.author.bot or message.guild: return
+
+        if not duo.has_duelist(author.id): return
+        log = duo.fetch_last_log(author.id)
+        try:
+            # do not response if the sender
+            # doesn't have ongoing challenge
+            assert log["status"] == "Ongoing"
+        except:
+            return
+
+        opponent = author.id ^ log["challenger"] ^ log["challengee"]
+        if not (opponent := await self.bot.getch_user(opponent)): return
+        try:
+            await opponent.send(f"> **{author.name}: ** {message.content}")
+            await author.send("Message sent to your opponent!", delete_after=3)
+        except:
+            return
+
 
     async def _duel_get_ready(self, challenger: disnake.User, mode: str):
         log = duo.fetch_last_log(challenger.id)
@@ -186,7 +212,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             duo.update_status(challenger.id, "Cancelled")
             await msg1.edit(view=None)
             await msg2.edit(view=None)
-            desc = f"**ℹ️{EM}|{EM}**One of the players didn't ready in time!"
+            desc = f"One of the players didn't ready in time!"
             embed = embed_neutral(description=desc)
             embed.set_author(name="Match Cancelled!", icon_url=self.bot.user.display_avatar)
             await challenger.send(embed=embed, view=None)
@@ -382,9 +408,9 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         duo.update_duelist(challenger.id, delta=delta1, result=status)
         duo.update_duelist(challengee.id, delta=delta2, result=status2)
 
-        draw_desc = f"🤝{EM}The duel has ended in a draw!"
-        win_desc  = f"🏆{EM}Congrats! You have bested `{0}` in a duel!"
-        loss_desc = f"😢{EM}Aww man! `{0}` has bested you in a duel!"
+        draw_desc = f"🤝{EM}" + "The duel has ended in a draw!"
+        win_desc  = f"🏆{EM}" + "Congrats! You have bested `{0}` in a duel!"
+        loss_desc = f"😢{EM}" + "Aww man! `{0}` has bested you in a duel!"
 
         if status == "Win":
             await challenger.send(embed=embed_success(
@@ -463,11 +489,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
         
-        if inter.author.id == log['challenger']:
-            opponent = await self.bot.getch_user(log['challengee'])
-        else:
-            opponent = await self.bot.getch_user(log['challenger'])
-
+        opponent = await self.bot.getch_user(
+            inter.author.id ^ log["challenger"] ^ log["challengee"]
+        )
+        
         desc = f"{inter.author.mention} has offered a draw!"
         embed = embed_random(description=desc)
         message = await opponent.send(embed=embed, delete_after=110)
@@ -528,11 +553,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     async def resign(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
-        
-        if inter.author.id == log['challenger']:
-            opponent = await self.bot.getch_user(log['challengee'])
-        else:
-            opponent = await self.bot.getch_user(log['challenger'])
+
+        opponent = await self.bot.getch_user(
+            inter.author.id ^ log["challenger"] ^ log["challengee"]
+        )
 
         desc = "Are you sure you want to resign?"
         embed = embed_random(description=desc)
@@ -561,7 +585,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 raise OrdinaryWarning("This duel has already ended!")
 
             if button_inter.component.custom_id == confirm_button.custom_id:
-                desc = f"**🏳️{EM}|{EM}**You resigned! The match has ended."
+                desc = f"You resigned! The match has ended."
                 embed = embed_neutral(description=desc)
                 try:
                     await inter.edit_original_response(embed=embed, view=None)
@@ -570,12 +594,12 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                     await opponent.send(embed=embed)
                 except:
                     pass
-                if inter.author.id == log['challenger']:
+                if inter.author.id == log["challenger"]:
                     await self._duel_end(inter.author, opponent, "Loss")
                 else:
                     await self._duel_end(opponent, inter.author, "Win")
             else:
-                desc = f"**⛔{EM}|{EM}**Resignation cancelled!"
+                desc = f"**ℹ️{EM}|{EM}**Resignation cancelled!"
                 embed = embed_neutral(description=desc)
                 await inter.edit_original_response(embed=embed, view=None)
             confirm_button.disabled = True
@@ -595,11 +619,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
 
-        if inter.author.id == log['challenger']:
-            opponent = await self.bot.getch_user(log['challengee'])
+        if inter.author.id == log["challenger"]:
+            opponent = await self.bot.getch_user(log["challengee"])
             has_changed = await self._duel_refresh(inter.author, opponent)
         else:
-            opponent = await self.bot.getch_user(log['challenger'])
+            opponent = await self.bot.getch_user(log["challenger"])
             has_changed = await self._duel_refresh(opponent, inter.author)
 
         if has_changed:
@@ -687,10 +711,11 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     async def _duel_matchmaking(self, inter: disnake.ApplicationCommandInteraction, mode: str):
         await inter.send(inter.author.mention)
 
-        owner = await self.bot.getch_user(self.bot.owner_id)
-        await owner.send(f"{owner.mention}, someone has started a {mode} matchmaking!")
+        if (author := inter.author).id != self.bot.owner_id:
+            owner = await self.bot.getch_user(self.bot.owner_id)
+            await owner.send(f"{owner.mention}, someone has "
+                             f"started a {mode} matchmaking!")
         
-        author = inter.author
         desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
         embed = embed_random(description=desc)
         embed.set_author(
