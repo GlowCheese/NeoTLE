@@ -115,7 +115,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         try:
             assert message.content != ""         # content not empty
             assert not message.author.bot        # not message from the bot
-            assert message.guild != None         # message must come from DMs
+            assert message.guild == None         # message must come from DMs
             assert duo.has_duelist(author.id)
             log = duo.fetch_last_log(author.id)
             assert log["status"] == "Ongoing"    # sender has an ongoing duel
