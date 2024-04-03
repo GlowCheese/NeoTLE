@@ -22,7 +22,7 @@ class duelist:
             for j in range(i+1, len(data)):
                 if data[i]["rank"] != data[j]["rank"]:
                     data[j]["rank"] -= 1
-            data.pop(i)
+            data.pop(i); break
         data.append({"userid": userid, "elo": elo, "tot": tot})
         
         i = len(data) - 1
@@ -51,7 +51,7 @@ class duelist:
     @staticmethod
     @tasks.loop(minutes=10)
     async def self_cache():
-        titles = ["Top", "Rating", "Duelist", "Total"]
+        titles = ["Top", "Elo", "Duelist", "Total"]
         async def get_user(x):
             return await bot.getch_user(x["userid"])
 
