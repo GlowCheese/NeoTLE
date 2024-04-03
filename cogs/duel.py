@@ -132,8 +132,12 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     async def _duel_get_ready(self, challenger: disnake.User, mode: str):
         log = duo.fetch_last_log(challenger.id)
         challengee = await self.bot.getch_user(log['challengee'])
+
         challenger_cf = userdat.get(userid=challenger.id)
+        challenger_cf = f"{challenger_cf.handle} ({challenger_cf.rating})"
+
         challengee_cf = userdat.get(userid=challengee.id)
+        challengee_cf = f"{challengee_cf.handle} ({challengee_cf.rating})"
 
         ready_msg = "Ready :white_check_mark:"
         waiting_msg = "Waiting <a:Loading:1203230894782160936>"
@@ -142,8 +146,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed.add_field("You", waiting_msg)
         embed.set_author(name="Match Found!", icon_url=self.bot.user.display_avatar)
 
-        embed1=embed.copy().add_field(f"{challengee_cf.handle} ({challengee_cf.rating})", waiting_msg)
-        embed2=embed.copy().add_field(f"{challenger_cf.handle} ({challenger_cf.rating})", waiting_msg)
+        embed1=embed.copy().add_field(challengee_cf, waiting_msg)
+        embed2=embed.copy().add_field(challenger_cf, waiting_msg)
         msg1 = await challenger.send(embed=embed1)
         msg2 = await challengee.send(embed=embed2)
 
@@ -167,14 +171,14 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 ready_button1.disabled = True
                 view1.clear_items().add_item(ready_button1)
                 embed1.set_field_at(0, "You", ready_msg)
-                embed2.set_field_at(1, challenger_handle, ready_msg)
+                embed2.set_field_at(1, challenger_cf, ready_msg)
                 await msg1.edit(embed=embed1, view=view1)
                 await msg2.edit(embed=embed2, view=view2)
             else:
                 ready_button2.disabled = True
                 view2.clear_items().add_item(ready_button2)
                 embed2.set_field_at(0, "You", ready_msg)
-                embed1.set_field_at(1, challengee_handle, ready_msg)
+                embed1.set_field_at(1, challengee_cf, ready_msg)
                 await msg2.edit(embed=embed2, view=view2)
                 await msg1.edit(embed=embed1, view=view1)
 

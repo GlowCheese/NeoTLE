@@ -60,6 +60,6 @@ class duelist:
         
         leaderboard = duelist.leaderboard = []
         for chunk in chunkify(fixed, 10):
-            table = tableblock(titles, chunk, "^^^^", ">><<")
+            table = tableblock(titles, chunk, "^>^^", ">><<")
             leaderboard.append(embed_random(description=table))
 
