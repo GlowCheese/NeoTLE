@@ -18,7 +18,7 @@ def maketable(titles: list[str], matrix: list[list[str]],
         result: str = ""
         for i, x in enumerate(line):
             result += f"{x:{align[i]}{maxlen[i]}}  "
-        return result + "\n"
+        return result.rstrip() + "\n"
 
     result = makeline(titles, header_style)
     result += makeline(['-' * x for x in maxlen], body_style)
@@ -32,7 +32,8 @@ def tableblock(titles: list, matrix: list[list],
     body_style = body_style or header_style
     titles = [str(x) for x in titles]
     matrix = [[str(x) for x in row] for row in matrix]
-    return f"```yaml\n{maketable(titles, matrix, header_style, body_style)}```"
+    table = maketable(titles, matrix, header_style, body_style)
+    return f"```yaml\n" + table + "```" + "‎ " * 158
 
 
 """ ================================================= """

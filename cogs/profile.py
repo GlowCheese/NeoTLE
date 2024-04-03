@@ -199,14 +199,14 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             )
             
         users.sort(key=lambda user: user[1].rating, reverse=True)
-        users = users[:150]
+        users = users[:100]
 
         titles = ["#", "Username", "Handle", "Rating"]
         fixed = [
             [i+1, x[0].name, x[1].handle, x[1].ratingrank]
             for i, x in enumerate(users)
         ]
-        chunks: list[list[list[str]]] = chunkify(fixed, 15)
+        chunks: list[list[list[str]]] = chunkify(fixed, 10)
 
         pages: list[disnake.Embed] = [
             embed_cheese(description=tableblock(titles, chunk, ">^^^", "><<<"))

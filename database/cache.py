@@ -331,10 +331,6 @@ class ranklistdat:
 
     @staticmethod
     async def generate(contest_id: int) -> Ranklist:
-        if contest_id in ranklistdat._index:
-            idx = ranklistdat._index[contest_id]
-            return ranklistdat._ranklists[idx]
-
         try:
             contest, problems, standings = \
                 await cf_api.contest.standings(contest_id)

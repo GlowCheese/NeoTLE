@@ -341,7 +341,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                 )
 
         if contest_id:
-            ranklist = await ranklistdat.generate(contest_id)
+            ranklist = await ranklistdat.get(contest_id)
         else:
             try:
                 ranklist = ranklistdat.top()

@@ -3,6 +3,7 @@ import atexit
 import sqlite3
 
 from lv0 import *
+from database import top
 from lv1.wrapper import *
 from ast import literal_eval
 from database import _client
@@ -51,6 +52,22 @@ _conn.execute("""
 #     Caching data from Firestore    #
 #------------------------------------#
 
+for doc in duellog.get():
+    data = doc.to_dict()
+    if data["status"] == "Cancelled":
+        doc.reference.delete()
+        continue
+    if data["status"] != "Ongoing" and "problems" in data:
+        data.pop("problems")
+        doc.reference.update({"problems": firestore.DELETE_FIELD})
+
+    problems = str(data["problems"]) if "problems" in data else None
+    finish_time = str(data["finish_time"]) if "finish_time" in data else None
+    _conn.execute("""
+        INSERT OR REPLACE INTO duellog (id, challenger, challengee, mode, issue_time, finish_time, status, problems)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (doc.id, str(data["challenger"]), str(data["challengee"]), data["mode"], str(data["issue_time"]), finish_time, data["status"], problems))
+
 for doc in duelist.get():
     data = doc.to_dict()
 
@@ -68,21 +85,9 @@ for doc in duelist.get():
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (doc.id, data["elo"], data["max_elo"], data["wins"], data["losses"], data["draws"], data["streak"], data["best_streak"], logs))
 
-for doc in duellog.get():
-    data = doc.to_dict()
-    if data["status"] == "Cancelled":
-        doc.reference.delete()
-        continue
-    if data["status"] != "Ongoing" and "problems" in data:
-        data.pop("problems")
-        doc.reference.update({"problems": firestore.DELETE_FIELD})
+    if data["wins"]: top.duelist.add(int(doc.id), data["elo"], data["wins"])
 
-    problems = str(data["problems"]) if "problems" in data else None
-    finish_time = str(data["finish_time"]) if "finish_time" in data else None
-    _conn.execute("""
-        INSERT OR REPLACE INTO duellog (id, challenger, challengee, mode, issue_time, finish_time, status, problems)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, str(data["challenger"]), str(data["challengee"]), data["mode"], str(data["issue_time"]), finish_time, data["status"], problems))
+top.duelist.self_cache.start()
 
 
 #-----------------#
@@ -145,16 +150,16 @@ def update_duelist(
     info.pop('total')
 
     if result == "Win":
-        info['wins'] += 1
-        info['streak'] += 1
+        info["wins"] += 1
+        info["streak"] += 1
     if result == "Loss":
-        info['losses'] += 1
-        info['streak'] = 0
+        info["losses"] += 1
+        info["streak"] = 0
     if result == "Draw":
-        info['draws'] += 1
-    info['elo'] += delta
-    info['max_elo'] = max(info['max_elo'], info['elo'])
-    info['best_streak'] = max(info['best_streak'], info['streak'])
+        info["draws"] += 1
+    info["elo"] += delta
+    info["max_elo"] = max(info["max_elo"], info["elo"])
+    info["best_streak"] = max(info["best_streak"], info["streak"])
 
     duelist.document(str(userid)).update(info)
     _conn.execute("""
@@ -163,14 +168,7 @@ def update_duelist(
         WHERE userid = ?
     """, (info['elo'], info['max_elo'], info['wins'], info['losses'], info['draws'], info['streak'], info['best_streak'], str(userid)))
 
-
-def reset_elo(userid: int, elo: int):
-    duelist.document(str(userid)).update({"elo": elo})
-    _conn.execute("""
-        UPDATE duelist
-        SET elo = ?
-        WHERE userid = ?
-    """, (elo, userid))
+    if delta != 0 and info["wins"]: top.duelist.add(userid, info["elo"], info["wins"])
 
 
 #-----------------------#

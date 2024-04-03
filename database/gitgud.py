@@ -98,13 +98,6 @@ def new_user(userid: int, elo: int):
     """, (str(userid), str({tag: stats for tag in GITGUD_TAGS})))
 
 
-def reset_rating(userid: int, elo: int):
-    all_stats = fetch(userid)['statistics']
-    for stats in all_stats.values():
-        stats["elo"] = elo
-    update_stats(userid, all_stats)
-
-
 def next_tag(userid: int) -> str:
     """
     Return the suggested next tag for specified `userid`.

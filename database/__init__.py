@@ -34,9 +34,13 @@ async def query_initial_rating(
         ),
         title="How do you rate your programming skill?"
     )
+    embed.set_footer(text=(
+        "You CANNOT change your "
+        "initial rating once it is set!"
+    ))
     await inter.edit_original_response(embed=embed, view=None)
 
-    view = disnake.ui.View(timeout=30)
+    view = disnake.ui.View(timeout=20)
     select = disnake.ui.Select()
     for rank in RATED_RANKS[:lim] if lim else RATED_RANKS:
         low = max(800, rank.low)
@@ -62,11 +66,10 @@ async def query_initial_rating(
     select.callback = select_callback
     await inter.edit_original_response(view=view.add_item(select))
 
-    async def waiting_task():
-        while not result: await asyncio.sleep(1)
+    for _ in range(20):
+        await asyncio.sleep(1)
+        if not result: continue
 
-    try:
-        await asyncio.wait_for(waiting_task(), timeout=30)
         rating = max(result.low, 800)
         article = "an" if result.title == "Expert" else "a"
         desc = (
@@ -80,12 +83,13 @@ async def query_initial_rating(
         )
         return result
     
-    except asyncio.TimeoutError:
-        try:
-            desc = f"**⚠️{EM}|{EM}**You didn't respond in time!"
-            await inter.edit_original_response(
-                view=None,
-                embed=embed_neutral(description=desc)
-            )
-        finally:
-            return None
+    try:
+        desc = f"**⚠️{EM}|{EM}**You didn't respond in time!"
+        await inter.edit_original_response(
+            view=None,
+            embed=embed_neutral(description=(desc))
+        )
+    except:
+        pass
+    finally:
+        return None

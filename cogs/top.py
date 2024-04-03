@@ -1,4 +1,5 @@
 from lv0 import *
+from database import top
 from lv1.paginator import *
 from database import gitgud
 from database.cache import userdat
@@ -7,35 +8,38 @@ class Top(commands.Cog, description="Show user leaderboards"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
 
-    # @commands.slash_command(description="Top commands group")
-    # async def top(self, inter: disnake.ApplicationCommandInteraction):
-    #     pass
+    @commands.slash_command(description="Top commands group")
+    async def top(self, inter):
+        pass
 
-    # @top.sub_command(description="Show top users by rating")
-    # async def users(self, inter: disnake.ApplicationCommandInteraction):
-    #     await inter.response.defer()
+    @top.sub_command(description="Show top users by rating")
+    async def rated(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.response.defer()
 
-    #     users = [
-    #         (await self.bot.getch_user(userid), cfuser)
-    #         for userid, cfuser in userdat._users
-    #     ]
+        users = [cfuser for _, cfuser in userdat._users]
+        users.sort(key=lambda x: x.rating, reverse=True)
+        users = users[:100]
 
-    #     users.sort(key=lambda x: x[1].rating, reverse=True)
-    #     users = users[:100]
+        titles = ["#", "Handle", "Rating", "Country"]
+        fixed = [
+            [str(i+1), cf.handle, cf.rating, cf.country]
+            for i, cf in enumerate(users)
+        ]
+        chunks: list[list[list[str]]] = chunkify(fixed, 10)
 
-    #     titles = ["#", "Username", "Handle", "Rating"]
-    #     fixed = [
-    #         [str(i+1), user.name, cf.handle, cf.rating]
-    #         for i, (user, cf) in enumerate(users)
-    #     ]
-    #     chunks: list[list[list[str]]] = chunkify(fixed, 10)
+        pages: list[disnake.Embed] = [
+            embed_cheese(description=tableblock(titles, chunk, ">^^^", "><<<"))
+            for chunk in chunks
+        ]
+        await paginate(inter.author, await inter.original_response(), pages)
+        
 
-    #     pages: list[disnake.Embed] = [
-    #         embed_cheese(description=tableblock(titles, chunk, ">^^^", "><<<"))
-    #         for chunk in chunks
-    #     ]
-    #     await paginate(inter.author, await inter.original_response(), pages, self.bot)
-            
+    @top.sub_command(description="Show top users by DuelRR")
+    async def duelist(self, inter: disnake.ApplicationCommandInteraction):
+        await inter.response.defer()        
+        message = await inter.original_message()
+        embeds = top.duelist.leaderboard.copy()
+        await paginate(inter.author.id, message, embeds)
 
     # @top.sub_command(description="Shop top gitgudders")
     # async def gitgudders(self, inter: disnake.ApplicationCommandInteraction):

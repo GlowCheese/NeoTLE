@@ -1,5 +1,6 @@
 from lv0 import *
 from lv1.guide import *
+from database import top
 from lv1.api_utils import *
 from lv1.paginator import *
 import database.duel as duo
@@ -20,13 +21,14 @@ number_emojis = [
 def rating_change(player, opponent, verdict, mode):
     actual_outcome = (
         1 if verdict == "Win"  else 
-        0.1 if verdict == "Loss" else 0.5
+        0 if verdict == "Loss" else 0.5
     )
     K = 128 if player["total"] < PLACEMENT_DUELS else 32
-    if mode == "tictactoe": K *= 2
+    if mode == "tictactoe": K *= 3
     difference = opponent["elo"] - player["elo"]
     expected_outcome = 1 / (1 + 10**(difference / 400))
-    return int(K * (actual_outcome - expected_outcome))
+    delta = int(K * (actual_outcome - expected_outcome))
+    return max(800 - player["elo"], delta)
 
 async def _send_tictactoe_board(user: disnake.User, log: dict):
     board = [p["solved"] for p in log["problems"]]
@@ -427,52 +429,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     async def duel(self, inter):
         pass
 
-
-    @duel.sub_command(description="Rechoose your duel rating")
-    @duo.duel_register
-    async def reset(self, inter: disnake.ApplicationCommandInteraction):
-        await inter.response.defer()
-
-        embed = embed_neutral(description=(
-            f"**ℹ️{EM}|{EM}**This command will reset your "
-            "duel rating.\nAre you sure you want to proceed?"
-        ))
-
-        view = disnake.ui.View(timeout=60)
-        accept_button = disnake.ui.Button(
-            emoji="✅", label="Yes, I do!",
-            style=disnake.ButtonStyle.green
-        )
-        refuse_button = disnake.ui.Button(
-            emoji="⛔", label="No, cancel it!",
-            style=disnake.ButtonStyle.red
-        )
-
-        @interaction_check(inter.author.id)
-        async def refuse_callback(button_inter: disnake.MessageInteraction):
-            await button_inter.response.defer()
-            accept_button.disabled = True
-            embed.description = "Cancelled! Your rating will be kept safe!"
-            await inter.edit_original_response(embed=embed, view=None)
-        refuse_button.callback = refuse_callback
-        
-        @interaction_check(inter.author.id)
-        async def accept_callback(button_inter: disnake.MessageInteraction):
-            await button_inter.response.defer()
-            accept_button.disabled = True
-            rank = await query_initial_rating(inter, 4)
-            if rank: duo.reset_elo(inter.author.id, rank.low)
-        accept_button.callback = accept_callback
-
-        async def on_timeout():
-            if accept_button.disabled: return
-            embed.description = "This interaction has expired."
-            await inter.edit_original_response(embed=embed)
-        view.on_timeout = on_timeout
-
-        view.add_item(accept_button).add_item(refuse_button)
-        await inter.send(embed=embed, view=view)
-
         
     @duel.sub_command(description="Offer a draw to your opponent")
     @commands.bot_has_permissions(view_channel=True, send_messages=True)
@@ -868,6 +824,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed.add_field("Total Wins", f"**{info['wins']}** wins ({win_rate}%)")
         embed.add_field("Current Streak", streak)
         embed.add_field("Last duel", f"<t:{last_duel}:R>")
+        if rank := top.duelist.get_rank(duelist.id):
+            embed.add_field("Rank", f"#{rank}")
         embed.set_thumbnail(url=cfuser.titlePhoto)
 
         await inter.send(embed=embed)
