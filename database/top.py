@@ -56,7 +56,7 @@ class duelist:
             return await bot.getch_user(x["userid"])
 
         fixed = [[x["rank"], x["elo"], await get_user(x),
-                f"{x["tot"]} duels won"] for x in duelist._data]
+                f"{x['tot']} duels won"] for x in duelist._data]
         
         leaderboard = duelist.leaderboard = []
         for chunk in chunkify(fixed, 10):
