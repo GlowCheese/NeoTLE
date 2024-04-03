@@ -5,7 +5,6 @@ from lv1.api_utils import *
 from lv1.paginator import *
 import database.duel as duo
 from lv1.wrapper import user_guard
-from database import query_initial_rating
 from database.duel import PLACEMENT_DUELS
 from PIL import Image, ImageDraw, ImageFont
 from database.cache import userdat, contestdat
@@ -389,7 +388,6 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
     async def _duel_end(self, challenger: disnake.User, challengee: disnake.User, status: str):
         finish_time = int(time.time())
         log = duo.fetch_last_log(challenger.id)
-        issue_time, mode = log["issue_time"], log["mode"]
         duo.update_status(challenger.id, status, finish_time)
         
         challenger_ = duo.get_duelist(challenger.id)
@@ -398,8 +396,8 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         challengee_handle = userdat.get(userid=challengee.id).handle
 
         status2 = duo.opposite_status(status)
-        delta1 = rating_change(challenger_, challengee_, status,  mode)
-        delta2 = rating_change(challengee_, challenger_, status2, mode)
+        delta1 = rating_change(challenger_, challengee_, status,  log["mode"])
+        delta2 = rating_change(challengee_, challenger_, status2, log["mode"])
         duo.update_duelist(challenger.id, delta=delta1, result=status)
         duo.update_duelist(challengee.id, delta=delta2, result=status2)
 

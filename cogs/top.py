@@ -1,5 +1,6 @@
 from lv0 import *
 from database import top
+from copy import deepcopy
 from lv1.paginator import *
 from database import gitgud
 from database.cache import userdat
@@ -38,7 +39,7 @@ class Top(commands.Cog, description="Show user leaderboards"):
     async def duelist(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()        
         message = await inter.original_message()
-        embeds = top.duelist.leaderboard.copy()
+        embeds = deepcopy(top.duelist.leaderboard)
         await paginate(inter.author.id, message, embeds)
 
     # @top.sub_command(description="Shop top gitgudders")
