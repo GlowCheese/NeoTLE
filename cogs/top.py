@@ -32,7 +32,7 @@ class Top(commands.Cog, description="Show user leaderboards"):
             embed_cheese(description=tableblock(titles, chunk, ">^^^", "><<<"))
             for chunk in chunks
         ]
-        await paginate(inter.author, await inter.original_response(), pages)
+        await paginate(inter.author.id, await inter.original_response(), pages)
         
 
     @top.sub_command(description="Show top users by DuelRR")

@@ -281,8 +281,9 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         def time_spent(x: dict) -> str:
             return '' if not x['time_spent'] \
             else pretty_time_format(x['time_spent'], significant=1)
-        fixed = [[str(i+1), x['name'], x['tag'], str(x['rating']),
-                  x['status'], time_spent(x)] for i, x in enumerate(history)]
+        fixed = [[
+            str(i+1), x['name'], [x['tag'], "datastruct"][x['tag'] == "data structures"],
+            str(x['rating']), x['status'], time_spent(x)] for i, x in enumerate(history)]
         
         # make pages
         chunks = chunkify(fixed, 15)
