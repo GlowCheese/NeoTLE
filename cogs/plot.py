@@ -639,7 +639,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
     @no_dm_channel
     async def visualrank(
         self, inter: disnake.ApplicationCommandInteraction,
-        contest_id: int, args: str = ""
+        contest_id: int, server: bool = False
     ):
         """
         Plot rating changes by rank for a given contest.
@@ -647,17 +647,14 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         Parameters
         ----------
         contest_id: Plot rating changes by rank for this contest
-        args: (+server)
+        server: Show plot for server members only
         """
         
         await inter.response.defer()
-        args = args.split() if args else []
         
         rating_changes = await cf_api.contest.ratingChanges(contest_id)
-        if '+server' in args:
-            if not inter.guild:
-                raise OrdinaryWarning("This command is not available in DMs!")
-            handles = [f"!{user.handle}" for _, user in userdat.from_guild(inter.guild)]
+        if server and inter.guild:
+            handles = [f"!{cf.handle}" for _, cf in userdat.from_guild(inter.guild)]
             SubFilter(" ".join(handles)).filter_rating_changes(rating_changes)
 
         if not rating_changes: raise cf_api.RatingChangesUnavailable(contest_id)

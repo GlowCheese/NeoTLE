@@ -319,21 +319,23 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
     @no_dm_channel
     async def ranklist(
         self, inter: disnake.ApplicationCommandInteraction,
-        contest_id: commands.Range[int, 1, ...] = None, args: str = ""
+        contest_id: commands.Range[int, 1, ...] = None,
+        handles: str = "", server: bool = True
     ):
         """
         Parameters
         ----------
         contest_id: Contest's ID (or ongoing contest if blank)
-        args: (+server) (!handles...)
+        handles: Handles to show their ranks (separated by spaces)
+        server: True/False (default is True)
         """
         await inter.response.defer()
             
         filt = SubFilter()
-        if '+server' in filt.parse(args):
-            for _, user in userdat.from_guild(inter.guild):
-                filt.handles.append(user.handle)
-                
+        filt.handles = handles.split()
+        if server:
+            for _, cf in userdat.from_guild(inter.guild):
+                filt.handles.append(cf.handle)
             if not filt.handles:
                 raise OrdinaryWarning(
                     "No member of this server has "

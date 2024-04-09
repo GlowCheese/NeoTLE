@@ -320,14 +320,15 @@ class ranklistdat:
         return ranklistdat._ranklists[best]
 
     @staticmethod
-    async def get(contest_id: int) -> Ranklist:
-        if contest_id in ranklistdat._index:
-            idx = ranklistdat._index[contest_id]
-            return ranklistdat._ranklists[idx]
-
-        ranklist = await ranklistdat.generate(contest_id)
-        ranklistdat._new_entry(ranklist)
-        return ranklist
+    async def get(contest_id: int, force: bool = False) -> Ranklist:
+        idx = ranklistdat._index.get(contest_id, ranklistdat._total)
+        if idx == ranklistdat._total or force:
+            rl = await ranklistdat.generate(contest_id)
+            if idx == ranklistdat._total:
+                ranklistdat._new_entry(rl)
+            else:
+                ranklistdat._ranklists[idx] = rl
+        return ranklistdat._ranklists[idx]
 
     @staticmethod
     async def generate(contest_id: int) -> Ranklist:
@@ -369,21 +370,18 @@ class ranklistdat:
                 ranklistdat._total -= to_remove
                 break
 
+        for contest_id in rounddat._active.keys():
+            await ranklistdat.get(contest_id, True)
+        try:
+            contest_id = list(rounddat._finished.keys())[-1]
+            await ranklistdat.get(contest_id, True)
+        except IndexError:
+            pass
+
         now = int(time.time())
         for idx in range(ranklistdat._total):
             ranklist = ranklistdat._ranklists[idx]
             ranklistdat._index[ranklist.contest.id] = idx
             if now - ranklist.cache_time >= 8 * 60:
                 contest_id = ranklist.contest.id
-                ranklist = await ranklistdat.generate(contest_id)
-                ranklistdat._ranklists[idx] = ranklist
-
-        for contest_id in rounddat._active.keys():
-            await ranklistdat.get(contest_id)
-
-        try:
-            contest_id = list(rounddat._finished.keys())[-1]
-            await ranklistdat.get(contest_id)
-        except IndexError:
-            pass
-            
+                ranklistdat.get(contest_id, True)
