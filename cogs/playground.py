@@ -165,7 +165,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         if not submissions:
             desc = f"User `{handle}` doesn't have any submission."
-            raise OrdinaryWarning(description=desc)
+            raise OrdinaryWarning(desc)
         
         if hardest:
             submissions.sort(
