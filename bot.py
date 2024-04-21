@@ -51,17 +51,16 @@ for extension in cogs: bot.load_extension(f'cogs.{extension}')
 """ |                 BOT'S EVENT                 | """
 """ =============================================== """
 
+activity = disnake.Activity(type=disnake.ActivityType.watching)
+
 @bot.event
 async def on_ready():
-    while cachesys.userdat._forced:
-        await asyncio.sleep(1)
-    userids = [x[0] for x in cachesys.userdat._users if x]
-        
+    while cachesys.userdat._forced: await asyncio.sleep(1)
     while True:
-        userid = random.choice(userids)
-        user = await bot.getch_user(userid)
-        await bot.change_presence(activity=
-            disnake.Game(f"{user.name} orz"))
+        users = 100 * int((len(cachesys.userdat._users) - 1) / 100 + 1)
+        guilds = 100 * int((len(bot.guilds) - 1) / 100 + 1)
+        activity.name = f"{guilds} servers and {users} users"
+        await bot.change_presence(activity=activity)
         await asyncio.sleep(180)
 
 

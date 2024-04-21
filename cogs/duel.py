@@ -659,96 +659,26 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             )
 
 
-    async def _duel_matchmaking(self, inter: disnake.ApplicationCommandInteraction, mode: str):
-        await inter.send(inter.author.mention)
-
-        if (author := inter.author).id != self.bot.owner_id:
-            owner = await self.bot.getch_user(self.bot.owner_id)
-            await owner.send(f"{owner.mention}, someone has "
-                             f"started a {mode} matchmaking!")
-        
-        desc = "Finding a worthy opponent <a:Loading:1203230894782160936>"
-        embed = embed_random(description=desc)
-        embed.set_author(
-            icon_url=author.display_avatar,
-            name=mode.capitalize() + " Duel"
-        )
-        message = await inter.channel.send(embed=embed)
-
-        view = disnake.ui.View(timeout=None)
-        cancel_button = disnake.ui.Button(
-            emoji="⛔", label="Cancel",
-            style=disnake.ButtonStyle.red
-        )
-        readme_button = disnake.ui.Button(
-            label="Read Me!",
-            style=disnake.ButtonStyle.gray
-        )
-
-        @interaction_check(inter.author.id)
-        async def cancel_callback(button_inter: disnake.MessageInteraction):
-            await button_inter.response.defer()
-
-            cancel_button.disabled = True
-            embed.color = disnake.Color.dark_gray()
-            embed.description = "Challenge has been cancelled!"
-
-            await message.edit(embed=embed, view=None)
-        cancel_button.callback = cancel_callback
-
-        @callback_handler
-        async def readme_callback(button_inter: disnake.MessageInteraction):
-            if mode == "classic": await button_inter.send(embed=DUEL_CLASSIC_GUIDE, ephemeral=True)
-            if mode == "tictactoe": await button_inter.send(embed=DUEL_TICTACTOE_GUIDE, ephemeral=True)
-        readme_button.callback = readme_callback
-
-        async def cancelled():
-            while not cancel_button.disabled:
-                await asyncio.sleep(1)
-
-        view.add_item(cancel_button).add_item(readme_button)
-        await message.edit(embed=embed, view=view)
-
-        cancel_task = asyncio.create_task(cancelled())
-        matching_task = asyncio.create_task(duo.wait_until_matched(author.id, mode))
-    
-        done, _ = await asyncio.wait([cancel_task, matching_task], return_when=asyncio.FIRST_COMPLETED)
-        if cancel_task in done: return matching_task.cancel()
-
-        cancel_task.cancel()
-        embed.color = disnake.Color.green()
-        embed.description = "Match found! Check your DMs."
-        try:
-            await message.edit(embed=embed, view=None)
-        except disnake.errors.NotFound:
-            pass
-        finally:
-            if author.id == duo.fetch_last_log(author.id)['challenger']:
-                await self._duel_get_ready(author, mode)
-
-
     @duel.sub_command(description="Start a duel challenge!")
     @commands.bot_has_permissions(view_channel=True, send_messages=True, embed_links=True)
     @duo.duel_register
     @user_guard(group="duel start", msg="You've already started a duel!")
     async def start(
         self, inter: disnake.ApplicationCommandInteraction,
+        opponent: disnake.Member,
         mode: commands.option_enum(duo.GAME_MODES)="classic", # type: ignore
-        opponent: disnake.Member = None
     ):
         """
         Parameters
         ----------
-        mode: Gamemode of the challenge (default is `classic`).
         opponent: Mention the member you want to challenge.
+        mode: Gamemode of the challenge (default is `classic`).
         """
 
         await inter.author.create_dm()
         duo.check_available_for_duel(inter.author.id)
 
-        if not opponent:
-            await self._duel_matchmaking(inter, mode)
-        elif opponent.id == inter.author.id:
+        if opponent.id == inter.author.id:
             raise OrdinaryWarning("You can't challenge yourself!")
         elif not duo.has_duelist(opponent.id):
             raise OrdinaryWarning(f"{opponent.mention} has not registered as a duelist!")

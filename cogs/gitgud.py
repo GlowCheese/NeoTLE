@@ -281,16 +281,21 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         def time_spent(x: dict) -> str:
             return '' if not x['time_spent'] \
             else pretty_time_format(x['time_spent'], significant=1)
-        fixed = [[
-            str(i+1), x['name'], [x['tag'], "datastruct"][x['tag'] == "data structures"],
-            str(x['rating']), x['status'], time_spent(x)] for i, x in enumerate(history)]
         
+        fixed = []
+        tag = {"data structures": "datastruct", "constructive algorithms": "constructive"}
+        for i, x in enumerate(history):
+            prob = f"{x["name"]}"
+            tag_ = f"*{x["rating"]}, {tag.get(x["tag"], x["tag"])}"
+            fixed.append([str(i+1), prob, tag_, x["status"], time_spent(x)])
+
         # make pages
         chunks = chunkify(fixed, 15)
-        titles = ['#', 'Problem', 'Tag', 'Rating', 'Status', 'Time']
+        titles = ["#", "Problem", "Tags", "Status", "Time"]
         pages: list[disnake.Embed] = [
-            embed_cheese(description=tableblock(titles, chunk, '>^^^^^', '><<^^<'))
-            for chunk in chunks
+            embed_cheese(description=tableblock(
+                titles, chunk, '>^^^^', '><<^^'
+            )) for chunk in chunks
         ]
 
         # show pages
