@@ -12,7 +12,7 @@ from lv0.error_handler import *
 """ |                 BOT DECLARATION                 | """
 """ =================================================== """
 
-if BOT_TOKEN is None: print('Token required'); exit(0)
+if BOT_TOKEN is None: print("Token required"); exit(0)
 intents = disnake.Intents.default(); intents.members = True
 bot = commands.AutoShardedInteractionBot(intents = intents)
 
@@ -22,7 +22,7 @@ bot = commands.AutoShardedInteractionBot(intents = intents)
 """ ===================================================== """
 
 # logger
-bot.load_extension('lv0.bot_logger')
+bot.load_extension("lv0.bot_logger")
 logging.info("NeoTLE. Power. Unleashed.")
 
 # database
@@ -30,9 +30,9 @@ cachesys.start_caching()
 from database import users
 
 # error handler
-bot.add_listener(bot_error_handler, name='on_user_command_error')
-bot.add_listener(bot_error_handler, name='on_slash_command_error')
-bot.add_listener(bot_error_handler, name='on_message_command_error')
+bot.add_listener(bot_error_handler, name="on_user_command_error")
+bot.add_listener(bot_error_handler, name="on_slash_command_error")
+bot.add_listener(bot_error_handler, name="on_message_command_error")
 
 # download fonts
 font_loader.maybe_download()
@@ -42,9 +42,9 @@ font_loader.maybe_download()
 """ |                 LOAD EXTENSIONS                 | """
 """ =================================================== """
 
-bot.load_extension(f'database.top')
-cogs = [file.stem for file in Path('cogs').glob('*.py')]
-for extension in cogs: bot.load_extension(f'cogs.{extension}')
+bot.load_extension(f"database.top")
+cogs = [file.stem for file in Path("cogs").glob("*.py")]
+for extension in cogs: bot.load_extension(f"cogs.{extension}")
 
 
 """ =============================================== """
