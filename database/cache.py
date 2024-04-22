@@ -251,7 +251,7 @@ class rounddat:
         return [rounddat._contests[idx] for idx in rounddat._finished.values()]
 
     @staticmethod
-    @tasks.loop(hours=1)
+    @tasks.loop(minutes=5)
     async def self_cache():
         try:
             rounddat._contests = await clist_api.query()
