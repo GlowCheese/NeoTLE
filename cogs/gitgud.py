@@ -158,7 +158,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         # create embed
         embed = embed_cheese(title=problem.long_name, url=problem.url)
         embed.description = contestdat.get_by_id(problem.contestId).name
-        embed.add_field("Rating", f"`{rating}`")
+        embed.add_field("Rating", f"`{problem.rating}`")
         embed.add_field("Query Tag", tag)
 
         # buttons and callbacks

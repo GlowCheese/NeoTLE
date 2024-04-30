@@ -212,8 +212,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
 
         await inter.edit_original_response(
             embed=embed_success(description=(
-                f"**ℹ️{EM}|{EM}**Contest reminder has successfully been "
-                "created!\nType `/remind settings` to show current settings."                                           
+                f"Contest reminder has successfully been created!\n"
+                "Type `/remind settings` to show current settings."                                           
             ))
         )
 

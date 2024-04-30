@@ -680,7 +680,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
 
         if opponent.id == inter.author.id:
             raise OrdinaryWarning("You can't challenge yourself!")
-        elif not duo.has_duelist(opponent.id):
+        elif not duo.has_duelist(opponent.id) or not userdat.get(userid=opponent.id):
             raise OrdinaryWarning(f"{opponent.mention} has not registered as a duelist!")
         else:
             await opponent.create_dm()
@@ -696,29 +696,35 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         if not duelist: duelist = inter.author
         if not duo.has_duelist(duelist.id):
             raise OrdinaryWarning(f"{duelist.mention} is not a duelist!")
-
-        logs = [log for log in duo.fetch_formatted_logs(duelist.id)
-                if log["status"] != "Cancelled"][:100]
         
-        if not logs:
+        if not (logs := [
+            log for log in duo.fetch_formatted_logs(duelist.id)
+            if log["status"] not in ["Cancelled", "Pending"]][:100]):
             raise OrdinaryWarning("You don't have any duel history!")
 
         pages: list[disnake.Embed] = []
-        titles = ["#", "Opponent", "Mode", "Status", "Time Spent"]
-        def time_spent(x: dict) -> str:
-            return "" if not x["time_spent"] \
-            else pretty_time_format(x["time_spent"], significant=1)
-        
         for chunk in chunkify(list(enumerate(logs, start=1)), 10):
-            matrix = []
+            desc = { mode: "" for mode in duo.GAME_MODES }
             for i, log in chunk:
-                opponent = await self.bot.getch_user(log["opponent"])
-                matrix.append([
-                    i, opponent, log["mode"],
-                    log["status"], time_spent(log)
-                ])
-            content = tableblock(titles, matrix, ">^^^^", "><^^<")
-            pages.append(embed_random(description=content))
+                opponent = (await self.bot.getch_user(log["opponent"])).name
+
+                msg = f"**{inter.author.name}** "
+                if log["status"] == "Ongoing":
+                    msg += f"has an ongoing `{log['mode']}` duel with **{opponent}** "
+                elif log["status"] in ("Win", "Loss", "Draw"):
+                    if log["status"] == "Win":
+                        msg += f"won against **{opponent}** "
+                    elif log["status"] == "Loss":
+                        msg += f"lost against **{opponent}** "
+                    elif log["status"] == "Draw":
+                        msg += f"drawn against **{opponent}** "
+                    msg += f"in a `{log["mode"]}` duel "
+                else:
+                    continue
+
+                when = pretty_time_format(log["issue_time"], significant=1)
+                desc += f"{i}. {msg}{when} ago\n"
+            pages.append(embed_random(description=desc))
 
         message = await inter.original_response()
         await paginate(inter.author.id, message, pages)

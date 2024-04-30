@@ -29,7 +29,7 @@ async def query_initial_rating(
 ) -> Rank:
     embed = embed_cheese(
         description=(
-            f"**ℹ️{EM}|{EM}**Please select your "
+            f"Please select your "
             "initial rating to get started!"
         ),
         title="How do you rate your programming skill?"
