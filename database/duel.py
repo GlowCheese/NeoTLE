@@ -279,7 +279,7 @@ def time_spent(log: dict) -> int | None:
     else log['finish_time'] - log['issue_time']
 
 
-def fetch_logs(userid: int, count_: int = None) -> list[dict]:
+def fetch_raw_logs(userid: int, count_: int = None) -> list[dict]:
     log_ids = get_log_ids(userid)
     res = []
     for log_id in reversed(log_ids):
@@ -302,7 +302,7 @@ def fetch_logs(userid: int, count_: int = None) -> list[dict]:
 
 
 def fetch_last_log(userid: int) -> dict[str]:
-    logs = fetch_logs(userid, 1)
+    logs = fetch_raw_logs(userid, 1)
     return logs[0] if logs else None
 
 
@@ -369,8 +369,8 @@ def format_log(userid: int, log: dict) -> dict:
     log['time_spent'] = time_spent(log)
     return log
 
-def fetch_formatted_logs(userid: int, status: str = None) -> list[dict]:
-    res = fetch_logs(userid)
+def fetch_logs(userid: int, status: str = None) -> list[dict]:
+    res = fetch_raw_logs(userid)
     for log in res: format_log(userid, log)
     return [log for log in res if not status or log['status'] == status]
 

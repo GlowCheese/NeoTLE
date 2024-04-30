@@ -698,32 +698,40 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             raise OrdinaryWarning(f"{duelist.mention} is not a duelist!")
         
         if not (logs := [
-            log for log in duo.fetch_formatted_logs(duelist.id)
-            if log["status"] not in ["Cancelled", "Pending"]][:100]):
+            log
+            for log in duo.fetch_logs(duelist.id)
+            if log["status"] not in ["Cancelled", "Pending"]
+        ]):
             raise OrdinaryWarning("You don't have any duel history!")
 
+        count = len(logs)
+        logs = logs[:100]
+
         pages: list[disnake.Embed] = []
-        for chunk in chunkify(list(enumerate(logs, start=1)), 10):
-            desc = { mode: "" for mode in duo.GAME_MODES }
-            for i, log in chunk:
-                opponent = (await self.bot.getch_user(log["opponent"])).name
+        for chunk in chunkify(logs, 10):
+            desc = ""
+            for log in chunk:
+                opponent = await self.bot.getch_user(log["opponent"])
+                opponent = opponent.name if opponent else "[N/A]"
 
-                msg = f"**{inter.author.name}** "
                 if log["status"] == "Ongoing":
-                    msg += f"has an ongoing `{log['mode']}` duel with **{opponent}** "
-                elif log["status"] in ("Win", "Loss", "Draw"):
-                    if log["status"] == "Win":
-                        msg += f"won against **{opponent}** "
-                    elif log["status"] == "Loss":
-                        msg += f"lost against **{opponent}** "
-                    elif log["status"] == "Draw":
-                        msg += f"drawn against **{opponent}** "
-                    msg += f"in a `{log["mode"]}` duel "
+                    msg = (
+                        f"You're having a {log["mode"]}"
+                        f" duel with **{opponent}**\n\n"
+                    )
                 else:
-                    continue
+                    msg = f"{count}\. (_{log["mode"]}_) "
+                    msg += f"**{inter.author.name}** "
+                    if log["status"] == "Win": msg += "won "
+                    if log["status"] == "Loss": msg += "lost "
+                    if log["status"] == "Draw": msg += "drawn "
+                    when = pretty_time_format(
+                        significant=1,
+                        seconds=time.time() - log["issue_time"]
+                    )
+                    msg += f"against **{opponent}** {when} ago\n"
 
-                when = pretty_time_format(log["issue_time"], significant=1)
-                desc += f"{i}. {msg}{when} ago\n"
+                count -= 1; desc += msg
             pages.append(embed_random(description=desc))
 
         message = await inter.original_response()
