@@ -1,7 +1,7 @@
 import pytz
 
 from lv0 import *
-
+from cfobjs import *
 from pytz import tzinfo
 from lv1.wrapper import *
 from lv1.paginator import *
@@ -365,12 +365,20 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             embed.add_field('Deltas', ranklist.deltas_status)
 
         if contest.phase == 'CODING':
-            when =  f'Started <t:{contest.startTimeSeconds}:R>'
-            when += f'{EM}|{EM}`{contest.remaining_time()}` left'
+            when =  f'Started <t:{contest.startTime}:R>'
+            remaining = pretty_time_format(
+                contest.remainingTime,
+                always_seconds=False
+            )
+            when += f'{EM}|{EM}`{remaining}` left'
             embed.add_field('Tick tock', when, inline=False)
         else:
-            when =  f'Ended <t:{contest.end_time}:R>{EM}|{EM}'
-            when += f'Lasted for `{contest.duration_format()}`'
+            when =  f'Ended <t:{contest.endTime}:R>{EM}|{EM}'
+            duration = pretty_time_format(
+                contest.duration,
+                always_seconds=False
+            )
+            when += f'Lasted for `{duration}`'
             embed.add_field("When", when, inline=False)
 
         #-----------------------#

@@ -501,7 +501,7 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
 
         for contest_id, subs in subs_by_contest.items():
             problemset = problemdat.get(contest_id=contest_id)
-            contest_date = datetime.fromtimestamp(contestdat.get_by_id(contest_id).end_time)
+            contest_date = datetime.fromtimestamp(contestdat.get_by_id(contest_id).endTime)
 
             solved = [sub.problem.index for sub in subs if sub.verdict == 'OK']
             mx = max((prob.rating for prob in problemset if prob.index     in solved), default=None)

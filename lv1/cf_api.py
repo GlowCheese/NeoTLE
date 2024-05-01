@@ -116,15 +116,11 @@ async def _query_api(path, data=None):
 
 class problemset:
     @staticmethod
-    async def problems(*, tags=None) -> tuple[list[Problem], list[ProblemStatistics]]:
+    async def problems(*, tags=None) -> list[Problem]:
         params = {}
-        if tags is not None:
-            params["tags"] = ';'.join(tags)
+        if tags is not None: params["tags"] = ';'.join(tags)
         resp = await _query_api("problemset.problems", params)
-        problems = [Problem.from_dict(prob) for prob in resp["problems"]]
-        problemstats = [make_from_dict(ProblemStatistics, problemstat_dict) for problemstat_dict in
-                        resp['problemStatistics']]
-        return problems, problemstats
+        return [Problem.from_dict(prob) for prob in resp["problems"]]
     
 class user:
     @staticmethod
@@ -246,7 +242,7 @@ class contest:
             if 'not found' in e.comment:
                 raise ContestNotFoundError(contest_id, e.comment)
             raise
-        contest_ = make_from_dict(Contest, resp['contest'])
+        contest_ = Contest.from_dict(resp["contest"])
         problems = [Problem.from_dict(prob) for prob in resp["problems"]]
         for row in resp['rows']:
             row['party']['members'] = [make_from_dict(Member, member)
@@ -278,4 +274,4 @@ class contest:
     async def list() -> list[Contest]:
         params = {}
         resp = await _query_api('contest.list', params)
-        return [make_from_dict(Contest, contest_dict) for contest_dict in resp]
+        return [Contest.from_dict(contest) for contest in resp]

@@ -13,13 +13,6 @@ class Member:
 
 
 @dataclass
-class ProblemStatistics:
-    contestId: int
-    index: str
-    solvedCount: int
-
-
-@dataclass
 class Party:
     contestId: int
     members: list[Member]
@@ -32,44 +25,6 @@ class Party:
 
     PARTICIPANT_TYPES = "CONTESTANT PRACTICE VIRTUAL MANAGER OUT_OF_COMPETITION".split()
 
-
-_NONSTANDARD_CONTEST_INDICATORS = \
-    "wild fools surprise unknown friday q# testing" \
-    "marathon kotlin onsite experimental abbyy".split()
-
-@dataclass
-class Contest:
-    id: int
-    name: str
-    startTimeSeconds: int
-    durationSeconds: int
-    type: str
-    phase: str
-    preparedBy: str
-
-    PHASES = 'BEFORE CODING PENDING_SYSTEM_TEST SYSTEM_TEST FINISHED'.split()
-
-    @property
-    def end_time(self) -> int:
-        return self.startTimeSeconds + self.durationSeconds
-
-    @property
-    def url(self) -> str:
-        return f'https://codeforces.com/contest/{self.id}'
-
-    @property
-    def register_url(self) -> str:
-        return f'https://codeforces.com/contests/{self.id}'
-    
-    @property
-    def is_nonstandard(self) -> bool:
-        return any(indicator in self.name.lower() for indicator in _NONSTANDARD_CONTEST_INDICATORS)
-
-    def duration_format(self):
-        return pretty_time_format(self.durationSeconds, always_seconds=False)
-
-    def remaining_time(self):
-        return pretty_time_format(self.end_time - time.time(), always_seconds=False)
 
 @dataclass
 class Submission:

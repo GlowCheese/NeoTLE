@@ -80,7 +80,7 @@ class authordat:
         try:
             async with aiohttp.ClientSession() as session:
                 for contest in contestdat._contests:
-                    if contest.end_time >= time.time(): continue
+                    if contest.endTime >= time.time(): continue
                     await authordat._update(contest.id, session)
             authordat._forced = False
         except Exception as e:
@@ -109,7 +109,7 @@ class problemdat:
     @tasks.loop(hours=1)
     async def self_cache():
         try:
-            problemdat._problems, _ = await cf_api.problemset.problems()
+            problemdat._problems = await cf_api.problemset.problems()
             problemdat._forced = False
         except Exception as e:
             if not problemdat._forced: return
@@ -309,14 +309,14 @@ class ranklistdat:
 
     @staticmethod
     def top() -> Ranklist:
-        """Return the ranklist with max contest.end_time"""
+        """Return the ranklist with max contest.endTime"""
         if ranklistdat._total == 0: return None
 
         best = 0
         for idx in range(ranklistdat._total):
             if (
-                ranklistdat._ranklists[idx].contest.end_time >
-                ranklistdat._ranklists[best].contest.end_time
+                ranklistdat._ranklists[idx].contest.endTime >
+                ranklistdat._ranklists[best].contest.endTime
             ): best = idx
         return ranklistdat._ranklists[best]
 

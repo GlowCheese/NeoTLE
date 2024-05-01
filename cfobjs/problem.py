@@ -11,11 +11,11 @@ class Problem:
     @staticmethod
     def from_dict(prob: dict):
         return Problem(
-            contestId=prob['contestId'],
-            index=prob['index'],
-            name=prob['name'],
-            rating=prob.get('rating'),
-            tags=prob['tags']
+            contestId=prob["contestId"],
+            index=prob["index"],
+            name=prob["name"],
+            rating=prob.get("rating"),
+            tags=prob["tags"]
         )
 
     @property

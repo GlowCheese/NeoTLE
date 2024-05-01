@@ -13,14 +13,14 @@ class User:
 
     @staticmethod
     def from_dict(user: dict):
-        rating = user.get('rating', 0)
+        rating = user.get("rating", 0)
         return User(
-            handle=user['handle'],
+            handle=user["handle"],
             rank=rating2rank(rating),
             rating=rating,
-            avatar=user['titlePhoto'],
-            contribution=user['contribution'],
-            country=user.get('country'),
+            avatar=user["titlePhoto"],
+            contribution=user["contribution"],
+            country=user.get("country"),
             lastOnline=user["lastOnlineTimeSeconds"]
         )
     
