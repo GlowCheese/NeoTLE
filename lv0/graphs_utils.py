@@ -55,7 +55,11 @@ def plot_rating_bg(ranks):
     ymin, ymax = plt.gca().get_ylim()
     bgcolor = plt.gca().get_facecolor()
     for rank in ranks:
-        plt.axhspan(rank.low, rank.high, facecolor=rank.color_graph, alpha=0.8, edgecolor=bgcolor, linewidth=0.5)
+        plt.axhspan(
+            ymin=rank.low, ymax=rank.high,
+            facecolor=rank.color_graph,
+            alpha=0.8, edgecolor=bgcolor, linewidth=0.5
+        )
     
     locs, labels = plt.xticks()
     for loc in locs:

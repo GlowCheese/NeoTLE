@@ -17,22 +17,26 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         if not userid or userid == author_id: return
         raise OrdinaryWarning(f"This handle is already taken by <@{userid}>")
 
-    def _profile_embed(self, user: disnake.User, cfuser: User) -> disnake.Embed:
-        invoker = user.mention
-        description = f"Handle for {invoker} is currently set to [{cfuser.handle}]({cfuser.url})"
+    def _profile_embed(self, user: disnake.User, cf: User) -> disnake.Embed:
+        desc = (
+            f"Handle for {user.mention} is "
+            f"currently set to [{cf.handle}]({cf.url})"
+        )
 
-        embed = disnake.Embed(description=description, color=cfuser.color)
-        embed.add_field("Rating", str(cfuser.rating))
-        embed.add_field("Rank", cfuser.rank.title)
-        embed.add_field("Contribution", f"{cfuser.contribution:+}")
+        embed = disnake.Embed(description=desc, color=cf.color)
+        embed.add_field("Rating", str(cf.rating))
+        embed.add_field("Rank", cf.rank.title)
+        if cf.country: embed.add_field("Country", cf.country)
+        embed.add_field("Contribution", f"{cf.contribution:+}")
 
-        embed.set_thumbnail(url=cfuser.titlePhoto)
+        last_active = time.time() - cf.lastOnline
+        last_active = "Online now" if last_active < 3600 \
+        else pretty_time_format(last_active, significant=1)
 
-        last_active = time.time() - cfuser.lastOnlineTimeSeconds
-        if last_active < 3600: last_active = "Online now"
-        else: last_active = pretty_time_format(last_active, significant=1)
-
-        return embed.set_footer(text=f"Last active: {last_active}", icon_url=user.display_avatar)
+        return embed.set_footer(
+            icon_url=user.display_avatar,
+            text=f"Last active: {last_active}"
+        )
 
     @commands.slash_command(description='Commands that have to do with handles')
     async def handle(self, inter):

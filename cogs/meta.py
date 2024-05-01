@@ -1,15 +1,16 @@
 from lv0 import *
+from cfobjs import *
 from lv1.wrapper import *
 from database.cache import userdat
 
 logger = logging.getLogger(__name__)    
-
+RANKS_TITLE = [rank.title for rank in RANKS]
 
 async def update_members_role(guild: disnake.Guild, guild_users: list[tuple[disnake.Member, User]]) -> str:
-    rank2role = {role.name: role for role in guild.roles if role.name in ALL_RANKS_TITLE}
+    rank2role = {role.name: role for role in guild.roles if role.name in RANKS_TITLE}
 
     for member, cfuser in guild_users:
-        to_remove = [role for role in member.roles if role.name in ALL_RANKS_TITLE]
+        to_remove = [role for role in member.roles if role.name in RANKS_TITLE]
         if to_remove: await member.remove_roles(*to_remove)
         role = rank2role.get(cfuser.rank.title)
         if role is None: return cfuser.rank.title
@@ -35,7 +36,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
 
         try:
             roles = [role.name for role in inter.guild.roles]
-            for rank in reversed(ALL_RANKS):
+            for rank in reversed(RANKS):
                 if rank.title in roles: continue
                 await inter.guild.create_role(
                     name=rank.title,
@@ -52,7 +53,6 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     @commands.bot_has_permissions(manage_roles=True)
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
-
         guild_users = userdat.from_guild(inter.guild)
 
         try:

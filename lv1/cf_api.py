@@ -4,6 +4,7 @@ import aiohttp
 import functools
 
 from lv0 import *
+from cfobjs import *
 from .paginator import chunkify
 from .subfilter import SubFilter
 
@@ -142,13 +143,7 @@ class user:
                 else:
                     raise
 
-        result = [make_from_dict(User, user_dict) for user_dict in resp]
-        for cfuser in result:
-            if cfuser.titlePhoto.startswith('//'):
-                cfuser.titlePhoto = 'https:' + cfuser.titlePhoto
-            cfuser.rating = cfuser.rating or 0
-
-        return result
+        return [User.from_dict(user_dict) for user_dict in resp]
     
     @staticmethod
     async def rating(handle: str, args: str = None) -> list[RatingChange]:

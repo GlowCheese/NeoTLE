@@ -772,7 +772,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
         embed.add_field("Last duel", f"<t:{last_duel}:R>")
         if rank := top.duelist.get_rank(duelist.id):
             embed.add_field("Rank", f"#{rank}")
-        embed.set_thumbnail(url=cfuser.titlePhoto)
+        embed.set_thumbnail(url=cfuser.avatar)
 
         await inter.send(embed=embed)
         

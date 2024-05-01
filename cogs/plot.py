@@ -8,6 +8,7 @@ from PIL import Image, ImageFont, ImageDraw
 from matplotlib.ticker import MultipleLocator
 
 from lv0 import *
+from cfobjs import *
 from lv1 import cf_api
 from database.cache import *
 from lv1.wrapper import no_dm_channel
@@ -85,7 +86,7 @@ def _get_leaderboard_image(rows: list[tuple], font: ImageFont.FreeTypeFont) -> I
 
     for i, (handle, count, average, points) in enumerate(rows):
         handle = _trim(handle)
-        color = get_rating_color(average).to_rgb()
+        color = rating2color(average).to_rgb()
         count = f"{count} ({average})"
         
         draw_row(str(i + 1), handle, count, str(points), color, y)
@@ -127,7 +128,7 @@ def _plot_extreme(regular: list, fullsolves: list, nosolves: list, handle: str, 
     if nosolves: scatter_outline(*zip(*nosolves), zorder=15, s=32, marker='X', color=unsolvedcolor)
 
     plt.legend(title=f'{handle}: {rating}', title_fontsize=plt.rcParams['legend.fontsize'], loc='upper left').set_zorder(20)
-    plot_rating_bg(RATED_RANKS)
+    plot_rating_bg(RANKS)
 
     plt.gcf().autofmt_xdate()
     return get_current_figure_as_file()
@@ -203,7 +204,7 @@ def _plot_performance(resp: list[list[RatingChange]], handles: list[str], curren
                 max_rating = max(max_rating, rating.oldRating)
         plt.ylim(min_rating - 100, max_rating + 200)
 
-    plot_rating_bg(RATED_RANKS)
+    plot_rating_bg(RANKS)
     plt.gcf().autofmt_xdate()
     labels = [StrWrap(f'{handle} ({rating})') for handle, rating in zip(handles, current_ratings)]
     plt.legend(labels, bbox_to_anchor=(0, 1, 1, 0), loc='lower left', mode='expand', ncol=2)
@@ -223,7 +224,7 @@ def _plot_rating(changes: list[list[RatingChange]], handles: list[str], zoom):
 
         draw_line_graph(horz=times, vert=ratings, mark='o')
 
-    plot_rating_bg(RATED_RANKS)
+    plot_rating_bg(RANKS)
     plt.gcf().autofmt_xdate()
 
     if not zoom:

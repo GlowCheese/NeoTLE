@@ -6,7 +6,6 @@ from database.cache import *
 import database.gitgud as gg
 from lv1.guide import GITGUD_GUIDE
 from database import gitlog, GITGUD_TAGS
-from database import query_initial_rating
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +45,7 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_t
         embeds.append(embed_success(description=desc))
 
     embed = embed_success(title="Rating Change")
-    embed.set_footer(text=prob['name'], icon_url=cfuser.titlePhoto)
+    embed.set_footer(text=prob['name'], icon_url=cfuser.avatar)
     embed.add_field("Query Tag", tag)
     embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
 
@@ -72,7 +71,7 @@ async def gitgud_fail(userid: int, cfuser: User, prob: Problem, tag: str) -> lis
         embeds.append(embed_neutral(description=desc))
 
     embed = embed_neutral(title="Rating Change")
-    embed.set_footer(text=prob['name'], icon_url=cfuser.titlePhoto)
+    embed.set_footer(text=prob['name'], icon_url=cfuser.avatar)
     embed.add_field("Query Tag", tag)
     embed.add_field("ΔRR", f"`{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")

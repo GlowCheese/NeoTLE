@@ -1,6 +1,7 @@
 import aiohttp
 
 from lv0 import *
+from cfobjs import *
 from database import users
 from bs4 import BeautifulSoup
 from disnake.ext import tasks

@@ -1,6 +1,7 @@
 import json
 import warnings
 from lv0 import *
+from cfobjs import *
 import firebase_admin
 
 from constants import CREDENTIALS
@@ -42,7 +43,9 @@ async def query_initial_rating(
 
     view = disnake.ui.View(timeout=20)
     select = disnake.ui.Select()
-    for rank in RATED_RANKS[:lim] if lim else RATED_RANKS:
+    ranks = RANKS[1:lim+1] if lim else RANKS[1:]
+
+    for rank in ranks:
         low = max(800, rank.low)
         high = rank.high
         if high == 9999: high = "????"
@@ -58,7 +61,7 @@ async def query_initial_rating(
         await _.response.defer()
 
         nonlocal result
-        for rank in RATED_RANKS:
+        for rank in ranks:
             if rank.title == select.values[0]:
                 result = rank
                 break
