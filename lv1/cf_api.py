@@ -121,7 +121,7 @@ class problemset:
         if tags is not None:
             params["tags"] = ';'.join(tags)
         resp = await _query_api("problemset.problems", params)
-        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp["problems"]]
+        problems = [Problem.from_dict(prob) for prob in resp["problems"]]
         problemstats = [make_from_dict(ProblemStatistics, problemstat_dict) for problemstat_dict in
                         resp['problemStatistics']]
         return problems, problemstats
@@ -185,12 +185,14 @@ class user:
                     raise
 
         for submission in resp:
-            submission['problem'] = make_from_dict(Problem, submission['problem'])
+            if submission["problem"].get("contestId") is None: continue
+            submission['problem'] = Problem.from_dict(submission['problem'])
             submission['author']['members'] = [make_from_dict(Member, member)
                                                for member in submission['author']['members']]
             submission['author'] = make_from_dict(Party, submission['author'])
         
-        resp = [make_from_dict(Submission, submission_dict) for submission_dict in resp]
+        resp = [make_from_dict(Submission, sub)
+                for sub in resp if isinstance(sub["problem"], Problem)]
         return resp if not args else SubFilter(args).filter_submissions(resp)
 
     @staticmethod
@@ -220,7 +222,7 @@ class contest:
                     raise
 
         for submission in resp:
-            submission['problem'] = make_from_dict(Problem, submission['problem'])
+            submission['problem'] = Problem.from_dict(submission['problem'])
             submission['author']['members'] = [make_from_dict(Member, member)
                                                for member in submission['author']['members']]
             submission['author'] = make_from_dict(Party, submission['author'])
@@ -245,7 +247,7 @@ class contest:
                 raise ContestNotFoundError(contest_id, e.comment)
             raise
         contest_ = make_from_dict(Contest, resp['contest'])
-        problems = [make_from_dict(Problem, problem_dict) for problem_dict in resp["problems"]]
+        problems = [Problem.from_dict(prob) for prob in resp["problems"]]
         for row in resp['rows']:
             row['party']['members'] = [make_from_dict(Member, member)
                                        for member in row['party']['members']]

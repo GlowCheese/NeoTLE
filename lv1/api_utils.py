@@ -1,4 +1,5 @@
 from . import cf_api
+from cfobjs import *
 from lv0.common import LNP
 from lv0.components import *
 from database import authordb
@@ -15,9 +16,9 @@ async def find_problems(
     for handle in handles:
         submissions = await cf_api.user.status(
             handle, args=f"{args} +ac +unique")
-        blacklist.update(sub.problem.alias for sub in submissions)
+        blacklist.update(str(sub.problem) for sub in submissions)
 
-    return [p for p in problemset if p.alias not in blacklist
+    return [p for p in problemset if str(p) not in blacklist
             and not any(authordb.is_author_of(handle, p.contestId)
                         for handle in handles)]
 

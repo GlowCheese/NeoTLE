@@ -12,16 +12,16 @@ class User:
     lastOnline: int
 
     @staticmethod
-    def from_dict(user_dict: dict):
-        rating = user_dict.get('rating', 0)
+    def from_dict(user: dict):
+        rating = user.get('rating', 0)
         return User(
-            handle=user_dict['handle'],
+            handle=user['handle'],
             rank=rating2rank(rating),
             rating=rating,
-            avatar=user_dict['titlePhoto'],
-            contribution=user_dict['contribution'],
-            country=user_dict.get('country'),
-            lastOnline=user_dict["lastOnlineTimeSeconds"]
+            avatar=user['titlePhoto'],
+            contribution=user['contribution'],
+            country=user.get('country'),
+            lastOnline=user["lastOnlineTimeSeconds"]
         )
     
     @property
@@ -40,3 +40,11 @@ class User:
 
     def __str__(self) -> str:
         return f"{self.handle} ({self.rating})"
+    
+    def __hash__(self) -> int:
+        return hash(self.handle)
+    
+    def __eq__(self, other) -> bool:
+        if not isinstance(other, User):
+            return False
+        return self.handle == other.handle

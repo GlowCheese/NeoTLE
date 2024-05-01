@@ -60,7 +60,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
             embed.add_field("Rating", f"`{rating}`")
             
             if filt.tags:
-                tags = ', '.join(problem.matching_tags(filt.tags))
+                tags = ', '.join(set(problem.tags) & set(filt.tags))
                 embed.add_field("Matched tags", tags)
             if "*special" in filt.notags:
                 filt.notags.remove("*special")

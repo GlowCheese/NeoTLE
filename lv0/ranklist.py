@@ -1,7 +1,7 @@
+from cfobjs import *
 from .components import *
-from .error_handler import *
 from .ratingcalc import *
-
+from .error_handler import *
 
 class Ranklist:
     def __init__(

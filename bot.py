@@ -1,4 +1,3 @@
-import random
 import disnake
 import asyncio
 

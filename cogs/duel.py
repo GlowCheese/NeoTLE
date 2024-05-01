@@ -720,7 +720,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                         f" duel with **{opponent}**\n\n"
                     )
                 else:
-                    msg = f"{count}\. (_{log["mode"]}_) "
+                    msg = f"{count}\\. (_{log["mode"]}_) "
                     msg += f"**{inter.author.name}** "
                     if log["status"] == "Win": msg += "won "
                     if log["status"] == "Loss": msg += "lost "

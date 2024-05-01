@@ -1,6 +1,7 @@
 import logging
 import disnake
 from .time_utils import *
+from cfobjs import Problem
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -11,47 +12,6 @@ class Member:
     handle: str
 
 
-@dataclass
-class Problem:
-    contestId: int
-    index: str
-    name: str
-    type: str
-    points: float
-    rating: int
-    tags: list[str]
-
-    @property
-    def alias(self) -> str:
-        return f'{self.contestId}{self.index}'
-
-    @property
-    def long_name(self) -> str:
-        return f'{self.alias}. {self.name}'
-
-    @property
-    def url(self) -> str:
-        return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
-
-    def matching_tags(self, query_tags) -> list[str]:
-        matches = set()
-        for query_tag in query_tags:
-            if query_tag in self.tags:
-                matches.add(query_tag)
-        return list(matches)
-
-    def all_tag_matched(self, query_tags) -> bool:
-        return len(query_tags) == len(self.matching_tags(query_tags))
-    
-    def __hash__(self):
-        return hash(self.alias)
-    
-    def __eq__(self, other):
-        if isinstance(other, Problem):
-            return self.alias == other.alias
-        return False
-    
-    
 @dataclass
 class ProblemStatistics:
     contestId: int

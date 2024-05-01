@@ -3,6 +3,7 @@ import atexit
 import sqlite3
 
 from lv0 import *
+from cfobjs import *
 from database import top
 from lv1.wrapper import *
 from ast import literal_eval

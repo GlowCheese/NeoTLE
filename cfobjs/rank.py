@@ -10,6 +10,17 @@ class Rank:
     color_graph: str
     color_embed: int
 
+    def __str__(self):
+        return self.title
+    
+    def __hash__(self) -> int:
+        return hash(self.title)
+    
+    def __eq__(self, other) -> bool:
+        if not isinstance(other, Rank):
+            return False
+        return self.title == other.title
+
 RANKS = (
     Rank(-999, 1,    "Unrated",                   "U",   "#101010", 0x101010),
     Rank(   1, 1200, "Newbie",                    "N",   "#CCCCCC", 0x808080),

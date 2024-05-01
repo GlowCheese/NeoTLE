@@ -3,7 +3,7 @@ import atexit
 import logging
 import sqlite3
 
-from lv0 import Problem
+from cfobjs import *
 from database import gitgud
 from database import _client
 from constants import GITLOG_DB

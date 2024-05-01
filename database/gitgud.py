@@ -2,8 +2,8 @@ import atexit
 import random
 import sqlite3
 
+from cfobjs import *
 from database import *
-from lv0 import Problem
 from lv1.wrapper import *
 from database import gitlog
 from ast import literal_eval
