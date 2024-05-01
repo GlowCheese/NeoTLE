@@ -95,7 +95,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         embed.add_field("Handle", handle)
         embed.add_field("Rank", cfuser.rank.title)
         embed.add_field("Status", "Waiting...")
-        embed.set_thumbnail(cfuser.titlePhoto)
+        embed.set_thumbnail(cfuser.avatar)
 
         view = disnake.ui.View()
         problem_button = disnake.ui.Button(
@@ -209,6 +209,8 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         fixed = [
             [i+1, x[0].name, x[1].handle, x[1].ratingrank]
             for i, x in enumerate(users)
+            for rating in [f"{x[1].rating} ({x[1].rank.title})"
+                           if x[1].rating else "Unrated"]
         ]
         chunks: list[list[list[str]]] = chunkify(fixed, 10)
 
