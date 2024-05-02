@@ -1,4 +1,5 @@
-from .rank import *
-from .user import *
-from .problem import *
-from .contest import *
+from .user import User
+from .problem import Problem
+from .contest import Contest
+from .problem_result import ProblemResult
+from .rank import Rank, RANKS, rating2color, rating2rank

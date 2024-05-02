@@ -1,8 +1,8 @@
 import logging
 import disnake
 from .time_utils import *
-from cfobjs import Problem
 from dataclasses import dataclass
+from cfobjs import Problem, ProblemResult
 
 logger = logging.getLogger(__name__)
 
@@ -52,15 +52,6 @@ class Submission:
             assert isinstance(submission, Submission)
             subs_by_contest[submission.contestId].append(submission)
         return subs_by_contest
-
-
-@dataclass
-class ProblemResult:
-   points: float 
-   penalty: int 
-   rejectedAttemptCount: int 
-   type: str 
-   bestSubmissionTimeSeconds: int 
 
 
 @dataclass 

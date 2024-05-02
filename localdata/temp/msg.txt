@@ -1,1 +1,28 @@
-ERROR | lv1.cf_api | Request to CF API encountered error: ClientPayloadError('Response payload is not completed')
+ERROR | lv0.error_handler | Ignoring exception in command ranklist:
+Traceback (most recent call last):
+  File "C:\Users\chisu\AppData\Local\Programs\Python\Python312\Lib\site-packages\disnake\ext\commands\slash_core.py", line 728, in invoke
+    await call_param_func(self.callback, inter, self.cog, **kwargs)
+  File "C:\Users\chisu\AppData\Local\Programs\Python\Python312\Lib\site-packages\disnake\ext\commands\params.py", line 1083, in call_param_func
+    return await maybe_coroutine(safe_call, function, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\chisu\AppData\Local\Programs\Python\Python312\Lib\site-packages\disnake\utils.py", line 567, in maybe_coroutine
+    return await value
+           ^^^^^^^^^^^
+  File "C:\Users\chisu\NeoTLE\lv1\wrapper.py", line 49, in f
+    await fun(self, inter, *args, **kwargs)
+  File "C:\Users\chisu\NeoTLE\cogs\reminder.py", line 410, in ranklist
+    pages = self._make_standings_pages(contest, indices, standings, deltas)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\chisu\NeoTLE\cogs\reminder.py", line 460, in _make_standings_pages
+    if problem_result.rejectedAttemptCount:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'ProblemResult' object has no attribute 'rejectedAttemptCount'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\chisu\AppData\Local\Programs\Python\Python312\Lib\site-packages\disnake\ext\commands\interaction_bot_base.py", line 1378, in process_application_commands
+    await app_command.invoke(interaction)
+  File "C:\Users\chisu\AppData\Local\Programs\Python\Python312\Lib\site-packages\disnake\ext\commands\slash_core.py", line 737, in invoke
+    raise CommandInvokeError(exc) from exc
+disnake.ext.commands.errors.CommandInvokeError: Command raised an exception: AttributeError: 'ProblemResult' object has no attribute 'rejectedAttemptCount'

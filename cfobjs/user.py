@@ -1,5 +1,6 @@
-from .rank import *
+import disnake
 from dataclasses import dataclass
+from .rank import Rank, rating2rank, rating2color
 
 @dataclass
 class User:

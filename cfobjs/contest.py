@@ -1,4 +1,5 @@
 import time
+from enum import Enum
 from dataclasses import dataclass
 
 _NONSTANDARD_INDICATORS = [
@@ -8,26 +9,32 @@ _NONSTANDARD_INDICATORS = [
 
 @dataclass
 class Contest:
+    class Phase(Enum):
+        BEFORE = 0
+        CODING = 1
+        FINISHED = 2
+        SYSTEM_TEST = 3
+        PENDING_SYSTEM_TEST = 4
+
+    class Type(Enum):
+        CF = 0
+        IOI = 1
+        ICPC = 2
+
     id: int
     name: str
-    type: str
-    phase: str
+    type: Type
+    phase: Phase
     duration: int
     startTime: int
-
-    PHASES = [
-        "BEFORE", "CODING", "FINISHED",
-        "PENDING_SYSTEM_TEST", "SYSTEM_TEST"
-    ]
-    TYPES = ["CF", "IOI", "ICPC"]
 
     @staticmethod
     def from_dict(contest: dict):
         return Contest(
             id=contest["id"],
             name=contest["name"],
-            type=contest["type"],
-            phase=contest["phase"],
+            type=Contest.Type[contest["type"]],
+            phase=Contest.Phase[contest["phase"]],
             duration=contest["durationSeconds"],
             startTime=contest["startTimeSeconds"]
         )

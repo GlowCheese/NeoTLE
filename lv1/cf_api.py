@@ -250,7 +250,7 @@ class contest:
             row['party']['members'] = [make_from_dict(Member, member)
                                        for member in row['party']['members']]
             row['party'] = make_from_dict(Party, row['party'])
-            row['problemResults'] = [make_from_dict(ProblemResult, problem_result)
+            row['problemResults'] = [ProblemResult.from_dict(problem_result)
                                      for problem_result in row['problemResults']]
         ranklist = [make_from_dict(RanklistRow, row_dict) for row_dict in resp['rows']]
         return contest_, problems, ranklist
