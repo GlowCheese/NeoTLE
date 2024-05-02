@@ -120,6 +120,8 @@ class problemset:
         params = {}
         if tags is not None: params["tags"] = ';'.join(tags)
         resp = await _query_api("problemset.problems", params)
+        for prob, stat in zip(resp["problems"], resp["problemStatistics"]):
+            prob["solvedCount"] = stat["solvedCount"]
         return [Problem.from_dict(prob) for prob in resp["problems"]]
     
 class user:

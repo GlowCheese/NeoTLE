@@ -7,6 +7,7 @@ class Problem:
     name: str
     rating: int | None
     tags: list[str]
+    solvedCount: int
 
     @staticmethod
     def from_dict(prob: dict):
@@ -15,7 +16,8 @@ class Problem:
             index=prob["index"],
             name=prob["name"],
             rating=prob.get("rating"),
-            tags=prob["tags"]
+            tags=prob["tags"],
+            solvedCount=prob["solvedCount"]
         )
 
     @property
