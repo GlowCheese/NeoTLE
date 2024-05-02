@@ -17,7 +17,7 @@ class Problem:
             name=prob["name"],
             rating=prob.get("rating"),
             tags=prob["tags"],
-            solvedCount=prob["solvedCount"]
+            solvedCount=prob.get("solvedCount", 0)
         )
 
     @property
