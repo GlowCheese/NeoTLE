@@ -336,7 +336,7 @@ class ranklistdat:
         try:
             contest, problems, standings = \
                 await cf_api.contest.standings(contest_id)
-            if contest.phase != 'FINISHED':
+            if contest.phase != Contest.Phase.FINISHED:
                 raise cf_api.RatingChangesUnavailable(contest_id)
             changes = await cf_api.contest.ratingChanges(contest_id)
             changes = {change.handle: change.newRating - change.oldRating
@@ -351,7 +351,7 @@ class ranklistdat:
             ranklist = Ranklist(contest, problems, standings, is_rated)
             if is_rated:
                 edu = 'Educational' in contest.name
-                handles = [row.party.members[0].handle for row in standings]
+                handles = [row.party.members[0] for row in standings]
                 current_ratings = await cf_api.user.ratedList(handles)
                 current_ratings = {
                     handle: rating for handle, rating

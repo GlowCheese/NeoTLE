@@ -359,12 +359,12 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         #-----------------------#
 
         embed = embed_random(title=contest.name, url=contest.url)
-        phase = contest.phase.capitalize().replace('_', ' ')
+        phase = contest.phase.name.capitalize().replace('_', ' ')
         embed.add_field('Phase', value=phase)
         if ranklist.is_rated:
             embed.add_field('Deltas', ranklist.deltas_status)
 
-        if contest.phase == 'CODING':
+        if contest.phase == Contest.Phase.CODING:
             when =  f'Started <t:{contest.startTime}:R>'
             remaining = pretty_time_format(
                 contest.remainingTime,
@@ -403,7 +403,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             deltas = [
                 ranklist.get_delta(handle)
                 for row in standings
-                if (handle := row.party.members[0].handle)
+                if (handle := row.party.members[0])
             ]
         
         indices = [problem.index for problem in ranklist.problems]
@@ -422,7 +422,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
         standings_chunks = chunkify(standings, 10)
         deltas_chunks = [None] * len(standings_chunks)
 
-        if contest.type == 'ICPC':
+        if contest.type == Contest.Type.ICPC:
             header_style = "><^^" + "^" * len(indices)
             body_style   = "><>>" + "^" * len(indices)
             header = ['#', 'Handle', '=', '-'] + indices
@@ -437,21 +437,21 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
             deltas_chunks = chunkify(deltas, 10)
 
         def maybe_int(x):
-            return x if contest.type == 'IOI' else int(x)
+            return x if contest.type == Contest.Type.IOI else int(x)
 
         pages: list[disnake.Embed] = []
         for standings, deltas in zip(standings_chunks, deltas_chunks):
             matrix = []
             for i, row in enumerate(standings):
-                handle = shrink(row.party.members[0].handle, 12)
-                virtual = '#' if row.party.participantType == 'VIRTUAL' else ''
+                handle = shrink(row.party.members[0], 12)
+                virtual = '#' if row.party.type == Party.Type.VIRTUAL else ''
 
                 tokens = [row.rank, handle + ':' + virtual]
                 tokens.append(maybe_int(row.points))
-                if contest.type == 'ICPC': tokens.append(row.penalty)
+                if contest.type == Contest.Type.ICPC: tokens.append(row.penalty)
 
                 for problem_result in row.problemResults:
-                    if contest.type != 'ICPC':
+                    if contest.type != Contest.Type.ICPC:
                         score = ''
                         if problem_result.points:
                             score = maybe_int(problem_result.points)

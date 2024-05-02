@@ -10,6 +10,14 @@ class Rank:
     color_graph: str
     color_embed: int
 
+    @staticmethod
+    def from_rating(rating: int):
+        for rank in RANKS:
+            if rank.low <= rating < rank.high:
+                return rank
+        else:
+            raise ValueError
+
     def __str__(self):
         return self.title
     
@@ -34,14 +42,7 @@ RANKS = (
     Rank(2600, 3000, "International Grandmaster", "IGM", "#FF3333", 0xff0000),
     Rank(3000, 9999, "Legendary Grandmaster",     "LGM", "#AA0000", 0xcc0000)
 )
-
-def rating2rank(rating: int) -> Rank:
-    for rank in RANKS:
-        if rank.low <= rating < rank.high:
-            return rank
-    else:
-        raise ValueError
     
 def rating2color(rating: int) -> disnake.Color:
-    rank = rating2rank(rating)
+    rank = Rank.from_rating(rating)
     return disnake.Colour(rank.color_embed)

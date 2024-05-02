@@ -12,6 +12,7 @@ class ProblemResult:
     rejected: int
     type: Type
 
+    @staticmethod
     def from_dict(result: dict):
         return ProblemResult(
             points=result["points"],

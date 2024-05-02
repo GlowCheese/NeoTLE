@@ -10,13 +10,10 @@ Traceback (most recent call last):
            ^^^^^^^^^^^
   File "C:\Users\chisu\NeoTLE\lv1\wrapper.py", line 49, in f
     await fun(self, inter, *args, **kwargs)
-  File "C:\Users\chisu\NeoTLE\cogs\reminder.py", line 410, in ranklist
-    pages = self._make_standings_pages(contest, indices, standings, deltas)
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\chisu\NeoTLE\cogs\reminder.py", line 460, in _make_standings_pages
-    if problem_result.rejectedAttemptCount:
-       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AttributeError: 'ProblemResult' object has no attribute 'rejectedAttemptCount'
+  File "C:\Users\chisu\NeoTLE\cogs\reminder.py", line 362, in ranklist
+    phase = contest.phase.capitalize().replace('_', ' ')
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Phase' object has no attribute 'capitalize'
 
 The above exception was the direct cause of the following exception:
 
@@ -25,4 +22,4 @@ Traceback (most recent call last):
     await app_command.invoke(interaction)
   File "C:\Users\chisu\AppData\Local\Programs\Python\Python312\Lib\site-packages\disnake\ext\commands\slash_core.py", line 737, in invoke
     raise CommandInvokeError(exc) from exc
-disnake.ext.commands.errors.CommandInvokeError: Command raised an exception: AttributeError: 'ProblemResult' object has no attribute 'rejectedAttemptCount'
+disnake.ext.commands.errors.CommandInvokeError: Command raised an exception: AttributeError: 'Phase' object has no attribute 'capitalize'

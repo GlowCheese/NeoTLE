@@ -1,11 +1,11 @@
-from cfobjs import *
 from lv0.components import *
+from cfobjs import *
 from lv0 import translate_tags, parse_date
 
 _TYPES_DICT = {
-    '+virtual': 'VIRTUAL',
-    '+practice': 'PRACTICE',
-    '+contest': 'CONTESTANT',
+    '+virtual': Party.Type.VIRTUAL,
+    '+practice': Party.Type.PRACTICE,
+    '+contest': Party.Type.CONTESTANT,
 }
 _VERDICTS_DICT = {
     '+ac': 'OK',
@@ -40,8 +40,8 @@ class SubFilter:
                 self.rated = True
             elif arg == '+unique':
                 self.unique = True
-            elif arg in _TYPES_DICT:
-                self.types.append(_TYPES_DICT[arg])
+            elif arg in Party.Type:
+                self.types.append(Party.Type(arg))
             elif arg in _VERDICTS_DICT:
                 self.verdicts.append(_VERDICTS_DICT[arg])
             elif arg[0] == '+':
@@ -119,8 +119,8 @@ class SubFilter:
             if set(s.problem.tags) & set(self.notags): continue
             if not set(self.tags).issubset(set(s.problem.tags)): continue
             if self.verdicts and s.verdict not in self.verdicts: continue
-            if self.types and s.author.participantType not in self.types: continue
-            if self.handles and s.author.members[0].handle not in self.handles: continue
+            if self.types and s.author.type not in self.types: continue
+            if self.handles and s.author.members[0] not in self.handles: continue
 
             submissions.append(s)
             if self.unique: vis.add(str(s.problem))

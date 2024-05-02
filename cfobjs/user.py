@@ -1,6 +1,6 @@
 import disnake
 from dataclasses import dataclass
-from .rank import Rank, rating2rank, rating2color
+from .rank import Rank, rating2color
 
 @dataclass
 class User:
@@ -17,7 +17,7 @@ class User:
         rating = user.get("rating", 0)
         return User(
             handle=user["handle"],
-            rank=rating2rank(rating),
+            rank=Rank.from_rating(rating),
             rating=rating,
             avatar=user["titlePhoto"],
             contribution=user["contribution"],

@@ -16,19 +16,18 @@ from lv1.wrapper import no_dm_channel
 logger = logging.getLogger(__name__)
 
 
-
 #----------------------#
 #    Plotting utils    #
 #----------------------#
 
-def _get_party_types(types: list[str]):
-    return types or ['CONTESTANT', 'OUT_OF_COMPETITION', 'VIRTUAL', 'PRACTICE']
-
 def _nice_sub_type(types):
-    nice_map = {'CONTESTANT':'Contest: {}',
-                'OUT_OF_COMPETITION':'Unofficial: {}',
-                'VIRTUAL':'Virtual: {}',
-                'PRACTICE':'Practice: {}'}
+    t = Party.Type
+    nice_map = {
+        t.CONTESTANT: "Contest: {}",
+        t.OUT_OF_COMPETITION: "Unofficial: {}",
+        t.VIRTUAL: "Virtual: {}",
+        t.PRACTICE: "Practice: {}"
+    }
     return [nice_map[t] for t in types]
 
 def _correct_rating_changes(resp: list[list[RatingChange]]):
@@ -134,7 +133,8 @@ def _plot_extreme(regular: list, fullsolves: list, nosolves: list, handle: str, 
     return get_current_figure_as_file()
 
 
-def _plot_hist(handles: list[str], resp: list[list[Submission]], partyTypes: list[str], phase_time: timedelta):
+def _plot_hist(handles: list[str], resp: list[list[Submission]],
+               partyTypes: list[Party.Type], phase_time: timedelta):
     plt.clf()
     plt.xlabel('Time')
     plt.ylabel('Number solved')
@@ -142,8 +142,13 @@ def _plot_hist(handles: list[str], resp: list[list[Submission]], partyTypes: lis
         handle, submissions = handles[0], resp[0]
         solved_by_type = Submission.classify_by_type(submissions)
 
-        all_times = [[datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_by_type[sub_type]]
-                        for sub_type in partyTypes]
+        all_times = [
+            [
+                datetime.fromtimestamp(sub.creationTimeSeconds)
+                for sub in solved_by_type[sub_type]
+            ]
+            for sub_type in partyTypes
+        ]
 
         nice_names = _nice_sub_type(partyTypes)
         labels = [name.format(len(times)) for name, times in zip(nice_names, all_times)]
@@ -243,16 +248,21 @@ def _plot_rating(changes: list[list[RatingChange]], handles: list[str], zoom):
     return get_current_figure_as_file()
 
 
-def _plot_solved(all_solved_subs: list[list[Submission]], handles: list[str], partyTypes: list[str],
-            min_rating: int, max_rating: int):
+def _plot_solved(all_solved_subs: list[list[Submission]], handles: list[str],
+                 partyTypes: list[Party.Type], min_rating: int, max_rating: int):
     plt.clf()
     plt.xlabel('Problem rating')
     plt.ylabel('Number solved')
     if len(handles) == 1:
         # Display solved problem separately by type for a single user.
         handle, solved_by_type = handles[0], Submission.classify_by_type(all_solved_subs[0])
-        all_ratings = [[sub.problem.rating for sub in solved_by_type[sub_type]]
-                        for sub_type in partyTypes]
+        all_ratings = [
+            [
+                sub.problem.rating
+                for sub in solved_by_type[sub_type]
+            ]
+            for sub_type in partyTypes
+        ]
 
         nice_names = _nice_sub_type(partyTypes)
         labels = [name.format(len(ratings)) for name, ratings in zip(nice_names, all_ratings)]
@@ -352,7 +362,7 @@ def _plot_visualrank(title: str, rating_changes: list[RatingChange]):
                 and ymin - ymargin <= user_delta <= ymax + ymargin):
             ranks.append(rating_change.rank)
             delta.append(user_delta)
-            color.append(rating2rank(rating_change.oldRating).color_graph)
+            color.append(Rank.from_rating(rating_change.oldRating).color_graph)
 
     plt.clf()
     plt.figure(figsize=(12, 8))
@@ -619,7 +629,9 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         else: handles = [userdat.get(userid=inter.author.id).handle]
 
         filt = SubFilter(f"{args} {period} +ac +rated +unique")
-        filt.types = _get_party_types(filt.types)
+        filt.types = filt.types or list(Party.Type)
+        if Party.Type.MANAGER in filt.types:
+            filt.types.remove(Party.Type.MANAGER)
 
         all_solved_subs: list[list[Submission]] = []
         for handle in handles:
@@ -688,7 +700,8 @@ class Plot(commands.Cog, description = "Graph plotting and leaderboard"):
         else: handles = [userdat.get(userid=inter.author.id).handle]
 
         filt = SubFilter(f"{period} +ac +unique")
-        filt.types = _get_party_types([])
+        filt.types = list(Party.Type)
+        filt.types.remove(Party.Type.MANAGER)
 
         resp = [await cf_api.user.status(handle) for handle in handles]
         for i, submissions in enumerate(resp):

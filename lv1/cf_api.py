@@ -185,9 +185,7 @@ class user:
         for submission in resp:
             if submission["problem"].get("contestId") is None: continue
             submission['problem'] = Problem.from_dict(submission['problem'])
-            submission['author']['members'] = [make_from_dict(Member, member)
-                                               for member in submission['author']['members']]
-            submission['author'] = make_from_dict(Party, submission['author'])
+            submission['author'] = Party.from_dict(submission['author'])
         
         resp = [make_from_dict(Submission, sub)
                 for sub in resp if isinstance(sub["problem"], Problem)]
@@ -221,9 +219,7 @@ class contest:
 
         for submission in resp:
             submission['problem'] = Problem.from_dict(submission['problem'])
-            submission['author']['members'] = [make_from_dict(Member, member)
-                                               for member in submission['author']['members']]
-            submission['author'] = make_from_dict(Party, submission['author'])
+            submission['author'] = Party.from_dict(submission['author'])
 
         resp = [make_from_dict(Submission, submission_dict) for submission_dict in resp]
         return resp if not args else SubFilter(args).filter_submissions(resp)
@@ -246,12 +242,10 @@ class contest:
             raise
         contest_ = Contest.from_dict(resp["contest"])
         problems = [Problem.from_dict(prob) for prob in resp["problems"]]
-        for row in resp['rows']:
-            row['party']['members'] = [make_from_dict(Member, member)
-                                       for member in row['party']['members']]
-            row['party'] = make_from_dict(Party, row['party'])
-            row['problemResults'] = [ProblemResult.from_dict(problem_result)
-                                     for problem_result in row['problemResults']]
+        for row in resp["rows"]:
+            row["party"] = Party.from_dict(row["party"])
+            row["problemResults"] = [ProblemResult.from_dict(problem_result)
+                                     for problem_result in row["problemResults"]]
         ranklist = [make_from_dict(RanklistRow, row_dict) for row_dict in resp['rows']]
         return contest_, problems, ranklist
     

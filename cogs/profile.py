@@ -33,10 +33,11 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
         last_active = "Online now" if last_active < 3600 \
         else pretty_time_format(last_active, significant=1)
 
-        return embed.set_footer(
+        embed.set_footer(
             icon_url=user.display_avatar,
             text=f"Last active: {last_active}"
         )
+        return embed.set_thumbnail(cf.avatar)
 
     @commands.slash_command(description='Commands that have to do with handles')
     async def handle(self, inter):

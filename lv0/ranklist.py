@@ -21,7 +21,7 @@ class Ranklist:
             if row.party.ghost:
                 row_id = row.party.teamName
             else:
-                row_id = row.party.teamId or row.party.members[0].handle
+                row_id = row.party.teamId or row.party.members[0]
             self.standing_by_id[row_id] = row
 
         self.deltas_status: str = None

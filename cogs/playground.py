@@ -1,5 +1,6 @@
 from lv0 import *
 from lv1 import cf_api
+from cfobjs import Party
 from lv1.paginator import *
 from lv1.api_utils import *
 from database.cache import *
@@ -117,7 +118,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         for sub in submissions:
             if sub.verdict == 'OK':
                 blacklist.add(sub.problem)
-            elif sub.author.participantType == "CONTESTANT":
+            elif sub.author.type == Party.Type.CONTESTANT:
                 problems.add(sub.problem)
 
         problems.difference_update(blacklist)

@@ -41,8 +41,9 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem, tag: str, finish_t
     new_stats = gg.fetch(userid)['statistics'][tag]
 
     embeds = []
-    if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
-        desc = f"You have been ranked up to: **{rating2rank(new_stats['elo']).title}**"
+    if rating2color(old_stats['elo']) != rating2color(new_stats['elo']):
+        title = Rank.from_rating(new_stats['elo']).title
+        desc = f"You have been ranked up to: **{title}**"
         embeds.append(embed_success(description=desc))
 
     embed = embed_success(title="Rating Change")
@@ -67,8 +68,9 @@ async def gitgud_fail(userid: int, cfuser: User, prob: Problem, tag: str) -> lis
     new_stats = gg.fetch(userid)['statistics'][tag]
 
     embeds = []
-    if rating2rank(old_stats['elo']) != rating2rank(new_stats['elo']):
-        desc = f"You have been deranked to: **{rating2rank(new_stats['elo']).title}**"
+    if rating2color(old_stats['elo']) != rating2color(new_stats['elo']):
+        title = Rank.from_rating(new_stats['elo']).title
+        desc = f"You have been deranked to: **{title}**"
         embeds.append(embed_neutral(description=desc))
 
     embed = embed_neutral(title="Rating Change")

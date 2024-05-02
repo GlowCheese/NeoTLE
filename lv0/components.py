@@ -2,7 +2,7 @@ import logging
 import disnake
 from .time_utils import *
 from dataclasses import dataclass
-from cfobjs import Problem, ProblemResult
+from cfobjs import Problem, ProblemResult, Party
 
 logger = logging.getLogger(__name__)
 
@@ -10,20 +10,6 @@ logger = logging.getLogger(__name__)
 @dataclass
 class Member:
     handle: str
-
-
-@dataclass
-class Party:
-    contestId: int
-    members: list[Member]
-    participantType: str
-    teamId: int
-    teamName: str
-    ghost: bool
-    room: int
-    startTimeSeconds: int
-
-    PARTICIPANT_TYPES = "CONTESTANT PRACTICE VIRTUAL MANAGER OUT_OF_COMPETITION".split()
 
 
 @dataclass
@@ -39,10 +25,10 @@ class Submission:
     
     @staticmethod
     def classify_by_type(submissions: list) -> dict[str, list]:
-        subs_by_type = {sub_type: [] for sub_type in Party.PARTICIPANT_TYPES}
+        subs_by_type = {sub_type: [] for sub_type in Party.Type}
         for submission in submissions:
             assert isinstance(submission, Submission)
-            subs_by_type[submission.author.participantType].append(submission)
+            subs_by_type[submission.author.type].append(submission)
         return subs_by_type
     
     @staticmethod
