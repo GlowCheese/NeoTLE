@@ -1,5 +1,4 @@
 from cfobjs import *
-from .components import *
 from .ratingcalc import *
 from .error_handler import *
 

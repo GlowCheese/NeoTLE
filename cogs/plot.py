@@ -196,7 +196,7 @@ def _plot_performance(resp: list[list[RatingChange]], handles: list[str], curren
         ratings, times = [], []
         for rating_change in rating_changes:
             ratings.append(rating_change.oldRating)
-            times.append(datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
+            times.append(datetime.fromtimestamp(rating_change.updateTime))
 
         draw_line_graph(horz=times, vert=ratings, mark='o')
         
@@ -225,7 +225,7 @@ def _plot_rating(changes: list[list[RatingChange]], handles: list[str], zoom):
         ratings, times = [], []
         for rating_change in rating_changes:
             ratings.append(rating_change.newRating)
-            times.append(datetime.fromtimestamp(rating_change.ratingUpdateTimeSeconds))
+            times.append(datetime.fromtimestamp(rating_change.updateTime))
 
         draw_line_graph(horz=times, vert=ratings, mark='o')
 

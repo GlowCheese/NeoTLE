@@ -1,7 +1,6 @@
 from . import cf_api
 from cfobjs import *
 from lv0.common import LNP
-from lv0.components import *
 from database import authordb
 from database.cache import problemdat
 

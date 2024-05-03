@@ -62,7 +62,7 @@ class Submission:
     ) -> dict[str, list["Submission"]]:
         subs_by_type = {sub_type: [] for sub_type in Party.Type}
         for submission in submissions:
-            subs_by_type[submission.author.type].append(submission)
+            subs_by_type[submission.party.type].append(submission)
         return subs_by_type
     
     @staticmethod

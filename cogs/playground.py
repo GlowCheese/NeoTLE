@@ -118,7 +118,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         for sub in submissions:
             if sub.verdict == 'OK':
                 blacklist.add(sub.problem)
-            elif sub.author.type == Party.Type.CONTESTANT:
+            elif sub.party.type == Party.Type.CONTESTANT:
                 problems.add(sub.problem)
 
         problems.difference_update(blacklist)

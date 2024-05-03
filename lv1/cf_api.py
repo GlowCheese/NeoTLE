@@ -159,7 +159,7 @@ class user:
                 else:
                     raise
         
-        resp = [make_from_dict(RatingChange, change) for change in resp]
+        resp = [RatingChange.from_dict(change) for change in resp]
         return resp if not args else SubFilter(args).filter_rating_changes(resp)
 
     @staticmethod
@@ -250,7 +250,7 @@ class contest:
 
         if not resp: raise RatingChangesUnavailable(contest_id)
 
-        resp = [make_from_dict(RatingChange, change_dict) for change_dict in resp]
+        resp = [RatingChange.from_dict(change_dict) for change_dict in resp]
         return resp if not args else SubFilter(args).filter_rating_changes(resp)
     
     @staticmethod

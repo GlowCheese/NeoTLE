@@ -5,7 +5,6 @@ from .ranklist import *
 from .time_utils import *
 from .ratingcalc import *
 from .bot_logger import *
-from .components import *
 from .embeds_etc import *
 from .font_loader import *
 from .graphs_utils import *

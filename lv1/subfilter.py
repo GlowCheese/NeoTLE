@@ -1,15 +1,5 @@
-from lv0.components import *
 from cfobjs import *
 from lv0 import translate_tags, parse_date
-
-_VERDICTS_DICT = {
-    '+ac': 'OK',
-    '+wa': 'WRONG_ANSWER',
-    '+rte': 'RUNTIME_ERROR',
-    '+ce': 'COMPILATION_ERROR',
-    '+tle': 'TIME_LIMIT_EXCEEDED',
-    '+mle': 'MEMORY_LIMIT_EXCEEDED',
-}
 
 
 class SubFilter:
@@ -114,8 +104,8 @@ class SubFilter:
             if set(s.problem.tags) & set(self.notags): continue
             if not set(self.tags).issubset(set(s.problem.tags)): continue
             if self.verdicts and s.verdict not in self.verdicts: continue
-            if self.types and s.author.type not in self.types: continue
-            if self.handles and s.author.members[0] not in self.handles: continue
+            if self.types and s.party.type not in self.types: continue
+            if self.handles and s.party.members[0] not in self.handles: continue
 
             submissions.append(s)
             if self.unique: vis.add(str(s.problem))
@@ -129,8 +119,8 @@ class SubFilter:
         for r in clone:
             if r.newRating < self.rlo: continue
             if r.newRating > self.rhi: continue
-            if r.ratingUpdateTimeSeconds < self.dlo: continue
-            if r.ratingUpdateTimeSeconds > self.dhi: continue
+            if r.updateTime < self.dlo: continue
+            if r.updateTime > self.dhi: continue
             if self.handles and r.handle not in self.handles: continue
 
             rating_changes.append(r)
