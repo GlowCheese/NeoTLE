@@ -2,6 +2,20 @@ from dataclasses import dataclass
 
 @dataclass
 class Problem:
+    """
+    Represent a Codeforces problem.
+    https://codeforces.com/apiHelp/objects#Problem
+
+    Attributes
+    ----------
+    - contestId (`int`): ID of the contest (1956)
+    - index (`str`): Index of the problem (A, B, ...)
+    - name (`str`): Name of the problem
+    - rating (`int | None`): Problem's rating
+    - tags (`list[str]`): List of problem's tags
+    - solvedCount (`int`): Users solved the problem
+    """
+
     contestId: int
     index: str
     name: str

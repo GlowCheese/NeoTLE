@@ -3,6 +3,17 @@ from dataclasses import dataclass
 
 @dataclass
 class ProblemResult:
+    """
+    Represents a cell in contest standings.
+    https://codeforces.com/apiHelp/objects#ProblemResult
+
+    Attributes
+    ----------
+    - points (`float`): Points of the problem
+    - penalty (`int | None`): Penalty in ICPC contest
+    - rejected (`int`): Number of rejected attempts
+    - type (`ProblemResult.Type`): `FINAL, PRELIMINARY`
+    """
     class Type(Enum):
         FINAL = 0
         PRELIMINARY = 1

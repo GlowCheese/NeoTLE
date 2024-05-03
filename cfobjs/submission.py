@@ -31,7 +31,7 @@ class Submission:
             contestId=sub["contestId"],
             problem=Problem.from_dict(sub["problem"]),
             party=Party.from_dict(sub["author"]),
-            language=sub["lang"],
+            language=sub["programmingLanguage"],
             verdict=verdict,
             solveTime=sub["relativeTimeSeconds"],
             creationTime=sub["creationTimeSeconds"]

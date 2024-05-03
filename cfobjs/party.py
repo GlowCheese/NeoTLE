@@ -3,6 +3,19 @@ from dataclasses import dataclass
 
 @dataclass
 class Party:
+    """
+    Represents a party, participating in a contest.
+    https://codeforces.com/apiHelp/objects#ProblemResult
+
+    Attributes
+    ----------
+    - contestId (`int`): The ID of the contest.
+    - members (`list[str]`): List of handles in the party.
+    - type (`Party.Type`): The type of the party.
+    - teamId (`int | None`): Absent if not a team.
+    - teamName (`str | None`): Absent if not a team/ghost.
+    - ghost (`bool`): True if party is a ghost.
+    """
     class Type(Enum):
         MANAGER = "+manager"
         VIRTUAL = "+virtual"

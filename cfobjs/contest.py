@@ -9,6 +9,19 @@ _NONSTANDARD_INDICATORS = [
 
 @dataclass
 class Contest:
+    """
+    Represent a Codeforces contest.
+    https://codeforces.com/apiHelp/objects#Contest
+
+    Attributes
+    ----------
+    - id (`int`): ID of the contest
+    - name (`str`): Name of the contest
+    - type (`Contest.Type`): CF, IOI or ICPC
+    - phase (`Contest.Phase`): Phase of the contest
+    - duration (`int`): Duration of the contest
+    - startTime (`int`): Start time of the contest
+    """
     class Phase(Enum):
         BEFORE = 0
         CODING = 1
