@@ -2,11 +2,6 @@ from lv0.components import *
 from cfobjs import *
 from lv0 import translate_tags, parse_date
 
-_TYPES_DICT = {
-    '+virtual': Party.Type.VIRTUAL,
-    '+practice': Party.Type.PRACTICE,
-    '+contest': Party.Type.CONTESTANT,
-}
 _VERDICTS_DICT = {
     '+ac': 'OK',
     '+wa': 'WRONG_ANSWER',
@@ -19,13 +14,13 @@ _VERDICTS_DICT = {
 
 class SubFilter:
     def __init__(self, args: str = None):
-        self.rated = False
-        self.unique = False
-        self.types = []
-        self.verdicts = []
-        self.tags = []
-        self.handles = []
-        self.notags = ["*special"]
+        self.rated: bool = False
+        self.unique: bool = False
+        self.types: list[Party.Type] = []
+        self.verdicts: list[Submission.Verdict] = []
+        self.tags: list[str] = []
+        self.handles: list[str] = []
+        self.notags: list[str] = ["*special"]
         self.dlo, self.dhi = 0, 10**10
         self.rlo, self.rhi = 800, 3500
 
@@ -42,8 +37,8 @@ class SubFilter:
                 self.unique = True
             elif arg in Party.Type:
                 self.types.append(Party.Type(arg))
-            elif arg in _VERDICTS_DICT:
-                self.verdicts.append(_VERDICTS_DICT[arg])
+            elif arg in Submission.Verdict:
+                self.verdicts.append(Submission.Verdict(arg))
             elif arg[0] == '+':
                 if len(arg) == 1: continue
                 if translate_tags([arg[1:]]):
@@ -110,8 +105,8 @@ class SubFilter:
         for s in clone:
             if self.unique and str(s.problem) in vis: continue
 
-            if s.creationTimeSeconds < self.dlo: continue
-            if s.creationTimeSeconds > self.dhi: continue
+            if s.creationTime < self.dlo: continue
+            if s.creationTime > self.dhi: continue
             if self.rated and not s.problem.rating: continue
             if self.rated and s.problem.rating < self.rlo: continue
             if self.rated and s.problem.rating > self.rhi: continue

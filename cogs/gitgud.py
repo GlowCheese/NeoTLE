@@ -21,7 +21,7 @@ async def start_gitgud_timer(user: disnake.User, cfuser: User, prob: Problem, ta
     submission = await has_submission(cfuser.handle, prob['name'], "+ac")
     
     if submission:
-        finish_time = submission.creationTimeSeconds
+        finish_time = submission.creationTime
         await user.create_dm()
         await user.send(
             content="Tick tick! Time's up!",
@@ -235,7 +235,7 @@ class Gitgud(commands.Cog, description = "Challenge yourself to become better!")
         cfuser = userdat.get(userid=userid)
 
         if sub := await has_submission(cfuser.handle, prob['name'], "+ac"):
-            finish_time = sub.creationTimeSeconds
+            finish_time = sub.creationTime
             embeds = await gitgud_ok(userid, cfuser, prob, tag, finish_time)
             await inter.send(embeds=embeds)
         else:

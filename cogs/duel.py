@@ -301,7 +301,7 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
             prob_name, f"df>={log["issue_time"]} +ac"
         )
 
-        if sub1 and (not sub2 or sub1.creationTimeSeconds < sub2.creationTimeSeconds):
+        if sub1 and (not sub2 or sub1.creationTime < sub2.creationTime):
             await self._duel_end(challenger, challengee, "Win")
             return True
         elif sub2:
@@ -330,10 +330,10 @@ class Duel(commands.Cog, description="Coding challenge with people around the wo
                 f"df>={log["issue_time"]} +ac"
             )
 
-            if sub1 and (not sub2 or sub1.creationTimeSeconds < sub2.creationTimeSeconds):
-                updates.append((idx, 1, sub1.creationTimeSeconds))
+            if sub1 and (not sub2 or sub1.creationTime < sub2.creationTime):
+                updates.append((idx, 1, sub1.creationTime))
             elif sub2:
-                updates.append((idx, 2, sub2.creationTimeSeconds))
+                updates.append((idx, 2, sub2.creationTime))
 
         if not updates: return False
         msg = "{0}, there are new updates in current game status!"

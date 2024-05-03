@@ -182,13 +182,8 @@ class user:
                 else:
                     raise
 
-        for submission in resp:
-            if submission["problem"].get("contestId") is None: continue
-            submission['problem'] = Problem.from_dict(submission['problem'])
-            submission['author'] = Party.from_dict(submission['author'])
-        
-        resp = [make_from_dict(Submission, sub)
-                for sub in resp if isinstance(sub["problem"], Problem)]
+        resp = [sub for sub in resp if sub["problem"].get("contestId")]
+        resp = [Submission.from_dict(submission) for submission in resp]
         return resp if not args else SubFilter(args).filter_submissions(resp)
 
     @staticmethod
@@ -203,7 +198,7 @@ class contest:
     @staticmethod
     async def status(contest_id, *, handle=None, args: str = None) -> list[Submission]:
         params = {'contestId': contest_id}
-        if handle is not None: params['handle'] = handle
+        if handle: params['handle'] = handle
 
         while True:
             try:
@@ -217,11 +212,7 @@ class contest:
                 else:
                     raise
 
-        for submission in resp:
-            submission['problem'] = Problem.from_dict(submission['problem'])
-            submission['author'] = Party.from_dict(submission['author'])
-
-        resp = [make_from_dict(Submission, submission_dict) for submission_dict in resp]
+        resp = [Submission.from_dict(submission) for submission in resp]
         return resp if not args else SubFilter(args).filter_submissions(resp)
 
     @staticmethod

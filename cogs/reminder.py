@@ -457,8 +457,8 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                             score = maybe_int(problem_result.points)
                     else:
                         score = '+' if problem_result.points else ''
-                        if problem_result.reject:
-                            penalty = str(problem_result.reject)
+                        if problem_result.rejected:
+                            penalty = str(problem_result.rejected)
                             if problem_result.points:
                                 score += penalty
                             else:

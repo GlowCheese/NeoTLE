@@ -12,34 +12,6 @@ class Member:
     handle: str
 
 
-@dataclass
-class Submission:
-    id: int
-    contestId: int
-    problem: Problem
-    author: Party
-    programmingLanguage: str
-    verdict: str
-    creationTimeSeconds: int
-    relativeTimeSeconds: int
-    
-    @staticmethod
-    def classify_by_type(submissions: list) -> dict[str, list]:
-        subs_by_type = {sub_type: [] for sub_type in Party.Type}
-        for submission in submissions:
-            assert isinstance(submission, Submission)
-            subs_by_type[submission.author.type].append(submission)
-        return subs_by_type
-    
-    @staticmethod
-    def classify_by_contest(submissions: list) -> dict[int, list]:
-        subs_by_contest = {contest_id: [] for contest_id in set(sub.contestId for sub in submissions)}
-        for submission in submissions:
-            assert isinstance(submission, Submission)
-            subs_by_contest[submission.contestId].append(submission)
-        return subs_by_contest
-
-
 @dataclass 
 class RanklistRow:
    party: Party

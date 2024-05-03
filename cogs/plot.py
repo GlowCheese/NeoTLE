@@ -166,7 +166,7 @@ def _plot_hist(handles: list[str], resp: list[list[Submission]],
         total = sum(map(len, all_times))
         plt.legend(title=f'{handle}: {total}', title_fontsize=plt.rcParams['legend.fontsize'])
     else:
-        all_times = [[datetime.fromtimestamp(sub.creationTimeSeconds) for sub in solved_subs]
+        all_times = [[datetime.fromtimestamp(sub.creationTime) for sub in solved_subs]
                         for solved_subs in resp]
 
         labels = [StrWrap(f'{handle}: {len(times)}')
@@ -303,7 +303,7 @@ def _plot_speed(resp: list[list[Submission]], handles: list[str]):
         for submission in submissions:
             # [solve_time, problem rating, problem index] for each solved problem
             solved_by_contest[submission.contestId].append([
-                submission.relativeTimeSeconds,
+                submission.solveTime,
                 submission.problem.rating,
                 submission.problem.index
             ])
