@@ -1,3 +1,4 @@
+import time
 from cfobjs import *
 from .ratingcalc import *
 from .error_handler import *
