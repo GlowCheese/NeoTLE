@@ -15,12 +15,12 @@ class Contest:
 
     Attributes
     ----------
-    - id (`int`)
-    - name (`str`)
-    - duration (`int`)
-    - type (`Contest.Type`)
-    - phase (`Contest.Phase`)
-    - startTime (`int`)
+    - id (`int`): 1956
+    - name (`str`): Codeforces Round 939 (Div. 2)
+    - duration (`int`): 7200
+    - type (`Contest.Type`): CF
+    - phase (`Contest.Phase`): FINISHED
+    - startTime (`int`): 1713018900
     """
     class Phase(Enum):
         BEFORE = 0

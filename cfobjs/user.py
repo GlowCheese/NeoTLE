@@ -9,13 +9,13 @@ class User:
     
     Attributes
     ----------
-    - handle (`str`)
-    - rank (`Rank`)
-    - rating (`int`)
-    - avatar (`str`)
-    - contribution (`int`)
-    - country (`str | None`)
-    - lastOnline (`int`)
+    - handle (`str`): GlowCheese
+    - rank (`Rank`): Master
+    - rating (`int`): 2182
+    - avatar (`str`): url of titlePhoto
+    - contribution (`int`): 55
+    - country (`str | None`): "Vietnam"
+    - lastOnline (`int`): 1714698608
     """
 
     handle: str

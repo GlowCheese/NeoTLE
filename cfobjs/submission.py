@@ -34,14 +34,17 @@ class Submission:
     problem: Problem
     party: Party
     language: str
-    verdict: Verdict
+    verdict: Verdict | None
     solveTime: int
     creationTime: int
 
     @staticmethod
     def from_dict(sub: dict):
-        if verdict := sub.get("verdict"):
+        try:
+            verdict = sub.get("verdict")
             verdict = Submission.Verdict[verdict]
+        except KeyError:
+            verdict = None
         return Submission(
             id=sub["id"],
             contestId=sub["contestId"],

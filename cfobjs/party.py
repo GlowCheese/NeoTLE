@@ -9,12 +9,12 @@ class Party:
 
     Attributes
     ----------
-    - contestId (`int`)
-    - type (`Party.Type`)
-    - ghost (`bool`)
-    - members (`list[str]`): Party's handles.
-    - teamId (`int | None`): Absent if not a team.
-    - teamName (`str | None`): Absent if not a team/ghost.
+    - contestId (`int`): 104017
+    - type (`Party.Type`): VIRTUAL
+    - ghost (`bool`): false
+    - members (`list[str]`): ["DylanSmith", "Kuroni"]
+    - teamId (`int | None`): 153551
+    - teamName (`str | None`): "UT trollers"
     """
     class Type(Enum):
         MANAGER = "+manager"
