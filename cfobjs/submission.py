@@ -13,8 +13,8 @@ class Submission:
     ----------
     - id (`int`): 256537678
     - contestId (`int`): 1956
-    - party (`Party`):
-    - problem (`Problem`):
+    - party (`Party`)
+    - problem (`Problem`)
     - language (`str`): C++17 (GCC 7-32)
     - verdict (`Verdict`): OK
     - solveTime (`int`): 7102

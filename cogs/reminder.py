@@ -450,7 +450,7 @@ class Reminder(commands.Cog, description = "Follow upcoming CP contests with our
                 tokens.append(maybe_int(row.points))
                 if contest.type == Contest.Type.ICPC: tokens.append(row.penalty)
 
-                for problem_result in row.problemResults:
+                for problem_result in row.results:
                     if contest.type != Contest.Type.ICPC:
                         score = ''
                         if problem_result.points:

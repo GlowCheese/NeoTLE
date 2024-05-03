@@ -12,15 +12,6 @@ class Member:
     handle: str
 
 
-@dataclass 
-class RanklistRow:
-   party: Party
-   rank: int
-   points: int 
-   penalty: int 
-   problemResults: list[ProblemResult]
-
-
 @dataclass
 class RatingChange:
     contestId: int

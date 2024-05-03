@@ -159,7 +159,7 @@ class user:
                 else:
                     raise
         
-        resp = [make_from_dict(RatingChange, ratingchange_dict) for ratingchange_dict in resp]
+        resp = [make_from_dict(RatingChange, change) for change in resp]
         return resp if not args else SubFilter(args).filter_rating_changes(resp)
 
     @staticmethod
@@ -233,11 +233,7 @@ class contest:
             raise
         contest_ = Contest.from_dict(resp["contest"])
         problems = [Problem.from_dict(prob) for prob in resp["problems"]]
-        for row in resp["rows"]:
-            row["party"] = Party.from_dict(row["party"])
-            row["problemResults"] = [ProblemResult.from_dict(problem_result)
-                                     for problem_result in row["problemResults"]]
-        ranklist = [make_from_dict(RanklistRow, row_dict) for row_dict in resp['rows']]
+        ranklist = [RanklistRow.from_dict(row_dict) for row_dict in resp["rows"]]
         return contest_, problems, ranklist
     
     @staticmethod
