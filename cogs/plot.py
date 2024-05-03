@@ -144,7 +144,7 @@ def _plot_hist(handles: list[str], resp: list[list[Submission]],
 
         all_times = [
             [
-                datetime.fromtimestamp(sub.creationTimeSeconds)
+                datetime.fromtimestamp(sub.creationTime)
                 for sub in solved_by_type[sub_type]
             ]
             for sub_type in partyTypes

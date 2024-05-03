@@ -183,7 +183,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 name = problem.name
                 url = problem.url
                 rating = problem.rating or '?'
-                subtime = sub.creationTimeSeconds 
+                subtime = sub.creationTime
                 embed.description += f'[{name}]({url}) [{rating}] ({days_ago(subtime)})\n'
             pages.append(embed)
 
