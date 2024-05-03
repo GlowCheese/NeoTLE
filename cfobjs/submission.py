@@ -5,8 +5,24 @@ from dataclasses import dataclass
 
 @dataclass
 class Submission:
+    """
+    Represents a Codeforces submission.
+    https://codeforces.com/apiHelp/objects#Submission
+
+    Attributes
+    ----------
+    - id (`int`): 256537678
+    - contestId (`int`): 1956
+    - party (`Party`):
+    - problem (`Problem`):
+    - language (`str`): C++17 (GCC 7-32)
+    - verdict (`Verdict`): OK
+    - solveTime (`int`): 7102
+    - creationTime (`int`): 1713026002
+    """
+
     class Verdict(Enum):
-        AC = "+ok"
+        OK = "+ac"
         WRONG_ANSWER = "+wa"
         RUNTIME_ERROR = "+rte"
         COMPILATION_ERROR = "+ce"

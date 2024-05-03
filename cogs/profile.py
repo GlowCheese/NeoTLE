@@ -212,7 +212,7 @@ class Profile(commands.Cog, description = "Handle manage utilities"):
             for i, x in enumerate(users)
             for rating in [
                 "Unrated" if not x[1].rating else
-                f"{x[1].rating} ({x[1].rank.title})"
+                f"{x[1].rating} ({x[1].rank.abbr})"
             ]
         ]
         chunks: list[list[list[str]]] = chunkify(fixed, 10)

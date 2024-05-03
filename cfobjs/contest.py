@@ -15,12 +15,12 @@ class Contest:
 
     Attributes
     ----------
-    - id (`int`): ID of the contest
-    - name (`str`): Name of the contest
-    - type (`Contest.Type`): CF, IOI or ICPC
-    - phase (`Contest.Phase`): Phase of the contest
-    - duration (`int`): Duration of the contest
-    - startTime (`int`): Start time of the contest
+    - id (`int`)
+    - name (`str`)
+    - duration (`int`)
+    - type (`Contest.Type`)
+    - phase (`Contest.Phase`)
+    - startTime (`int`)
     """
     class Phase(Enum):
         BEFORE = 0

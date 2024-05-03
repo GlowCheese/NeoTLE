@@ -8,12 +8,12 @@ class Problem:
 
     Attributes
     ----------
-    - contestId (`int`): ID of the contest (1956)
-    - index (`str`): Index of the problem (A, B, ...)
-    - name (`str`): Name of the problem
-    - rating (`int | None`): Problem's rating
-    - tags (`list[str]`): List of problem's tags
-    - solvedCount (`int`): Users solved the problem
+    - contestId (`int`): 1956
+    - index (`str`): "E1"
+    - name (`str`): "Nene vs. Monsters (Easy Version)"
+    - rating (`int | None`): 2500
+    - tags (`list[str]`): ["brute force", "math", ...]
+    - solvedCount (`int`): 1149
     """
 
     contestId: int

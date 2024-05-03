@@ -4,6 +4,20 @@ from .rank import Rank, rating2color
 
 @dataclass
 class User:
+    """
+    Represents a user on Codeforces
+    
+    Attributes
+    ----------
+    - handle (`str`)
+    - rank (`Rank`)
+    - rating (`int`)
+    - avatar (`str`)
+    - contribution (`int`)
+    - country (`str | None`)
+    - lastOnline (`int`)
+    """
+
     handle: str
     rank: Rank
     rating: int

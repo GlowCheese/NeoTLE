@@ -9,12 +9,12 @@ class Party:
 
     Attributes
     ----------
-    - contestId (`int`): The ID of the contest.
-    - members (`list[str]`): List of handles in the party.
-    - type (`Party.Type`): The type of the party.
+    - contestId (`int`)
+    - type (`Party.Type`)
+    - ghost (`bool`)
+    - members (`list[str]`): Party's handles.
     - teamId (`int | None`): Absent if not a team.
     - teamName (`str | None`): Absent if not a team/ghost.
-    - ghost (`bool`): True if party is a ghost.
     """
     class Type(Enum):
         MANAGER = "+manager"

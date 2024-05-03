@@ -3,10 +3,21 @@ from dataclasses import dataclass
 
 @dataclass
 class Rank:
+    """
+    Represents a Codeforces rank.
+    
+    Attributes
+    ----------
+    - low, high (`int`)
+    - title (`str`): "Master"
+    - abbr (`str`): "M"
+    - color_graph (`str`)
+    - color_embed (`int`)
+    """
     low: int
     high: int
     title: str
-    title_abbr: str
+    abbr: str
     color_graph: str
     color_embed: int
 

@@ -9,10 +9,10 @@ class ProblemResult:
 
     Attributes
     ----------
-    - points (`float`): Points of the problem
-    - penalty (`int | None`): Penalty in ICPC contest
-    - rejected (`int`): Number of rejected attempts
-    - type (`ProblemResult.Type`): `FINAL, PRELIMINARY`
+    - points (`float`)
+    - penalty (`int | None`): ICPC only
+    - rejected (`int`): Incorrect subsmisions
+    - type (`ProblemResult.Type`)
     """
     class Type(Enum):
         FINAL = 0
