@@ -84,6 +84,8 @@ class SubFilter:
         return rest
 
     def parse(self, arr: list) -> list:
+        if not arr:
+            return arr
         if isinstance(arr[0], Problem):
             return self._parse_problems(arr)
         if isinstance(arr[0], RatingChange):

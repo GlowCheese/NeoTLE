@@ -5,12 +5,13 @@ import functools
 
 from lv1.subfilter import SubFilter
 from lv0.common import chunkify, log_error
+from lv0.error_handler import OrdinaryWarning, OrdinaryError
 from cfobjs import Submission, Contest, Problem, Ranklist, RanklistRow, RatingChange, User
 
 logger = logging.getLogger(__name__)
 
 
-class TrueApiError(Exception):
+class TrueApiError(OrdinaryWarning):
     """An error originating from a valid response of the API."""
 
     def __init__(self, comment: str):
@@ -18,7 +19,7 @@ class TrueApiError(Exception):
         super().__init__(comment)
 
 
-class ApiClientError(Exception):
+class ApiClientError(OrdinaryError):
     """An error caused by a request to the API failing."""
 
     def __init__(self):
