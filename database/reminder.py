@@ -5,8 +5,8 @@ import logging
 from database import _client
 from constants import REMINDER_DB
 
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 db = _client.collection('reminder')
 _conn = sqlite3.connect(REMINDER_DB, isolation_level=None)
@@ -23,9 +23,9 @@ _conn.execute("""
 """)
 
 
-#------------------------------------#
+# ------------------------------------#
 #     Caching data from Firestore    #
-#------------------------------------#
+# ------------------------------------#
 
 for doc in db.get():
     data = doc.to_dict()
@@ -36,9 +36,9 @@ for doc in db.get():
     """, (doc.id, str(data['channel_id']), role_id, data['before'], data['timezone']))
 
 
-#----------------------#
+# ----------------------#
 #    Main functions    #
-#----------------------#
+# ----------------------#
 
 def get(guild_id: int):
     cursor = _conn.execute("""

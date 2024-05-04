@@ -27,11 +27,13 @@ class Logging(commands.Cog, logging.Handler):
     @commands.Cog.listener()
     async def on_ready(self):
         self.task = asyncio.create_task(self._log_task())
-        
+
         print()
-        logger.info('************************************************************')
+        logger.info(
+            '************************************************************')
         logger.info(f'***{f"Logged in as {self.bot.user}":^{60 - 6}}***')
-        logger.info('************************************************************')
+        logger.info(
+            '************************************************************')
         print()
 
     async def _log_task(self):
@@ -43,13 +45,13 @@ class Logging(commands.Cog, logging.Handler):
                 await owner.send(f'Jump Url: {record.jump_url}')
             except AttributeError:
                 pass
-            
+
             try:
                 filename = os.path.join(TEMP_DIR, 'msg.txt')
                 with open(filename, 'w') as f:
                     f.write(self.format(record))
                 await owner.send(file=disnake.File(filename))
-            except:
+            except Exception:
                 self.handleError(record)
 
     def emit(self, record):
@@ -59,10 +61,14 @@ class Logging(commands.Cog, logging.Handler):
         if self.task:
             self.task.cancel()
 
+
 def setup(bot: commands.AutoShardedInteractionBot):
     logging_cog = Logging(bot)
-    logging_cog.setLevel(logging.WARNING)    
-    logging_cog.setFormatter(logging.Formatter(fmt='{levelname} | {name} | {message}', style='{'))
+    logging_cog.setLevel(logging.WARNING)
+    logging_cog.setFormatter(
+        logging.Formatter(
+            fmt='{levelname} | {name} | {message}',
+            style='{'))
     logging.getLogger().addHandler(logging_cog)
 
     bot.add_cog(logging_cog)

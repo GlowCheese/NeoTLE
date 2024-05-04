@@ -1,4 +1,5 @@
 import time
+
 from enum import Enum
 from dataclasses import dataclass
 
@@ -6,6 +7,7 @@ _NONSTANDARD_INDICATORS = [
     "wild", "fools", "surprise", "unknown", "friday", "testing",
     "q#", "marathon", "kotlin", "onsite", "experimental", "abbyy"
 ]
+
 
 @dataclass
 class Contest:
@@ -55,32 +57,32 @@ class Contest:
     @property
     def endTime(self) -> int:
         return self.startTime + self.duration
-    
+
     @property
     def url(self) -> str:
         return f'https://codeforces.com/contest/{self.id}'
-    
+
     @property
     def register_url(self) -> str:
         return f'https://codeforces.com/contests/{self.id}'
-    
+
     @property
     def is_nonstandard(self) -> bool:
         return any(
             indicator in self.name.lower()
             for indicator in _NONSTANDARD_INDICATORS
         )
-    
+
     @property
     def remainingTime(self) -> str:
         return self.endTime - time.time()
-    
+
     def __str__(self) -> str:
         return f"{self.id} - {self.name}"
-    
+
     def __hash__(self) -> int:
         return hash(self.id)
-    
+
     def __eq__(self, other) -> bool:
         if not isinstance(other, Contest):
             return False

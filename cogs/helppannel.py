@@ -1,10 +1,25 @@
-from lv0 import *
-from lv1.paginator import *
+import logging
+import disnake
 
 from disnake import OptionType
+from disnake.ext import commands
+
+from lv0.common import chunkify
+from lv0.embeds_etc import embed_cheese
+
+from lv1.paginator import paginate
+from lv1.wrapper import interaction_check
+
 
 logger = logging.getLogger(__name__)
-_COGS_NAMES = ["Gitgud", "Meta", "Playground", "Plot", "Profile", "Reminder", "Duel"]
+_COGS_NAMES = [
+    "Gitgud",
+    "Meta",
+    "Playground",
+    "Plot",
+    "Profile",
+    "Reminder",
+    "Duel"]
 
 
 class Help(commands.Cog):
@@ -12,11 +27,13 @@ class Help(commands.Cog):
         self.bot = bot
 
     @commands.slash_command()
-    async def help(self, inter: disnake.ApplicationCommandInteraction,
-                   plugin: commands.option_enum(_COGS_NAMES) = None): # type: ignore
+    async def help(
+        self, inter: disnake.ApplicationCommandInteraction,
+        plugin: commands.option_enum(_COGS_NAMES) = None  # type: ignore
+    ):
         """
         NeoTLE help assistant for Plugins Commands
-        
+
         Parameters
         ----------
         plugin: Which plugin you want to see the commands of.
@@ -39,16 +56,16 @@ class Help(commands.Cog):
         # create embed
         embed = embed_cheese()
         avatar = self.bot.user.display_avatar
-        embed.set_author(name = 'NeoTLE Plugins Commands', icon_url = avatar)
+        embed.set_author(name='NeoTLE Plugins Commands', icon_url=avatar)
         for name in _COGS_NAMES:
-            embed.add_field(name = name, value = f"`/help {name.lower()}`")
+            embed.add_field(name=name, value=f"`/help {name.lower()}`")
 
         # create select
         select = disnake.ui.Select()
         for cog in cogs:
             select.add_option(
-                label = cog.qualified_name,
-                description = cog.description
+                label=cog.qualified_name,
+                description=cog.description
             )
 
         # select callback
@@ -62,18 +79,19 @@ class Help(commands.Cog):
         # send message
         view = disnake.ui.View()
         view.add_item(select)
-        await inter.edit_original_response(embed = embed, view = view)
-            
+        await inter.edit_original_response(embed=embed, view=view)
 
-    async def _send_cog_help(self, inter: disnake.ApplicationCommandInteraction, cog: commands.Cog):
+    async def _send_cog_help(
+            self, inter: disnake.ApplicationCommandInteraction, cog: commands.Cog):
         # get all slash commands
         cmds: list[commands.InvokableApplicationCommand] = []
         for cmd in cog.get_application_commands():
             try:
-                if not await cmd.can_run(inter): continue
+                if not await cmd.can_run(inter):
+                    continue
                 if isinstance(cmd, commands.SubCommand) \
-                or isinstance(cmd, commands.InvokableSlashCommand) \
-                and all(opt.type != OptionType.sub_command for opt in cmd.body.options):
+                        or isinstance(cmd, commands.InvokableSlashCommand) \
+                        and all(opt.type != OptionType.sub_command for opt in cmd.body.options):
                     cmds.append(cmd)
             except commands.CommandError:
                 pass
@@ -94,14 +112,15 @@ class Help(commands.Cog):
                 desc += f"{cmd.id}>\n{cmd_description}"
 
             embed = embed_cheese(
-                description = desc,
-                title = cog.qualified_name + " Plugin"
+                description=desc,
+                title=cog.qualified_name + " Plugin"
             )
             pages.append(embed)
 
         await inter.edit_original_response("Please wait...", view=None)
         await paginate(inter.author.id, await inter.original_response(), pages)
         await inter.edit_original_response("")
+
 
 def setup(bot: commands.AutoShardedInteractionBot):
     bot.add_cog(Help(bot))

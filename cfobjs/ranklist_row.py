@@ -1,13 +1,15 @@
-from .party import Party
 from dataclasses import dataclass
+
+from .party import Party
 from .problem_result import ProblemResult
 
-@dataclass 
+
+@dataclass
 class RanklistRow:
     """
     Represents a row in contest standings.
     https://codeforces.com/apiHelp/objects#RanklistRow
-    
+
     Attributes
     ----------
     - party (`Party`)
@@ -19,8 +21,8 @@ class RanklistRow:
 
     party: Party
     rank: int
-    points: int 
-    penalty: int 
+    points: int
+    penalty: int
     results: list[ProblemResult]
 
     @staticmethod

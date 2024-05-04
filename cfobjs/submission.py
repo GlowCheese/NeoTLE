@@ -1,7 +1,9 @@
+from dataclasses import dataclass
 from enum import Enum
+
 from .party import Party
 from .problem import Problem
-from dataclasses import dataclass
+
 
 @dataclass
 class Submission:
@@ -22,12 +24,12 @@ class Submission:
     """
 
     class Verdict(Enum):
-        OK = "+ac"
-        WRONG_ANSWER = "+wa"
-        RUNTIME_ERROR = "+rte"
-        COMPILATION_ERROR = "+ce"
-        TIME_LIMIT_EXCEEDED = "+tle"
-        MEMORY_LIMIT_EXCEEDED = "+mle"
+        OK = "ac"
+        WRONG_ANSWER = "wa"
+        RUNTIME_ERROR = "rte"
+        COMPILATION_ERROR = "ce"
+        TIME_LIMIT_EXCEEDED = "tle"
+        MEMORY_LIMIT_EXCEEDED = "mle"
 
     id: int
     contestId: int
@@ -53,21 +55,21 @@ class Submission:
             language=sub["programmingLanguage"],
             verdict=verdict,
             solveTime=sub["relativeTimeSeconds"],
-            creationTime=sub["creationTimeSeconds"]
+            creationTime=sub["creationTimeSeconds"],
         )
-    
+
     @staticmethod
     def classify_by_type(
-        submissions: list["Submission"]
+        submissions: list["Submission"],
     ) -> dict[str, list["Submission"]]:
         subs_by_type = {sub_type: [] for sub_type in Party.Type}
         for submission in submissions:
             subs_by_type[submission.party.type].append(submission)
         return subs_by_type
-    
+
     @staticmethod
     def classify_by_contest(
-        submissions: list["Submission"]
+        submissions: list["Submission"],
     ) -> dict[int, list["Submission"]]:
         contest_ids = set(sub.contestId for sub in submissions)
         subs_by_contest = {contest: [] for contest in contest_ids}

@@ -1,26 +1,41 @@
-from lv0 import *
-from cfobjs import *
-from lv1.wrapper import *
-from database.cache import userdat
+import time
+import logging
+import disnake
 
-logger = logging.getLogger(__name__)    
+from disnake.ext import commands
+
+from api import dc_api
+from cfobjs import RANKS, User
+
+from lv0.common import EM, log_error
+from lv0.embeds_etc import embed_alert, embed_success
+from lv0.embeds_etc import embed_neutral, embed_cheese
+
+from lv1.wrapper import is_administrator, is_owner
+
+
+logger = logging.getLogger(__name__)
 RANKS_TITLE = [rank.title for rank in RANKS]
 
-async def update_members_role(guild: disnake.Guild, guild_users: list[tuple[disnake.Member, User]]) -> str:
-    rank2role = {role.name: role for role in guild.roles if role.name in RANKS_TITLE}
+
+async def update_members_role(
+        guild: disnake.Guild, guild_users: list[tuple[disnake.Member, User]]) -> str:
+    rank2role = {
+        role.name: role for role in guild.roles if role.name in RANKS_TITLE}
 
     for member, cfuser in guild_users:
         to_remove = [role for role in member.roles if role.name in RANKS_TITLE]
-        if to_remove: await member.remove_roles(*to_remove)
+        if to_remove:
+            await member.remove_roles(*to_remove)
         role = rank2role.get(cfuser.rank.title)
-        if role is None: return cfuser.rank.title
+        if role is None:
+            return cfuser.rank.title
         await member.add_roles(role)
 
     return ""
-    
 
 
-class Meta(commands.Cog, description = "Bot controller and automations"):
+class Meta(commands.Cog, description="Bot controller and automations"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
         self.start_time = time.time()
@@ -29,15 +44,16 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     async def meta(self, inter: disnake.ApplicationCommandInteraction):
         pass
 
-    @meta.sub_command(description = 'Create Codeforces role for your server')
-    @is_admin
+    @meta.sub_command(description='Create Codeforces role for your server')
+    @is_administrator
     async def createrole(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
         try:
             roles = [role.name for role in inter.guild.roles]
             for rank in reversed(RANKS):
-                if rank.title in roles: continue
+                if rank.title in roles:
+                    continue
                 await inter.guild.create_role(
                     name=rank.title,
                     colour=disnake.Colour(rank.color_embed)
@@ -49,11 +65,11 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             await inter.send(embeds=embeds)
 
     @meta.sub_command(description='Update roles for Codeforces handles')
-    @is_admin
+    @is_administrator
     @commands.bot_has_permissions(manage_roles=True)
     async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
-        guild_users = userdat.from_guild(inter.guild)
+        guild_users = await dc_api.from_guild(inter.guild)
 
         try:
             missing_role = await update_members_role(inter.guild, guild_users)
@@ -72,7 +88,7 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
             embeds = [embed_alert(description=f"**⛔{EM}|**{e}")]
             await inter.send(embeds=embeds)
 
-    @meta.sub_command(description = 'Is NeoTLE up?')
+    @meta.sub_command(description='Is NeoTLE up?')
     async def ping(self, inter: disnake.ApplicationCommandInteraction):
         start = time.perf_counter()
         await inter.send(':ping_pong: Pong!')
@@ -102,8 +118,8 @@ class Meta(commands.Cog, description = "Bot controller and automations"):
     @meta.sub_command(description='Prints bot uptime')
     async def uptime(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with how long NeoTLE has been up."""
-        await inter.send('NeoTLE has been running for ' + pretty_time_format(time.time() - self.start_time, significant=2) + '.')
 
+        await inter.send(f"NeoTLE has been running since <t:{self.start_time}R>.")
 
 
 def setup(bot: commands.AutoShardedInteractionBot):

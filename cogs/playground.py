@@ -1,24 +1,42 @@
-from lv0 import *
-from lv1 import cf_api
-from cfobjs import Party
-from lv1.paginator import *
-from lv1.api_utils import *
-from database.cache import *
-from PIL import Image, ImageDraw, ImageFont
+import random
+import logging
+import disnake
+
+from PIL import ImageFont
+from disnake.ext import commands
+
+import constants
+
+from cfobjs import Party, Submission
+from api import cf_api, cf_dat, dc_api
+
+from lv0.common import chunkify
+from lv0.time_utils import days_ago
+from lv0.embeds_etc import embed_success
+from lv0.error_handler import OrdinaryWarning
+from lv0.embeds_etc import embed_cheese, embed_random
+
+from lv1.paginator import paginate
+from lv1.subfilter import SubFilter
+from lv1.api_utils import find_problems
+from lv1.wrapper import interaction_check
+
 
 logger = logging.getLogger(__name__)
 
 
-class Playground(commands.Cog, description = "Miscellaneous entertaining commands"):
+class Playground(commands.Cog,
+                 description="Miscellaneous entertaining commands"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
-        self.font = ImageFont.truetype(CJK_REGULAR, size=150)
+        self.font = ImageFont.truetype(constants.CJK_REGULAR, size=150)
 
-    @commands.slash_command(description = "Suggest Codeforces problem")
-    @commands.bot_has_permissions(view_channel=True, send_messages=True, embed_links=True)
+    @commands.slash_command(description="Suggest Codeforces problem")
+    @commands.bot_has_permissions(view_channel=True,
+                                  send_messages=True, embed_links=True)
     async def gimme(self, inter: disnake.ApplicationCommandInteraction,
-                    rating: commands.Range[int, 800, 3500]=None,
-                    args: str=""):
+                    rating: commands.Range[int, 800, 3500] = None,
+                    args: str = ""):
         """
         Parameters
         ----------
@@ -29,12 +47,14 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         await inter.response.defer()
 
         # process inputs
-        cfuser = userdat.get(userid=inter.author.id)
+        cfuser = await dc_api.info(inter.author.id)
         handle = cfuser.handle
 
-        if not rating: rating = cfuser.opt_rating
+        if not rating:
+            rating = cfuser.opt_rating
         if rating % 100 != 0:
-            raise OrdinaryWarning('Problem rating should be a multiple of 100.')
+            raise OrdinaryWarning(
+                'Problem rating should be a multiple of 100.')
 
         args += f" r>={rating} r<={rating}"
         filt = SubFilter(args)
@@ -45,21 +65,20 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 "No unsolved problems within "
                 f"the parameters for user {handle}."
             )
-        
+
         # unsolved problems exist -> responding
         current_index: int = 0
         total: int = len(unsolved_problems)
         random.shuffle(unsolved_problems)
-        
+
         async def create_problem_embed() -> disnake.Embed:
             problem = unsolved_problems[current_index]
 
-            contest_id = problem.contestId
-            
             embed = embed_cheese(title=problem.long_name, url=problem.url)
-            embed.description = contestdat.get_by_id(contest_id).name
+            contest, = await cf_dat.contest.info([problem.contestId])
+            embed.description = contest.name
             embed.add_field("Rating", f"`{rating}`")
-            
+
             if filt.tags:
                 tags = ', '.join(set(problem.tags) & set(filt.tags))
                 embed.add_field("Matched tags", tags)
@@ -70,16 +89,17 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 embed.add_field("Excluded tags", tags)
 
             return embed
-        
+
         await inter.send(f"Recommended problem for `{handle}`")
         message = await inter.channel.send(
             embed=await create_problem_embed()
         )
-        if total == 1: return
-        
+        if total == 1:
+            return
+
         # if total number of problems is more than 1,
         # send the embed with a "Next Problem" button
-        
+
         next_problem = disnake.ui.Button(
             label=f"Next Problem (1/{total})",
             style=disnake.ButtonStyle.green,
@@ -88,7 +108,8 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         view = disnake.ui.View(timeout=None)
 
         @interaction_check(inter.author.id)
-        async def button_pressed_callback(button_inter: disnake.MessageInteraction):
+        async def button_pressed_callback(
+                button_inter: disnake.MessageInteraction):
             nonlocal current_index
             await button_inter.response.defer()
 
@@ -103,20 +124,20 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         next_problem.callback = button_pressed_callback
         await message.edit(view=view.add_item(next_problem))
 
-
-    @commands.slash_command(description="Upsolve problems you failed to solve in contests")
+    @commands.slash_command(
+            description="Upsolve problems you failed to solve in contests")
     @commands.cooldown(1, 60, commands.BucketType.user)
     async def upsolve(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        handle = userdat.get(userid=inter.author.id).handle
+        handle = await dc_api.handle(inter.author.id)
         submissions = await cf_api.user.status(handle)
 
-        problems  = set()
+        problems = set()
         blacklist = set()
 
         for sub in submissions:
-            if sub.verdict == 'OK':
+            if sub.verdict == Submission.Verdict.OK:
                 blacklist.add(sub.problem)
             elif sub.party.type == Party.Type.CONTESTANT:
                 problems.add(sub.problem)
@@ -124,11 +145,11 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         problems.difference_update(blacklist)
         problems = list(problems)
         random.shuffle(problems)
-        
+
         if not (problems := list(enumerate(problems, 1))):
             desc = "Spectacular! Currently you have no problem to upsolve!"
             return await inter.send(embed=embed_success(description=desc))
-        
+
         embeds = []
         size = len(problems)
         for chunk in chunkify(list(problems), 10):
@@ -143,8 +164,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         await paginate(inter.author.id, await inter.original_response(), embeds)
 
-
-    @commands.slash_command(description = "Stalk a user")
+    @commands.slash_command(description="Stalk a user")
     async def stalk(self, inter: disnake.ApplicationCommandInteraction,
                     handle: str = None, args: str = "",
                     period: str = "d>=2009 d<=3000"):
@@ -155,11 +175,9 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         args: (+hardest) (+tags) (r>=rating) (r<=rating)
         period: (d>=[[dd]mm]yyyy) (d<=[[dd]mm]yyyy))
         """
-        await inter.response.defer()
 
-        if not handle:
-            cfuser = userdat.get(userid=inter.author.id)
-            handle = cfuser.handle
+        await inter.response.defer()
+        handle = handle or await dc_api.handle(inter.author.id)
 
         hardest = '+hardest' in args
         submissions = await cf_api.user.status(handle, args=f"{args} {period} +ac +unique")
@@ -167,7 +185,7 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         if not submissions:
             desc = f"User `{handle}` doesn't have any submission."
             raise OrdinaryWarning(desc)
-        
+
         if hardest:
             submissions.sort(
                 reverse=True,
@@ -184,7 +202,8 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
                 url = problem.url
                 rating = problem.rating or '?'
                 subtime = sub.creationTime
-                embed.description += f'[{name}]({url}) [{rating}] ({days_ago(subtime)})\n'
+                embed.description += f'[{name}]({url}) [{rating}] ({
+                    days_ago(subtime)})\n'
             pages.append(embed)
 
         title = 'Hardest' if hardest else 'Recently'
@@ -193,7 +212,6 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
         )
         await paginate(inter.author.id, await inter.original_response(), pages)
 
-    
     @commands.slash_command(description="Create mashup contest.")
     @commands.bot_has_permissions(embed_links=True)
     async def mashup(self, inter: disnake.ApplicationCommandInteraction,
@@ -207,35 +225,39 @@ class Playground(commands.Cog, description = "Miscellaneous entertaining command
 
         await inter.response.defer()
 
-        if handles: handles = handles.split()
-        else: handles = [userdat.get(userid=inter.author.id).handle]
+        if handles:
+            handles = handles.split()
+        else:
+            handles = [await dc_api.handle(inter.author.id)]
 
-        cfusers = await cf_api.user.info(handles)
+        cfusers = await cf_dat.user.info(handles)
+        handles = [cfuser.handle for cfuser in cfusers]
         sum_rating = sum(cfuser.rating for cfuser in cfusers)
         avg_rating = sum_rating // len(cfusers)
-        avg_rating = int(100 * round(avg_rating/100))
+        avg_rating = int(100 * round(avg_rating / 100))
 
-        args += f" r<={max(1000, avg_rating+200)}"
-        args += f" r>={min(3100, avg_rating-300)}"
+        args += f" r<={max(1000, avg_rating + 200)}"
+        args += f" r>={min(3100, avg_rating - 300)}"
         problems = await find_problems(handles, args)
         problems.sort(key=lambda p: p.rating)
 
         tots = len(problems)
         takes = min(5, tots)
-        if takes == 0: raise OrdinaryWarning(
-            "No unsolved problems within the "
-            f"parameters for the provided handles."
-        )
+        if takes == 0:
+            raise OrdinaryWarning(
+                "No unsolved problems within the "
+                "parameters for the provided handles."
+            )
 
         desc = ""
         for i in range(takes):
-            l = i*tots//takes
-            r = min(tots, (i+1)*tots//takes)
-            p = problems[random.randrange(l, r)]
-            desc += f"{i+1}. [{p.long_name}]({p.url}) ({p.rating})\n"
+            lf = i * tots // takes
+            rg = min(tots, (i + 1) * tots // takes)
+            p = problems[random.randrange(lf, rg)]
+            desc += f"{i + 1}. [{p.long_name}]({p.url}) ({p.rating})\n"
 
         filt = SubFilter(args)
-        embed=embed_random(description=desc)
+        embed = embed_random(description=desc)
         if filt.tags:
             tags = ', '.join(filt.tags)
             embed.add_field("Matched tags", tags)

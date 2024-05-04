@@ -1,12 +1,15 @@
-import disnake
 from dataclasses import dataclass
+
+import disnake
+
 from .rank import Rank, rating2color
+
 
 @dataclass
 class User:
     """
     Represents a user on Codeforces
-    
+
     Attributes
     ----------
     - handle (`str`): GlowCheese
@@ -24,7 +27,6 @@ class User:
     avatar: str
     contribution: int
     country: str | None
-    lastOnline: int
 
     @staticmethod
     def from_dict(user: dict):
@@ -36,29 +38,29 @@ class User:
             avatar=user["titlePhoto"],
             contribution=user["contribution"],
             country=user.get("country"),
-            lastOnline=user["lastOnlineTimeSeconds"]
         )
-    
+
     @property
     def color(self) -> disnake.Color:
         return rating2color(self.rating)
-    
+
     @property
     def url(self):
         base = "https://codeforces.com/profile/{}"
         return base.format(self.handle)
-    
+
     @property
     def opt_rating(self) -> int:
-        if not self.rating: return 800
+        if not self.rating:
+            return 800
         return round(max(800, min(3500, self.rating)), -2)
 
     def __str__(self) -> str:
         return f"{self.handle} ({self.rating})"
-    
+
     def __hash__(self) -> int:
         return hash(self.handle)
-    
+
     def __eq__(self, other) -> bool:
         if not isinstance(other, User):
             return False

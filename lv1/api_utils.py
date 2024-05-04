@@ -1,33 +1,33 @@
-from . import cf_api
-from cfobjs import *
+import logging
+
 from lv0.common import LNP
 from database import authordb
-from database.cache import problemdat
+from api import cf_api, cf_dat
 
 
-async def find_problems(
-    handles: list[str],
-    args: str
-) -> list[Problem]:
-    problemset = problemdat.get(args=args)
+logger = logging.getLogger(__name__)
+
+
+async def find_problems(handles: list[str], args: str):
+    problemset = await cf_dat.problem.info(args=args)
 
     blacklist = set()
     for handle in handles:
-        submissions = await cf_api.user.status(
-            handle, args=f"{args} +ac +unique")
-        blacklist.update(str(sub.problem) for sub in submissions)
+        blacklist.update(
+            str(sub.problem) for sub in
+            await cf_api.user.status(handle, f"{args} +ac +unique")
+        )
 
-    return [p for p in problemset if str(p) not in blacklist
-            and not any(authordb.is_author_of(handle, p.contestId)
-                        for handle in handles)]
+    return [
+        p for p in problemset
+        if str(p) not in blacklist
+        and not authordb.check(handles, p.contestId)
+    ]
 
-async def has_submission(
-    handle: str,
-    prob_name: str, args: str
-) -> Submission | None:
+
+async def has_submission(handle: str, prob_name: str, args: str):
     contestId = LNP(prob_name)
-    for sub in await cf_api.contest.status(
-        contestId, handle=handle, args=args):
+    for sub in await cf_api.contest.status(contestId, args, handle=handle):
         if sub.problem.long_name == prob_name:
             return sub
     return None

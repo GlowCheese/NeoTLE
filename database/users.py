@@ -1,9 +1,9 @@
 import logging
+
 from database import _client
 
 db = _client.collection('users')
 logger = logging.getLogger(__name__)
-
 
 
 def remove_handle(handle: str):
@@ -12,9 +12,10 @@ def remove_handle(handle: str):
     """
     query = db.where('handle', '==', handle).get()
 
-    for doc in query: doc.reference.delete()
-        
-        
+    for doc in query:
+        doc.reference.delete()
+
+
 def fetch_handle(userid: int) -> str | None:
     """
     Return a `handle` associated with specified `userid`.
@@ -28,7 +29,8 @@ def retrieve_userid(handle: str) -> int | None:
     Return a `userid` associated with specified `handle`.
     """
     query = db.where('handle', '==', handle).get()
-    for doc in query: return int(doc.id)
+    for doc in query:
+        return int(doc.id)
     return None
 
 

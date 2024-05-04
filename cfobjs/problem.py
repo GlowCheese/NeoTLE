@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+
 @dataclass
 class Problem:
     """
@@ -40,14 +41,15 @@ class Problem:
 
     @property
     def url(self) -> str:
-        return f'https://codeforces.com/contest/{self.contestId}/problem/{self.index}'
-    
+        return f'https://codeforces.com/contest/{
+            self.contestId}/problem/{self.index}'
+
     def __str__(self) -> str:
         return f'{self.contestId}{self.index}'
 
     def __hash__(self):
         return hash(str(self))
-    
+
     def __eq__(self, other):
         if not isinstance(other, Problem):
             return False

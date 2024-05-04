@@ -9,8 +9,10 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.fft import fft, ifft
 
+
 def intdiv(x, y):
     return -(-x // y) if x < 0 else x // y
+
 
 @dataclass
 class Contestant:
@@ -48,8 +50,10 @@ class RatingCalculator:
     def _precalc_seed(self):
         MAX = 6144
 
-        # Precompute the ELO win probability for all possible rating differences.
-        self.elo_win_prob = np.roll(1 / (1 + pow(10, np.arange(-MAX, MAX) / 400)), -MAX)
+        # Precompute the ELO win probability for all possible rating
+        # differences.
+        self.elo_win_prob = np.roll(
+            1 / (1 + pow(10, np.arange(-MAX, MAX) / 400)), -MAX)
 
         # Compute the rating histogram.
         count = np.zeros(2 * MAX)

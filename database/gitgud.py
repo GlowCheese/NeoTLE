@@ -1,21 +1,22 @@
 import atexit
 import random
 import sqlite3
+import logging
 
-from cfobjs import *
-from database import *
-from lv1.wrapper import *
-from database import gitlog
+import constants
+from cfobjs import Problem
 from ast import literal_eval
-from database import _client
-from constants import GITGUD_DB
-from database.cache import userdat
+from firebase_admin import firestore
+
+from database import gitlog, _client
+from database import MAX_RR, INITIAL_TRIES
+from database import GITGUD_TAGS, AVG_DELTA
 
 logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitgud')
-_conn = sqlite3.connect(GITGUD_DB, isolation_level=None)
+_conn = sqlite3.connect(constants.GITGUD_DB, isolation_level=None)
 _conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
@@ -32,38 +33,28 @@ _conn.execute("""
 """)
 
 
-#------------------------------------#
+# ------------------------------------#
 #     Caching data from Firestore    #
-#------------------------------------#
+# ------------------------------------#
 
 for doc in db.get():
     data = doc.to_dict()
     _conn.execute("""
-        INSERT OR REPLACE INTO gitgud (userid, prev_tag, curr_tag, logs, solved, statistics, lo, hi)
+        INSERT OR REPLACE INTO gitgud (
+            userid, prev_tag, curr_tag,
+            logs, solved, statistics, lo, hi
+        )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, data["prev_tag"], data["curr_tag"], ";".join(data["logs"]), data["solved"], str(data["statistics"]), data["lo"], data["hi"]))
+    """, (
+        doc.id, data["prev_tag"], data["curr_tag"],
+        ";".join(data["logs"]), data["solved"],
+        str(data["statistics"]), data["lo"], data["hi"]
+    ))
 
 
-#----------------------#
-#    Useful Wrapper    #
-#----------------------#
-    
-def gitgud_register(fun):
-    @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-        if has_user(inter.author.id):
-            return await fun(self, inter, *args, **kwargs)
-        await inter.response.defer()
-        rank = await query_initial_rating(inter)
-        if rank: new_user(inter.author.id, max(rank.low, 800))
-
-    msg = "Another gitgud registration is already running for you!"
-    return user_guard(group="gitgud register", msg=msg)(userdat.handle_check(f))
-
-
-#----------------------#
+# ----------------------#
 #    Main functions    #
-#----------------------#
+# ----------------------#
 
 def has_user(userid: int) -> bool:
     """
@@ -74,7 +65,7 @@ def has_user(userid: int) -> bool:
         SELECT userid FROM gitgud
         WHERE userid = ?
     """, (str(userid),))
-    return cursor.fetchone() is not None    
+    return cursor.fetchone() is not None
 
 
 def new_user(userid: int, elo: int):
@@ -82,7 +73,7 @@ def new_user(userid: int, elo: int):
     Create new gitgud user.
     """
 
-    stats = { "elo": elo, "rr": 0, "tries": 0, "streak": 0, "coef": 0 }
+    stats = {"elo": elo, "rr": 0, "tries": 0, "streak": 0, "coef": 0}
 
     db.document(str(userid)).set({
         "prev_tag": None,
@@ -109,13 +100,15 @@ def next_tag(userid: int) -> str:
     """, (str(userid),))
 
     row = cursor.fetchone()
-    if row['curr_tag'] != row['prev_tag']: return row['curr_tag']
+    if row['curr_tag'] != row['prev_tag']:
+        return row['curr_tag']
 
     while True:
         res = random.choice(GITGUD_TAGS)
-        if res != row['curr_tag']: return res
+        if res != row['curr_tag']:
+            return res
 
-        
+
 def set_active_problem(userid: int, prob: Problem, tag: str):
     """
     Set active problem for specified `userid`.
@@ -148,7 +141,7 @@ def update_stats(userid: int, stats: dict):
         SET statistics = ?
         WHERE userid = ?
     """, (str(stats), str(userid)))
-    
+
 
 def fetch(userid: int) -> dict | None:
     """
@@ -217,10 +210,11 @@ def end(userid: int, finish_time: int = None) -> int:
 
     randnum = random.randint(-3, 3)
     if not w:
-        delta = min(-4, -AVG_DELTA + 3*stats['coef'] + randnum)
+        delta = min(-4, -AVG_DELTA + 3 * stats['coef'] + randnum)
         if stats['rr'] > 0 or stats['elo'] == 800:
             delta = max(delta, -stats['rr'])
-    else: delta = max(4, AVG_DELTA + 3*stats['coef'] + randnum)
+    else:
+        delta = max(4, AVG_DELTA + 3 * stats['coef'] + randnum)
 
     stats['rr'] += delta
     stats['streak'] = w * (stats['streak'] + 1)
@@ -234,14 +228,18 @@ def end(userid: int, finish_time: int = None) -> int:
 
     stats['tries'] += 1
     if stats['tries'] < INITIAL_TRIES:
-        if w: stats['coef'] += 4
-        else: stats['coef'] -= 5
-        stats['coef'] = min( 10, stats['coef'])
+        if w:
+            stats['coef'] += 4
+        else:
+            stats['coef'] -= 5
+        stats['coef'] = min(10, stats['coef'])
         stats['coef'] = max(-12, stats['coef'])
     else:
-        if w: stats['coef'] += 2
-        else: stats['coef'] -= 3
-        stats['coef'] = min( 5, stats['coef'])
+        if w:
+            stats['coef'] += 2
+        else:
+            stats['coef'] -= 3
+        stats['coef'] = min(5, stats['coef'])
         stats['coef'] = max(-5, stats['coef'])
 
     update_stats(userid, info['statistics'])

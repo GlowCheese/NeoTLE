@@ -1,8 +1,8 @@
-import sqlite3
 import atexit
-from constants import AUTHOR_DB
+import sqlite3
+import constants
 
-_conn = sqlite3.connect(AUTHOR_DB, isolation_level=None)
+_conn = sqlite3.connect(constants.AUTHOR_DB, isolation_level=None)
 _conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
@@ -28,7 +28,7 @@ def get_authors(contest_id: int) -> list[str] | None:
         res = row['handles'].split(';')
         return res if res[0] else []
     return None
-    
+
 
 def get_contests(handle: str) -> list[int] | None:
     cursor = _conn.execute("""
@@ -38,13 +38,13 @@ def get_contests(handle: str) -> list[int] | None:
     if row := cursor.fetchone():
         return list(map(int, row['contest_ids'].split(';')))
     return None
-    
 
-def is_author_of(handle: str, contest_id: int) -> bool | None:
-    if handles := get_authors(contest_id):
-        return handle in handles
-    return None
-    
+
+def check(handles: list[str], contest_id: int) -> bool:
+    if not (authors := get_authors(contest_id)):
+        return False
+    return any(handle in authors for handle in handles)
+
 
 def new_entry(contest_id: int, handles: list[str]):
     _conn.execute("""

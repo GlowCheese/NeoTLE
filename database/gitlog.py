@@ -3,7 +3,7 @@ import atexit
 import logging
 import sqlite3
 
-from cfobjs import *
+from cfobjs import Problem
 from database import gitgud
 from database import _client
 from constants import GITLOG_DB
@@ -30,22 +30,29 @@ _conn.execute("""
 """)
 
 
-#------------------------------------#
+# ------------------------------------#
 #     Caching data from Firestore    #
-#------------------------------------#
+# ------------------------------------#
 
 for doc in db.get():
     data = doc.to_dict()
     finish_time = str(data['finish_time']) if 'finish_time' in data else None
     _conn.execute("""
-        INSERT OR REPLACE INTO gitlog (id, userid, prob_name, prob_url, prob_tag, prob_rating, issue_time, finish_time, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, str(data['userid']), data['prob_name'], data['prob_url'], data['prob_tag'], data['prob_rating'], str(data['issue_time']), finish_time, data['status']))
+        INSERT OR REPLACE INTO gitlog (
+            id, userid, prob_name,
+            prob_url, prob_tag, prob_rating,
+            issue_time, finish_time, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        doc.id, str(data['userid']), data['prob_name'],
+        data['prob_url'], data['prob_tag'], data['prob_rating'],
+        str(data['issue_time']), finish_time, data['status']
+    ))
 
 
-#----------------------#
+# ----------------------#
 #    Main functions    #
-#----------------------#
+# ----------------------#
 
 def new_log_entry(userid: int, prob: Problem, tag: str):
     """
@@ -75,7 +82,8 @@ def time_spent(row) -> int | None:
     Return the time spent on a problem.
     """
 
-    if not row['finish_time']: return None
+    if not row['finish_time']:
+        return None
     return int(row['finish_time']) - int(row['issue_time'])
 
 
@@ -92,7 +100,8 @@ def fetch_logs(userid: int, status: str = None) -> list[dict]:
             WHERE id = ?
         """, (log_id,))
         row = cursor.fetchone()
-        if status and row['status'] != status: continue
+        if status and row['status'] != status:
+            continue
 
         res.append({
             'id': log_id,
@@ -103,7 +112,7 @@ def fetch_logs(userid: int, status: str = None) -> list[dict]:
             'time_spent': time_spent(row),
             'status': row['status']
         })
-    
+
     return res
 
 
@@ -121,9 +130,11 @@ def get_active_problem(userid: int) -> dict[str, str] | None:
     Return a `dict` with keys `name` and `url` of active problem.
     """
 
-    if not (log := fetch_last_log(userid)): return None
-    
-    if log['status'] != 'Ongoing': return None
+    if not (log := fetch_last_log(userid)):
+        return None
+
+    if log['status'] != 'Ongoing':
+        return None
     return {'name': log['name'], 'url': log['url']}
 
 
@@ -152,4 +163,3 @@ def update_log_status(userid: int, finish_time: int = None):
             SET status = ?
             WHERE id = ?
         """, ('Fail', log_id))
-        

@@ -1,9 +1,16 @@
-from lv0 import *
-from database import top
+import disnake
+
 from copy import deepcopy
-from lv1.paginator import *
-from database import gitgud
-from database.cache import userdat
+from disnake.ext import commands
+
+from api import dc_api
+from database import top
+
+from lv0.common import chunkify
+from lv0.embeds_etc import embed_cheese
+
+from lv1.paginator import paginate, tableblock
+
 
 class Top(commands.Cog, description="Show user leaderboards"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
@@ -17,13 +24,16 @@ class Top(commands.Cog, description="Show user leaderboards"):
     async def rated(self, inter: disnake.ApplicationCommandInteraction):
         await inter.response.defer()
 
-        users = [cfuser for _, cfuser in userdat._users]
+        users = [
+            await dc_api.info(id)
+            for id in dc_api._data
+        ]
         users.sort(key=lambda x: x.rating, reverse=True)
         users = users[:100]
 
         titles = ["#", "Handle", "Rating", "Country"]
         fixed = [
-            [str(i+1), cf.handle, cf.rating, cf.country]
+            [str(i + 1), cf.handle, cf.rating, cf.country]
             for i, cf in enumerate(users)
         ]
         chunks: list[list[list[str]]] = chunkify(fixed, 10)
@@ -33,11 +43,10 @@ class Top(commands.Cog, description="Show user leaderboards"):
             for chunk in chunks
         ]
         await paginate(inter.author.id, await inter.original_response(), pages)
-        
 
     @top.sub_command(description="Show top users by DuelRR")
     async def duelist(self, inter: disnake.ApplicationCommandInteraction):
-        await inter.response.defer()        
+        await inter.response.defer()
         message = await inter.original_message()
         embeds = deepcopy(top.duelist.leaderboard)
         await paginate(inter.author.id, message, embeds)
@@ -65,7 +74,8 @@ class Top(commands.Cog, description="Show user leaderboards"):
     #         embed_cheese(description=tableblock(titles, chunk, ">^^", "><<"))
     #         for chunk in chunks
     #     ]
-    #     await paginate(inter.author, await inter.original_response(), pages, self.bot)
+    # await paginate(inter.author, await inter.original_response(), pages,
+    # self.bot)
 
 
 def setup(bot):

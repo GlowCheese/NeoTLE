@@ -1,16 +1,22 @@
 import time
 import atexit
+import random
+import asyncio
 import sqlite3
+import disnake
+import logging
+import functools
 
-from lv0 import *
-from cfobjs import *
-from database import top
-from lv1.wrapper import *
 from ast import literal_eval
-from database import _client
-from database.cache import userdat
 from firebase_admin import firestore
-from database import query_initial_rating
+
+import constants
+from database import top
+from cfobjs import Problem
+from database import _client
+
+from lv0.error_handler import OrdinaryWarning
+
 
 logger = logging.getLogger(__name__)
 GAME_MODES = ["classic", "tictactoe"]
@@ -19,7 +25,7 @@ PLACEMENT_DUELS = 10
 
 duelist = _client.collection('duelist')
 duellog = _client.collection('duellog')
-_conn = sqlite3.connect(DUELING_DB, isolation_level=None)
+_conn = sqlite3.connect(constants.DUELING_DB, isolation_level=None)
 _conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""
@@ -49,9 +55,9 @@ _conn.execute("""
 """)
 
 
-#------------------------------------#
+# ------------------------------------#
 #     Caching data from Firestore    #
-#------------------------------------#
+# ------------------------------------#
 
 for doc in duellog.get():
     data = doc.to_dict()
@@ -65,9 +71,16 @@ for doc in duellog.get():
     problems = str(data["problems"]) if "problems" in data else None
     finish_time = str(data["finish_time"]) if "finish_time" in data else None
     _conn.execute("""
-        INSERT OR REPLACE INTO duellog (id, challenger, challengee, mode, issue_time, finish_time, status, problems)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, str(data["challenger"]), str(data["challengee"]), data["mode"], str(data["issue_time"]), finish_time, data["status"], problems))
+        INSERT OR REPLACE INTO duellog (
+            id, challenger, challengee,
+            mode, issue_time, finish_time,
+            status, problems
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        doc.id, str(data["challenger"]), str(data["challengee"]),
+        data["mode"], str(data["issue_time"]), finish_time,
+        data["status"], problems
+    ))
 
 for doc in duelist.get():
     data = doc.to_dict()
@@ -78,23 +91,32 @@ for doc in duelist.get():
             logs.append(log)
         else:
             flag = True
-    if flag: duelist.document(doc.id).update({"logs": logs})
+    if flag:
+        duelist.document(doc.id).update({"logs": logs})
 
     logs = ";".join(logs)
     _conn.execute("""
-        INSERT OR REPLACE INTO duelist (userid, elo, max_elo, wins, losses, draws, streak, best_streak, logs)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (doc.id, data["elo"], data["max_elo"], data["wins"], data["losses"], data["draws"], data["streak"], data["best_streak"], logs))
+        INSERT OR REPLACE INTO duelist (
+            userid, elo, max_elo,
+            wins, losses, draws,
+            streak, best_streak, logs
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        doc.id, data["elo"], data["max_elo"],
+        data["wins"], data["losses"], data["draws"],
+        data["streak"], data["best_streak"], logs
+    ))
 
-    if data["wins"]: top.duelist.add(int(doc.id), data["elo"], data["wins"])
+    if data["wins"]:
+        top.duelist.add(int(doc.id), data["elo"], data["wins"])
 
 top.duelist.self_cache.start()
 
 
-#-----------------#
+# -----------------#
 # Duelist methods #
-#-----------------#
-    
+# -----------------#
+
 def has_duelist(userid: int) -> bool:
     """
     Check if `userid` exists in duelist database.
@@ -165,51 +187,44 @@ def update_duelist(
     duelist.document(str(userid)).update(info)
     _conn.execute("""
         UPDATE duelist SET
-        elo = ?, max_elo = ?, wins = ?, losses = ?, draws = ?, streak = ?, best_streak = ?
+        elo = ?, max_elo = ?,
+        wins = ?, losses = ?, draws = ?,
+        streak = ?, best_streak = ?
         WHERE userid = ?
-    """, (info['elo'], info['max_elo'], info['wins'], info['losses'], info['draws'], info['streak'], info['best_streak'], str(userid)))
+    """, (
+        info['elo'], info['max_elo'],
+        info['wins'], info['losses'], info['draws'],
+        info['streak'], info['best_streak'], str(userid)
+    ))
 
-    if delta != 0 and info["wins"]: top.duelist.add(userid, info["elo"], info["wins"])
+    if delta != 0 and info["wins"]:
+        top.duelist.add(userid, info["elo"], info["wins"])
 
 
-#-----------------------#
+# -----------------------#
 #    Useful Wrappers    #
-#-----------------------#
-
-_active = set()
-
-def duel_register(fun):
-    @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
-        if has_duelist(inter.author.id):
-            return await fun(self, inter, *args, **kwargs)
-        if inter.author.id in _active:
-            msg = f"**⚠️{EM}|{EM}**Another duel registration is already running for you!"
-            await inter.send(embed=embed_alert(description=msg), ephemeral=True)
-        else:
-            _active.add(inter.author.id)
-            await inter.response.defer()
-            rank = await query_initial_rating(inter, 4)
-            if rank: create_duelist(inter.author.id, max(rank.low, 800))
-            _active.remove(inter.author.id)
-    return userdat.handle_check(f)
+# -----------------------#
 
 def has_ongoing_duel(fun):
     @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction, *args, **kwargs):
+    async def f(self, inter: disnake.ApplicationCommandInteraction,
+                *args, **kwargs):
         userid = inter.author.id
-        log = fetch_last_log(userid)
-        if not log or log['status'] != "Ongoing":
-            desc = f"<@{userid}> doesn't have any ongoing duel!"
+        desc = f"<@{userid}> doesn't have any ongoing duel!"
+        try:
+            assert has_duelist(userid)
+            log = fetch_last_log(userid)
+            assert log and log["status"] == "Ongoing"
+        except AssertionError:
             raise OrdinaryWarning(desc)
         await fun(self, inter, *args, **kwargs)
-    return duel_register(f)
+    return f
 
 
-#-----------------#
+# -----------------#
 # Duellog methods #
-#-----------------#
-    
+# -----------------#
+
 def get_log_ids(userid: int) -> list[str]:
     cursor = _conn.execute("""
         SELECT logs FROM duelist WHERE userid = ?
@@ -254,7 +269,7 @@ def new_log_entry(challenger: int, challengee: int, mode: str):
 
     add_log_id(challenger, newlog.id)
     add_log_id(challengee, newlog.id)
-    
+
 
 def cancel_all_pending_logs():
     """
@@ -262,14 +277,15 @@ def cancel_all_pending_logs():
     """
 
     for doc in duellog.get():
-        if doc.get('status') != "Pending": continue
+        if doc.get('status') != "Pending":
+            continue
         doc.reference.update({'status': 'Cancelled'})
         _conn.execute("""
             UPDATE duellog
             SET status = 'Cancelled'
             WHERE id = ?
         """, (doc.id,))
-                          
+
 
 def time_spent(log: dict) -> int | None:
     """
@@ -277,7 +293,7 @@ def time_spent(log: dict) -> int | None:
     """
 
     return None if not log['finish_time'] \
-    else log['finish_time'] - log['issue_time']
+        else log['finish_time'] - log['issue_time']
 
 
 def fetch_raw_logs(userid: int, count_: int = None) -> list[dict]:
@@ -298,7 +314,8 @@ def fetch_raw_logs(userid: int, count_: int = None) -> list[dict]:
             if log["problems"]:
                 log["problems"] = literal_eval(log["problems"])
             res.append(log)
-            if count_ and len(res) == count_: break
+            if count_ and len(res) == count_:
+                break
     return res
 
 
@@ -353,8 +370,10 @@ def attach_problemset(userid: int, problems: list[Problem]):
 
 
 def opposite_status(status: str) -> str:
-    if status == "Win": return "Loss"
-    if status == "Loss": return "Win"
+    if status == "Win":
+        return "Loss"
+    if status == "Loss":
+        return "Win"
     return status
 
 
@@ -370,15 +389,17 @@ def format_log(userid: int, log: dict) -> dict:
     log['time_spent'] = time_spent(log)
     return log
 
+
 def fetch_logs(userid: int, status: str = None) -> list[dict]:
     res = fetch_raw_logs(userid)
-    for log in res: format_log(userid, log)
+    for log in res:
+        format_log(userid, log)
     return [log for log in res if not status or log['status'] == status]
 
 
-#--------------#
+# --------------#
 # Duel Manager #
-#--------------#
+# --------------#
 
 class DuelistBusy(OrdinaryWarning):
     def __init__(self, userid: int):
@@ -388,26 +409,32 @@ class DuelistBusy(OrdinaryWarning):
 # userid: (mode, time, rating)
 _queue: dict[int, tuple[str, int, int]] = {}
 
+
 def check_available_for_duel(userid: int):
     log = fetch_last_log(userid)
     if log and log["status"] \
-    in ["Pending", "Ongoing"]:
+            in ["Pending", "Ongoing"]:
         raise DuelistBusy(userid)
+
 
 fixed_time: int = 0
 matching_task: asyncio.Task = None
 
+
 def _get_time_points(time: int) -> float:
     return 10 if time > 50 \
-    else -2 + 0.25 * (time - 2)
+        else -2 + 0.25 * (time - 2)
+
 
 def _get_delta_points(delta: int) -> float:
     return -5 if delta > 270 \
-    else 20 - 0.1 * (delta - 20)
+        else 20 - 0.1 * (delta - 20)
+
 
 def _get_queue_points(size: int) -> float:
     return 10 if size > 13 \
-    else int(-5 + 1.5 * (size - 3))
+        else int(-5 + 1.5 * (size - 3))
+
 
 def _get_matching_points(
     duel1: tuple[str, int, int],
@@ -422,10 +449,11 @@ def _get_matching_points(
 
 async def matching_loop():
     global fixed_time
-    
+
     while True:
         await asyncio.sleep(1)
-        if len(_queue) < 2: continue
+        if len(_queue) < 2:
+            continue
 
         max_points = 0
         fixed_time = int(time.time())
@@ -435,14 +463,16 @@ async def matching_loop():
             queue_by_mode[mode].append((userid, (time_, rating)))
 
         for mode, queue in queue_by_mode.items():
-            if len(queue) < 2: continue
+            if len(queue) < 2:
+                continue
 
             max_points = 0
             for j in range(1, len(queue)):
                 for i in range(j):
                     duel1, duel2 = queue[i][1], queue[j][1]
                     points = _get_matching_points(duel1, duel2)
-                    if points <= max_points: continue
+                    if points <= max_points:
+                        continue
                     max_points = points
                     result = (queue[i][0], queue[j][0])
 
@@ -457,7 +487,8 @@ async def wait_until_matched(userid: int, mode: str):
     try:
         rating = get_duelist(userid)['elo']
         _queue[userid] = (mode, int(time.time()), rating)
-        while userid in _queue: await asyncio.sleep(1)
+        while userid in _queue:
+            await asyncio.sleep(1)
     except asyncio.CancelledError:
         if matching_task:
             matching_task.cancel()

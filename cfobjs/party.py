@@ -1,6 +1,7 @@
 from enum import Enum
 from dataclasses import dataclass
 
+
 @dataclass
 class Party:
     """
@@ -16,12 +17,13 @@ class Party:
     - teamId (`int | None`): 153551
     - teamName (`str | None`): "UT trollers"
     """
+
     class Type(Enum):
-        MANAGER = "+manager"
-        VIRTUAL = "+virtual"
-        PRACTICE = "+practice"
-        CONTESTANT = "+contest"
-        OUT_OF_COMPETITION = "+outofcomp"
+        MANAGER = "manager"
+        VIRTUAL = "virtual"
+        PRACTICE = "practice"
+        CONTESTANT = "contest"
+        OUT_OF_COMPETITION = "outofcomp"
 
     contestId: int | None
     members: list[str]
@@ -39,4 +41,4 @@ class Party:
             teamId=party.get("teamId"),
             teamName=party.get("teamName"),
             ghost=party.get("ghost", False),
-        )    
+        )
