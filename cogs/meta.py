@@ -119,7 +119,7 @@ class Meta(commands.Cog, description="Bot controller and automations"):
     async def uptime(self, inter: disnake.ApplicationCommandInteraction):
         """Replies with how long NeoTLE has been up."""
 
-        await inter.send(f"NeoTLE has been running since <t:{self.start_time}R>.")
+        await inter.send(f"NeoTLE has been running since <t:{int(self.start_time)}:R>.")
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
