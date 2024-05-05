@@ -62,7 +62,7 @@ class Remind:
     @staticmethod
     async def _update_task():
         Remind.start_time_map.clear()
-        for contest in clist_api.future():
+        for contest in clist_api.future(["codeforces.com"]):
             start_time = time.mktime(contest.startTime.timetuple())
             Remind.start_time_map[start_time].append(contest)
         Remind._reschedule_all_tasks()

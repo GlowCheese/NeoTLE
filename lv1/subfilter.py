@@ -127,8 +127,6 @@ class SubFilter:
                 continue
             if r.updateTime > self.dhi:
                 continue
-            if self.handles and r.handle not in self.handles:
-                continue
             rating_changes.append(r)
 
         return rating_changes

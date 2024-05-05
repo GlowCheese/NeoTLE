@@ -6,9 +6,10 @@ from disnake.ext import commands
 from api import clist_api
 from database import authordb
 from constants import BOT_TOKEN
+from cfobjs import Contest, Problem
+from cfobjs import User, RatingChange
 from api import cf_api, cf_dat, dc_api
 from cfobjs import Submission, Ranklist
-from cfobjs import User, Problem, Contest
 
 from lv0.rounds import ContestRound
 
@@ -87,6 +88,16 @@ class TestApi:
             print(f"User `gluchie` has solved {len(status)} problems")
 
     @pytest.mark.asyncio
+    async def test_cf_rating(self):
+        try:
+            changes = await cf_api.user.rating("gluchie")
+            raise Exception
+        except cf_api.HandleInvalidError:
+            changes = await cf_api.user.rating("GlowCheese", "d>=01012024")
+            assert isinstance(changes[0], RatingChange)
+            print(f"Number of contests participated since 2024: {len(changes)}")
+
+    @pytest.mark.asyncio
     async def test_dc_user(self):
         id = await dc_api.id("gluchie")
         user = await bot.getch_user(id)
@@ -112,4 +123,4 @@ class TestDb:
         assert authordb.check(["thanhchauns2"], 1713)
         assert authordb.check(["GlowCheese", "thanhchauns2"], 1713)
         assert not authordb.check(["TrendBattles"], 1713)
-        print(f"get_authors(1713) = {authordb.get_authors(1713)}")
+        print(f"get_authors(1968) = {authordb.get_authors(1968)}")
