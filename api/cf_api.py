@@ -90,7 +90,7 @@ async def _query_api(path, data=None):
                     resp.status}, {
                     respjson.get("comment")}"
                 if "limit exceeded" in comment:
-                    raise CallLimitError(comment)
+                    raise CallLimitError()
                 else:
                     raise TrueApiError(comment)
 
