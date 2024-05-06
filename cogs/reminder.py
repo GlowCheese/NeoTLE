@@ -443,7 +443,7 @@ class Reminder(commands.Cog,
         standings = ranklist.rows_by_id
         if filt.handles:
             standings = {
-                handle: ranklist.get_standing_row(handle)
+                handle: ranklist.get_row(handle)
                 for handle in filt.handles if handle in standings
             }
         standings = [row for row in standings.values()][:100]
