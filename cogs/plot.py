@@ -17,6 +17,7 @@ from api import cf_api, cf_dat, dc_api
 from cfobjs import Rank, RANKS, rating2color
 from cfobjs import Party, RatingChange, Submission
 
+from lv0.common import SlashInteraction
 from lv0.embeds_etc import embed_random
 from lv0.graphs_utils import rating_color_cycler
 from lv0.graphs_utils import StrWrap, draw_line_graph
@@ -481,13 +482,13 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         self.font = ImageFont.truetype(constants.CJK_BOLD, size=26)
 
     @commands.slash_command(description="Plot group")
-    async def plot(self, inter: disnake.ApplicationCommandInteraction):
+    async def plot(self, inter: SlashInteraction):
         pass
 
     @commands.slash_command(description='Show weekly leaderboard')
     @no_dm_channel
     @commands.cooldown(1, 60, commands.BucketType.guild)
-    async def leaderboard(self, inter: disnake.ApplicationCommandInteraction):
+    async def leaderboard(self, inter: SlashInteraction):
         await inter.response.defer()
 
         cfusers = [
@@ -519,7 +520,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
     @plot.sub_command(description='Plot rating graph')
     async def rating(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         handles: str = "", args: str = "",
         period: str = "d>=2009 d<=3000"
     ):
@@ -567,7 +568,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
     @plot.sub_command(description='Plot Codeforces extremes graph')
     async def extreme(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         handle: str = "", period: str = "d>=2009 d<=3000"
     ):
         """
@@ -629,7 +630,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
     @plot.sub_command(description='Show speed of solving problems by rating')
     async def speed(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         handles: str = None, args: str = "",
         period: str = "d>=2009 d<=3000"
     ):
@@ -664,7 +665,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
     @plot.sub_command(description='Show performance graph')
     async def performance(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         handles: str = None, args: str = "",
         period: str = "d>=2009 d<=3000"
     ):
@@ -713,7 +714,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
     @plot.sub_command(description="Show histogram of solved problems' rating on CF")
     async def solved(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         handles: str = None, args: str = "",
         period: str = "d>=2009 d<=3000"
     ):
@@ -764,7 +765,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
     @plot.sub_command(description="Plot rating changes by rank")
     @no_dm_channel
     async def visualrank(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         contest_id: int, server: bool = False
     ):
         """
@@ -795,7 +796,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         await inter.edit_original_response(embed=embed, file=image)
 
     @plot.sub_command(description='Show histogram of solved problems on CF over time')
-    async def hist(self, inter: disnake.ApplicationCommandInteraction,
+    async def hist(self, inter: SlashInteraction,
                    handles: str = None, period: str = "d>=2009 d<=3000"):
         """
         Shows a histogram of solved problems on Codeforces over time for the handle provided.

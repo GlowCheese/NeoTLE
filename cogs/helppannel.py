@@ -4,8 +4,8 @@ import disnake
 from disnake import OptionType
 from disnake.ext import commands
 
-from lv0.common import chunkify
 from lv0.embeds_etc import embed_cheese
+from lv0.common import chunkify, SlashInteraction
 
 from lv1.paginator import paginate
 from lv1.wrapper import interaction_check
@@ -28,7 +28,7 @@ class Help(commands.Cog):
 
     @commands.slash_command()
     async def help(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         plugin: commands.option_enum(_COGS_NAMES) = None  # type: ignore
     ):
         """
@@ -81,8 +81,7 @@ class Help(commands.Cog):
         view.add_item(select)
         await inter.edit_original_response(embed=embed, view=view)
 
-    async def _send_cog_help(
-            self, inter: disnake.ApplicationCommandInteraction, cog: commands.Cog):
+    async def _send_cog_help(self, inter: SlashInteraction, cog: commands.Cog):
         # get all slash commands
         cmds: list[commands.InvokableApplicationCommand] = []
         for cmd in cog.get_application_commands():

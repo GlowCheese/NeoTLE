@@ -16,8 +16,8 @@ from api import cf_dat, dc_api
 from lv0.graphs_utils import image_to_file
 from lv0.error_handler import OrdinaryWarning
 from lv0.time_utils import pretty_time_format
-from lv0.common import EM, log_error, chunkify
 from lv0.embeds_etc import embed_random, embed_neutral
+from lv0.common import EM, log_error, chunkify, SlashInteraction
 from lv0.embeds_etc import embed_alert, embed_cheese, embed_success
 
 from lv1.guide import DUEL_GUIDE
@@ -50,12 +50,26 @@ def rating_change(player, opponent, verdict, mode):
 
 def duel_register(fun):
     @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction,
-                *args, **kwargs):
+    async def f(self, inter: SlashInteraction, *args, **kwargs):
         cf = await dc_api.info(inter.author.id)
         if not duo.has_duelist(inter.author.id):
             duo.create_duelist(inter.author.id, cf.rating)
         return await fun(self, inter, *args, **kwargs)
+    return f
+
+
+def has_ongoing_duel(fun):
+    @functools.wraps(fun)
+    async def f(self, inter: SlashInteraction, *args, **kwargs):
+        userid = inter.author.id
+        desc = f"<@{userid}> doesn't have any ongoing duel!"
+        try:
+            assert duo.has_duelist(userid)
+            log = duo.fetch_last_log(userid)
+            assert log and log["status"] == "Ongoing"
+        except AssertionError:
+            raise OrdinaryWarning(desc)
+        await fun(self, inter, *args, **kwargs)
     return f
 
 
@@ -496,9 +510,9 @@ class Duel(commands.Cog,
 
     @duel.sub_command(description="Offer a draw to your opponent")
     @commands.bot_has_permissions(view_channel=True, send_messages=True)
-    @duo.has_ongoing_duel
+    @has_ongoing_duel
     @user_guard(group="duel draw", msg="Draw already offered!")
-    async def draw(self, inter: disnake.ApplicationCommandInteraction):
+    async def draw(self, inter: SlashInteraction):
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
 
@@ -563,9 +577,9 @@ class Duel(commands.Cog,
 
     @duel.sub_command(description="Resign from the ongoing duel")
     @commands.bot_has_permissions(view_channel=True, send_messages=True)
-    @duo.has_ongoing_duel
+    @has_ongoing_duel
     @user_guard(group="duel resign", msg="Resignation already offered!")
-    async def resign(self, inter: disnake.ApplicationCommandInteraction):
+    async def resign(self, inter: SlashInteraction):
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
 
@@ -629,8 +643,8 @@ class Duel(commands.Cog,
 
     @duel.sub_command(description="Refresh ongoing duel status")
     @commands.bot_has_permissions(view_channel=True, send_messages=True)
-    @duo.has_ongoing_duel
-    async def refresh(self, inter: disnake.ApplicationCommandInteraction):
+    @has_ongoing_duel
+    async def refresh(self, inter: SlashInteraction):
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
 
@@ -651,7 +665,7 @@ class Duel(commands.Cog,
         await inter.send(embed=embed, ephemeral=True)
 
     async def _duel_with_user(
-            self, inter: disnake.ApplicationCommandInteraction, mode: str, opponent: disnake.Member):
+            self, inter: SlashInteraction, mode: str, opponent: disnake.Member):
         duo.new_log_entry(inter.author.id, opponent.id, mode)
 
         accept_button = disnake.ui.Button(
@@ -728,8 +742,7 @@ class Duel(commands.Cog,
     @duel_register
     @user_guard(group="duel start", msg="You've already started a duel!")
     async def start(
-        self, inter: disnake.ApplicationCommandInteraction,
-        opponent: disnake.Member,
+        self, inter: SlashInteraction, opponent: disnake.Member,
         mode: commands.option_enum(duo.GAME_MODES) = "classic",  # type: ignore
     ):
         """
@@ -754,10 +767,7 @@ class Duel(commands.Cog,
 
     @duel.sub_command(description="Show recent duel history")
     @duel_register
-    async def recent(
-        self, inter: disnake.ApplicationCommandInteraction,
-        duelist: disnake.User = None
-    ):
+    async def recent(self, inter: SlashInteraction, duelist: disnake.User = None):
         await inter.response.defer()
 
         if not duelist:
@@ -811,10 +821,7 @@ class Duel(commands.Cog,
 
     @duel.sub_command(description="Show duelist profile")
     @duel_register
-    async def profile(
-        self, inter: disnake.ApplicationCommandInteraction,
-        duelist: disnake.User = None
-    ):
+    async def profile(self, inter: SlashInteraction, duelist: disnake.User = None):
         """
         Parameters
         ----------

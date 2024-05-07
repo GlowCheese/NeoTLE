@@ -9,9 +9,9 @@ from datetime import datetime, timedelta
 from cfobjs import User
 from api import dc_api, cf_dat
 
-from lv0.common import EM, chunkify
 from lv0.embeds_etc import embed_success
 from lv0.embeds_etc import embed_cheese, embed_alert
+from lv0.common import EM, chunkify, SlashInteraction
 from lv0.error_handler import OrdinaryWarning, OrdinaryError
 
 from lv1.paginator import paginate, tableblock
@@ -57,8 +57,7 @@ class Profile(commands.Cog, description="Handle manage utilities"):
 
     @handle.sub_command(description="Set a handle for someone")
     @is_owner("**Hint:** Try using </handle identify:1122947470578692126> command instead!")
-    async def set(self, inter: disnake.ApplicationCommandInteraction,
-                  handle: str, user: disnake.User = None):
+    async def set(self, inter: SlashInteraction, handle: str, user: disnake.User = None):
         """
         Link a codeforces account to discord account.
 
@@ -82,10 +81,8 @@ class Profile(commands.Cog, description="Handle manage utilities"):
 
     @handle.sub_command(description="Identify yourself")
     @commands.bot_has_permissions(embed_links=True)
-    @user_guard(group="handle",
-                msg='Identification is already running for you!')
-    async def identify(
-            self, inter: disnake.ApplicationCommandInteraction, handle: str):
+    @user_guard(group="handle", msg='Identification is already running for you!')
+    async def identify(self, inter: SlashInteraction, handle: str):
         """
         Parameters
         ----------
@@ -177,8 +174,7 @@ class Profile(commands.Cog, description="Handle manage utilities"):
         await inter.edit_original_response(embed=embed, view=None)
 
     @handle.sub_command(description="Remove your handle")
-    async def remove(
-            self, inter: disnake.ApplicationCommandInteraction, user: disnake.User = None):
+    async def remove(self, inter: SlashInteraction, user: disnake.User = None):
         """
         Parameters
         ----------
@@ -196,8 +192,7 @@ class Profile(commands.Cog, description="Handle manage utilities"):
             await inter.send(embed=embed_alert(description=desc))
 
     @handle.sub_command(description="Get your handle")
-    async def get(self, inter: disnake.ApplicationCommandInteraction,
-                  user: disnake.User = None):
+    async def get(self, inter: SlashInteraction, user: disnake.User = None):
         """
         Parameters
         ----------
@@ -215,7 +210,7 @@ class Profile(commands.Cog, description="Handle manage utilities"):
 
     @handle.sub_command(description="List server members handle")
     @no_dm_channel
-    async def list(self, inter: disnake.ApplicationCommandInteraction):
+    async def list(self, inter: SlashInteraction):
         await inter.response.defer()
 
         if not (users := await dc_api.from_guild(inter.guild)):

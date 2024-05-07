@@ -201,26 +201,6 @@ def update_duelist(
         top.duelist.add(userid, info["elo"], info["wins"])
 
 
-# -----------------------#
-#    Useful Wrappers    #
-# -----------------------#
-
-def has_ongoing_duel(fun):
-    @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction,
-                *args, **kwargs):
-        userid = inter.author.id
-        desc = f"<@{userid}> doesn't have any ongoing duel!"
-        try:
-            assert has_duelist(userid)
-            log = fetch_last_log(userid)
-            assert log and log["status"] == "Ongoing"
-        except AssertionError:
-            raise OrdinaryWarning(desc)
-        await fun(self, inter, *args, **kwargs)
-    return f
-
-
 # -----------------#
 # Duellog methods #
 # -----------------#

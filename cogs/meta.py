@@ -7,9 +7,9 @@ from disnake.ext import commands
 from api import dc_api
 from cfobjs import RANKS, User
 
-from lv0.common import EM, log_error
 from lv0.embeds_etc import embed_alert, embed_success
 from lv0.embeds_etc import embed_neutral, embed_cheese
+from lv0.common import EM, log_error, SlashInteraction
 
 from lv1.wrapper import is_administrator, is_owner
 
@@ -41,12 +41,12 @@ class Meta(commands.Cog, description="Bot controller and automations"):
         self.start_time = time.time()
 
     @commands.slash_command(description='Bot control')
-    async def meta(self, inter: disnake.ApplicationCommandInteraction):
+    async def meta(self, inter: SlashInteraction):
         pass
 
     @meta.sub_command(description='Create Codeforces role for your server')
     @is_administrator
-    async def createrole(self, inter: disnake.ApplicationCommandInteraction):
+    async def createrole(self, inter: SlashInteraction):
         await inter.response.defer()
 
         try:
@@ -67,7 +67,7 @@ class Meta(commands.Cog, description="Bot controller and automations"):
     @meta.sub_command(description='Update roles for Codeforces handles')
     @is_administrator
     @commands.bot_has_permissions(manage_roles=True)
-    async def roleupdate(self, inter: disnake.ApplicationCommandInteraction):
+    async def roleupdate(self, inter: SlashInteraction):
         await inter.response.defer()
         guild_users = await dc_api.from_guild(inter.guild)
 
@@ -89,7 +89,7 @@ class Meta(commands.Cog, description="Bot controller and automations"):
             await inter.send(embeds=embeds)
 
     @meta.sub_command(description='Is NeoTLE up?')
-    async def ping(self, inter: disnake.ApplicationCommandInteraction):
+    async def ping(self, inter: SlashInteraction):
         start = time.perf_counter()
         await inter.send(':ping_pong: Pong!')
         end = time.perf_counter()
@@ -101,7 +101,7 @@ class Meta(commands.Cog, description="Bot controller and automations"):
 
     @meta.sub_command(description='Shutdown NeoTLE')
     @is_owner()
-    async def kill(self, inter: disnake.ApplicationCommandInteraction):
+    async def kill(self, inter: SlashInteraction):
         embed = embed_cheese(description='eweeeeeeeh')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/8334-cat-cry.png')
         await inter.send(embed=embed)
@@ -109,14 +109,14 @@ class Meta(commands.Cog, description="Bot controller and automations"):
 
     @meta.sub_command(description='Restart NeoTLE')
     @is_owner()
-    async def restart(self, inter: disnake.ApplicationCommandInteraction):
+    async def restart(self, inter: SlashInteraction):
         embed = embed_cheese(description='ご主人 様、 さようなら！')
         embed.set_image(url='https://cdn3.emoji.gg/emojis/4745-cat-leave.gif')
         await inter.send(embed=embed)
         exit(17)
 
     @meta.sub_command(description='Prints bot uptime')
-    async def uptime(self, inter: disnake.ApplicationCommandInteraction):
+    async def uptime(self, inter: SlashInteraction):
         """Replies with how long NeoTLE has been up."""
 
         await inter.send(f"NeoTLE has been running since <t:{int(self.start_time)}:R>.")

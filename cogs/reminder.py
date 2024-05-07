@@ -15,10 +15,11 @@ from api import dc_api, cf_dat, clist_api
 from cfobjs import Contest, RanklistRow, Party
 
 from lv0.rounds import ContestRound
+from lv0.common import chunkify, shrink
 from lv0.time_utils import pretty_time_format
-from lv0.common import chunkify, EM, log_error, shrink
 from lv0.embeds_etc import embed_random, embed_success
 from lv0.error_handler import OrdinaryWarning, OrdinaryError
+from lv0.common import EM, log_error, SlashInteraction
 
 from lv1.subfilter import SubFilter
 from lv1.paginator import paginate, tableblock
@@ -158,8 +159,7 @@ class Reminder(commands.Cog,
 
         return pages
 
-    async def _send_contest_list(self, inter: disnake.ApplicationCommandInteraction,
-                                 contests, *, title, empty_msg):
+    async def _send_contest_list(self, inter: SlashInteraction, contests, *, title, empty_msg):
         if contests is None:
             raise OrdinaryWarning('Contest list not present')
         if len(contests) == 0:
@@ -208,8 +208,7 @@ class Reminder(commands.Cog,
     @remind.sub_command(description='Set contest reminder in a specified channel')
     @is_administrator
     async def create(
-        self,
-        inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         channel: disnake.TextChannel = None,
         role: disnake.Role = None,
         before: commands.Range[int, 0, ...] = None
@@ -254,7 +253,7 @@ class Reminder(commands.Cog,
 
     @remind.sub_command(description='Show reminder settings')
     @is_administrator
-    async def settings(self, inter: disnake.ApplicationCommandInteraction):
+    async def settings(self, inter: SlashInteraction):
         await inter.response.defer()
 
         settings = reminder.get(inter.guild.id)
@@ -283,7 +282,7 @@ class Reminder(commands.Cog,
 
     @remind.sub_command(description='Clear all reminder settings')
     @is_administrator
-    async def disable(self, inter: disnake.ApplicationCommandInteraction):
+    async def disable(self, inter: SlashInteraction):
         await inter.response.defer()
 
         reminder.remove(inter.guild.id)
@@ -295,8 +294,7 @@ class Reminder(commands.Cog,
 
     @remind.sub_command(description="Set the server\'s timezone")
     @is_administrator
-    async def timezone(
-            self, inter: disnake.ApplicationCommandInteraction, timezone: str = None):
+    async def timezone(self, inter: SlashInteraction, timezone: str = None):
         """
         Parameters
         ----------
@@ -324,12 +322,12 @@ class Reminder(commands.Cog,
             raise OrdinaryWarning(desc)
 
     @commands.slash_command(description='Commands for listing contests')
-    async def clist(self, inter: disnake.ApplicationCommandInteraction):
+    async def clist(self, inter: SlashInteraction):
         pass
 
     @clist.sub_command(description='List future contests')
     async def future(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         resource: commands.option_enum(
             clist_api.SUPPORTED_RESOURCES) = "codeforces.com"  # type: ignore
     ):
@@ -343,7 +341,7 @@ class Reminder(commands.Cog,
 
     @clist.sub_command(description='List active contests')
     async def active(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         resource: commands.option_enum(
             clist_api.SUPPORTED_RESOURCES) = "codeforces.com"  # type: ignore
     ):
@@ -357,7 +355,7 @@ class Reminder(commands.Cog,
 
     @clist.sub_command(description='List recent finished contests')
     async def finished(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         resource: commands.option_enum(
             clist_api.SUPPORTED_RESOURCES) = "codeforces.com"  # type: ignore
     ):
@@ -372,7 +370,7 @@ class Reminder(commands.Cog,
     @commands.slash_command(description="Show ranklist for given contest")
     @no_dm_channel
     async def ranklist(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         contest_id: commands.Range[int, 1, ...] = None,
         handles: str = "", server: bool = True
     ):

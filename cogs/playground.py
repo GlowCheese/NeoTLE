@@ -10,10 +10,10 @@ import constants
 from cfobjs import Party, Submission
 from api import cf_api, cf_dat, dc_api
 
-from lv0.common import chunkify
 from lv0.time_utils import days_ago
 from lv0.embeds_etc import embed_success
 from lv0.error_handler import OrdinaryWarning
+from lv0.common import chunkify, SlashInteraction
 from lv0.embeds_etc import embed_cheese, embed_random
 
 from lv1.paginator import paginate
@@ -34,9 +34,8 @@ class Playground(commands.Cog,
     @commands.slash_command(description="Suggest Codeforces problem")
     @commands.bot_has_permissions(view_channel=True,
                                   send_messages=True, embed_links=True)
-    async def gimme(self, inter: disnake.ApplicationCommandInteraction,
-                    rating: commands.Range[int, 800, 3500] = None,
-                    args: str = ""):
+    async def gimme(self, inter: SlashInteraction, args: str = "",
+                    rating: commands.Range[int, 800, 3500] = None):
         """
         Parameters
         ----------
@@ -127,7 +126,7 @@ class Playground(commands.Cog,
     @commands.slash_command(
             description="Upsolve problems you failed to solve in contests")
     @commands.cooldown(1, 60, commands.BucketType.user)
-    async def upsolve(self, inter: disnake.ApplicationCommandInteraction):
+    async def upsolve(self, inter: SlashInteraction):
         await inter.response.defer()
 
         handle = await dc_api.handle(inter.author.id)
@@ -165,7 +164,7 @@ class Playground(commands.Cog,
         await paginate(inter.author.id, await inter.original_response(), embeds)
 
     @commands.slash_command(description="Stalk a user")
-    async def stalk(self, inter: disnake.ApplicationCommandInteraction,
+    async def stalk(self, inter: SlashInteraction,
                     handle: str = None, args: str = "",
                     period: str = "d>=2009 d<=3000"):
         """
@@ -214,7 +213,7 @@ class Playground(commands.Cog,
 
     @commands.slash_command(description="Create mashup contest.")
     @commands.bot_has_permissions(embed_links=True)
-    async def mashup(self, inter: disnake.ApplicationCommandInteraction,
+    async def mashup(self, inter: SlashInteraction,
                      handles: str = None, args: str = ""):
         """
         Parameters

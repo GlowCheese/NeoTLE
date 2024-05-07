@@ -12,9 +12,9 @@ from cfobjs import rating2color
 from cfobjs import User, Problem, Rank
 from database import GITGUD_TAGS, gitlog
 
-from lv0.common import EM, chunkify
 from lv0.time_utils import pretty_time_format
 from lv0.embeds_etc import embed_alert, embed_cheese
+from lv0.common import EM, chunkify, SlashInteraction
 from lv0.embeds_etc import embed_success, embed_neutral
 from lv0.error_handler import OrdinaryError, OrdinaryWarning
 
@@ -29,8 +29,7 @@ logger = logging.getLogger(__name__)
 
 def gitgud_register(fun):
     @functools.wraps(fun)
-    async def f(self, inter: disnake.ApplicationCommandInteraction,
-                *args, **kwargs):
+    async def f(self, inter: SlashInteraction, *args, **kwargs):
         cf = await dc_api.info(inter.author.id)
         if not gg.has_user(inter.author.id):
             gg.new_user(inter.author.id, max(800, cf.rating))
@@ -158,7 +157,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
     @user_guard(group="gitgud",
                 msg="You used this command twice in a row, didn't you? 🤨")
     async def gitgud(
-        self, inter: disnake.ApplicationCommandInteraction,
+        self, inter: SlashInteraction,
         tag: commands.option_enum(GITGUD_TAGS) = None,  # type: ignore
         timer: commands.Range[int, 1, 120] = None
     ):
@@ -271,7 +270,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
     @gitgud_register
     @user_guard(group="gitgud",
                 msg="Wow! You solved this challenge under 30 seconds? 🤨")
-    async def gotgud(self, inter: disnake.ApplicationCommandInteraction):
+    async def gotgud(self, inter: SlashInteraction):
         await inter.response.defer()
 
         # fetch active challenge
@@ -293,7 +292,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
     @commands.slash_command(description="Give up on the challenge.")
     @gitgud_register
     @user_guard(group="gitgud", msg="Excuse me, what are you doing? 🤨")
-    async def nogud(self, inter: disnake.ApplicationCommandInteraction):
+    async def nogud(self, inter: SlashInteraction):
         await inter.response.defer()
 
         # fetch active challenge
@@ -308,8 +307,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
 
     @commands.slash_command(description="Show your gitgud history.")
     @gitgud_register
-    async def gitlog(
-            self, inter: disnake.ApplicationCommandInteraction, user: disnake.User = None):
+    async def gitlog(self, inter: SlashInteraction, user: disnake.User = None):
         """
         Parameters
         ----------
@@ -358,8 +356,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
 
     @commands.slash_command(description="Show your gitgud statistics.")
     @gitgud_register
-    async def gitstats(
-            self, inter: disnake.ApplicationCommandInteraction, user: disnake.User = None):
+    async def gitstats(self, inter: SlashInteraction, user: disnake.User = None):
         """
         Parameters
         ----------

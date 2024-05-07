@@ -6,8 +6,8 @@ from disnake.ext import commands
 from api import dc_api
 from database import top
 
-from lv0.common import chunkify
 from lv0.embeds_etc import embed_cheese
+from lv0.common import chunkify, SlashInteraction
 
 from lv1.paginator import paginate, tableblock
 
@@ -21,7 +21,7 @@ class Top(commands.Cog, description="Show user leaderboards"):
         pass
 
     @top.sub_command(description="Show top users by rating")
-    async def rated(self, inter: disnake.ApplicationCommandInteraction):
+    async def rated(self, inter: SlashInteraction):
         await inter.response.defer()
 
         users = [
@@ -45,14 +45,14 @@ class Top(commands.Cog, description="Show user leaderboards"):
         await paginate(inter.author.id, await inter.original_response(), pages)
 
     @top.sub_command(description="Show top users by DuelRR")
-    async def duelist(self, inter: disnake.ApplicationCommandInteraction):
+    async def duelist(self, inter: SlashInteraction):
         await inter.response.defer()
         message = await inter.original_message()
         embeds = deepcopy(top.duelist.leaderboard)
         await paginate(inter.author.id, message, embeds)
 
     # @top.sub_command(description="Shop top gitgudders")
-    # async def gitgudders(self, inter: disnake.ApplicationCommandInteraction):
+    # async def gitgudders(self, inter: SlashInteraction):
     #     await inter.response.defer()
 
     #     infos = [

@@ -1,7 +1,10 @@
+import disnake
 import itertools
+
 from logging import Logger
 
 EM = "\N{EN SPACE}"
+SlashInteraction = disnake.ApplicationCommandInteraction
 
 PROBLEM_TAGS = (
     "2-sat;binary search;bitmasks;brute force;chinese remainder theorem;"
