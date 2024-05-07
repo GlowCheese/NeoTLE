@@ -63,7 +63,7 @@ class Remind:
     @staticmethod
     async def _update_task():
         Remind.start_time_map.clear()
-        for contest in clist_api.future(["codeforces.com"]):
+        for contest in await clist_api.future(["codeforces.com"]):
             start_time = time.mktime(contest.startTime.timetuple())
             Remind.start_time_map[start_time].append(contest)
         Remind._reschedule_all_tasks()
@@ -334,7 +334,7 @@ class Reminder(commands.Cog,
         """List future contests."""
         await inter.response.defer()
 
-        contests = clist_api.future([resource])
+        contests = await clist_api.future([resource])
         await self._send_contest_list(
             inter, contests, title='Future contests',
             empty_msg='No future contests scheduled')
@@ -348,7 +348,7 @@ class Reminder(commands.Cog,
         """List active contests."""
         await inter.response.defer()
 
-        contests = clist_api.active([resource])
+        contests = await clist_api.active([resource])
         await self._send_contest_list(
             inter, contests, title='Active contests',
             empty_msg='No contests currently active')
@@ -362,7 +362,7 @@ class Reminder(commands.Cog,
         """List recently concluded contests."""
         await inter.response.defer()
 
-        contests = clist_api.finished([resource])
+        contests = await clist_api.finished([resource])
         await self._send_contest_list(
             inter, contests, title='Recently finished contests',
             empty_msg='No finished contests found')

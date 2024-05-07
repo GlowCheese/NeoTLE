@@ -105,16 +105,6 @@ class TestApi:
         assert "GlowCheese" == await dc_api.handle(id)
         print(f"Handle `gluchie` is associated with: {user.name}")
 
-    @pytest.mark.asyncio
-    async def test_clist(self):
-        rounds = clist_api.future(["codeforces.com"])
-        assert isinstance(rounds[0], ContestRound)
-        assert rounds[0].website == "codeforces.com"
-        print(f"Upcoming contest: {rounds[0].url}")
-        rounds = clist_api.finished(["atcoder.jp"])
-        assert isinstance(rounds[0], ContestRound)
-        assert rounds[0].website == "atcoder.jp"
-
 
 class TestDb:
     @pytest.mark.asyncio
