@@ -435,7 +435,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         await inter.response.defer()
 
         if resource:
-            resource = [resource]
+            resources = [resource]
         else:
             resources = clist_api.SUPPORTED_RESOURCES
         contests = await clist_api.future(resources)
@@ -455,7 +455,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         await inter.response.defer()
 
         if resource:
-            resource = [resource]
+            resources = [resource]
         else:
             resources = clist_api.SUPPORTED_RESOURCES
         contests = await clist_api.active(resources)
@@ -475,7 +475,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         await inter.response.defer()
 
         if resource:
-            resource = [resource]
+            resources = [resource]
         else:
             resources = clist_api.SUPPORTED_RESOURCES
         contests = await clist_api.finished(resources)
