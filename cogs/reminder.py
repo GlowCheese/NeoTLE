@@ -342,6 +342,11 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         if before:
             try:
                 befores = list(map(int, before.split()))
+                assert all(1 <= before <= 2880 for before in befores)
+            except AssertionError:
+                raise OrdinaryWarning(
+                    "before value should be between 1 and 2880!"
+                )
             except Exception:
                 raise InvalidArgument(before)
             if len(befores) > 3:
