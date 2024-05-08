@@ -3,9 +3,7 @@ import atexit
 import random
 import asyncio
 import sqlite3
-import disnake
 import logging
-import functools
 
 from ast import literal_eval
 from firebase_admin import firestore

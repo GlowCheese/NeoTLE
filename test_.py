@@ -3,15 +3,12 @@ import disnake
 
 from disnake.ext import commands
 
-from api import clist_api
 from database import authordb
 from constants import BOT_TOKEN
 from cfobjs import Contest, Problem
 from cfobjs import User, RatingChange
 from api import cf_api, cf_dat, dc_api
 from cfobjs import Submission, Ranklist
-
-from lv0.rounds import ContestRound
 
 
 # ---------------#

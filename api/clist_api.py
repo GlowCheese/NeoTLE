@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, UTC
 
 from . import vnoj_api
-from lv0.rounds import ContestRound
+from lv0.rounds import Round
 from constants import CLIST_TOKEN, CONTESTS_DB
 
 
@@ -14,16 +14,16 @@ logger = logging.getLogger(__name__)
 URL_BASE = 'https://clist.by/api/v4'
 
 SUPPORTED_RESOURCES = [
-    "dmoj.ca",
+    "codeforces.com",
     "atcoder.jp",
     "oj.vnoi.info",
     "leetcode.com",
     "codechef.com",
-    "codeforces.com",
+    "dmoj.ca",
 ]
 
 
-cache: dict[str, list[ContestRound]] = {}
+cache: dict[str, list[Round]] = {}
 last_query = defaultdict(float)
 
 
@@ -56,10 +56,10 @@ async def query(resource):
             json.dump(data, db_file)
             last_query[resource] = now.timestamp()
         except Exception:
-            pass
+            logger.error("ClistAPI query failed")
 
         cache[resource] = [
-            ContestRound(contest)
+            Round(contest)
             for contest in data[resource]
         ]
 

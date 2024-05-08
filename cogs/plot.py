@@ -1,5 +1,4 @@
 import math
-import disnake
 import logging
 import itertools
 import collections

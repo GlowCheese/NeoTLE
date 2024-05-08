@@ -5,12 +5,13 @@ from datetime import datetime
 from datetime import timezone
 from datetime import timedelta
 
+from .common import EM
 from .time_utils import pretty_time_format
 
 logger = logging.getLogger(__name__)
 
 
-class ContestRound:
+class Round:
     def __init__(self, contest):
         self.name: str = contest['event']
         self.url: str = contest['href']
@@ -45,13 +46,11 @@ class ContestRound:
 
     def description(self, max_duration_len: int = 0,
                     localtz: tzinfo.DstTzInfo = None):
-        em = '\N{EN SPACE}'
-        sq = '\N{WHITE SQUARE WITH UPPER RIGHT QUADRANT}'
 
         duration = self.duration_format()
-
+        sq = '\N{WHITE SQUARE WITH UPPER RIGHT QUADRANT}'
         return (
-            f'`{em}{self.start_time_format(localtz)}{em}|'
-            f'{em}{duration.rjust(max_duration_len, em)}{em}|'
-            f'{em}`[`link {sq}`]({self.url} "Link to contest page")'
+            f'`{EM}{self.start_time_format(localtz)}{EM}|'
+            f'{EM}{duration:{EM}>{max_duration_len}}{EM}|'
+            f'{EM}`[`link {sq}`]({self.url} "Link to contest page")'
         )

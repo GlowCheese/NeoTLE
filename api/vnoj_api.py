@@ -1,16 +1,13 @@
 import pytz
 import aiohttp
-import asyncio
 
 from datetime import datetime
 from bs4 import BeautifulSoup
 
-from lv0.rounds import ContestRound
-
 
 def make_contest(soup):
     base = "https://oj.vnoi.info"
-    
+
     time = soup.find("div", {"class": "time time-left"}).text
     time = time.split("Thời gian làm bài:")
 
