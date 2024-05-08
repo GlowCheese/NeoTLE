@@ -128,7 +128,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             embed = _make_contests_embed(contests, localtz)
             embed.description = f'About to start <t:{int(start_time)}:R>!'
 
-            await channel.send(role, embed=embed)
+            await channel.send(role.mention, embed=embed)
 
     @commands.slash_command(description='Commands for contest reminders')
     async def remind(self, inter):
