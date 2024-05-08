@@ -185,6 +185,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         ]
 
     @commands.Cog.listener("on_button_click")
+    @is_administrator
     async def reminder_update_listener(self, inter: disnake.MessageInteraction):
         if not (settings := reminder.get(inter.guild.id)):
             raise NoReminderSet()
@@ -200,7 +201,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
                         min_length=1, required=True,
                         placeholder="Your desired timezone",
                         style=disnake.TextInputStyle.short,
-                        value="See: https://pastebin.ai/raw/x14fms3z0o"
+                        value="See: https://pastebin.ai/raw/bdgramb6et"
                     )
                 ]
             )
@@ -244,6 +245,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             self._reschedule_tasks(inter.guild.id)
 
     @commands.Cog.listener("on_modal_submit")
+    @is_administrator
     async def reminder_tz_listener(self, inter: disnake.ModalInteraction):
         await inter.response.defer()
         if not reminder.get(inter.guild.id):
@@ -262,7 +264,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         else:
             desc = "The given timezone is invalid\n"
             desc += "All valid timezones can be found [here]"
-            desc += "(https://pastebin.ai/raw/x14fms3z0o)\n\n"
+            desc += "(https://pastebin.ai/raw/bdgramb6et)\n\n"
             desc += "Examples of valid timezones:\n"
             examples = random.sample(pytz.all_timezones, 5)
             desc += f"```\n{"\n".join(examples)}\n```"
@@ -272,6 +274,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             )
 
     @commands.Cog.listener("on_dropdown")
+    @is_administrator
     async def reminder_rs_listener(self, inter: disnake.MessageInteraction):
         await inter.response.defer()
         if not reminder.get(inter.guild.id):
