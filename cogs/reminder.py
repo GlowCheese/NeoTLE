@@ -122,7 +122,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         send_time = start_time - before
         delay = send_time - time.time()
 
-        if delay >= 0 and delay <= _CONTEST_REFRESH_PERIOD:
+        if delay >= 0 and delay <= _CONTEST_REFRESH_PERIOD + 10:
             await asyncio.sleep(delay)
 
             embed = _make_contests_embed(contests, localtz)
