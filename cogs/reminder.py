@@ -402,47 +402,6 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             components=self._reminder_buttons(),
         )
 
-    @remind.sub_command(description='Clear all reminder settings')
-    @is_administrator
-    async def disable(self, inter: SlashInteraction):
-        await inter.response.defer()
-
-        reminder.remove(inter.guild.id)
-        await inter.send(embed=embed_success(description=(
-            f"**ℹ️{EM}|{EM}**Contest reminder "
-            "has been disabled for this server."
-        )))
-        self._reschedule_tasks(inter.guild.id)
-
-    @remind.sub_command(description="Set the server\'s timezone")
-    @is_administrator
-    async def timezone(self, inter: SlashInteraction, timezone: str = None):
-        """
-        Parameters
-        ----------
-        timezone: Your local area's timezone (leave blank for instructions)
-        """
-
-        if timezone in pytz.all_timezones:
-            await inter.response.defer()
-            if not reminder.get(inter.guild.id):
-                raise NoReminderSet()
-
-            reminder.update_timezone(inter.guild.id, timezone)
-            await inter.edit_original_response(
-                embed=embed_success(description=(
-                    f'**ℹ️{EM}|{EM}**Succesfully set the server timezone to `{timezone}`'
-                ))
-            )
-
-        else:
-            desc = 'The given timezone is invalid\n'
-            desc += 'All valid timezones can be found [here](https://pastes.io/raw/x14fms3z0o)\n\n'
-            desc += 'Examples of valid timezones:\n'
-            desc += '```\n' + \
-                '\n'.join(random.sample(pytz.all_timezones, 5)) + '\n```'
-            raise OrdinaryWarning(desc)
-
     @commands.slash_command(description='Commands for listing contests')
     async def clist(self, inter: SlashInteraction):
         pass
