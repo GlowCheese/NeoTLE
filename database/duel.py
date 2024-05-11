@@ -160,7 +160,7 @@ def new_log_entry(challenger: int, challengee: int, mode: str):
             INSERT INTO duellog
             VALUES (DEFAULT, %s, %s, %s, %s, NULL, 'Pending', %s)
             RETURNING id
-        """, (str(challenger), str(challengee), mode, int(time.time())), [])
+        """, (str(challenger), str(challengee), mode, int(time.time()), []))
 
         log_id = cursor.fetchone()[0]
 
