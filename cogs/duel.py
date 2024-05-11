@@ -175,7 +175,6 @@ class Duel(commands.Cog,
 
     @commands.Cog.listener()
     async def on_ready(self):
-        duo.cancel_all_pending_logs()
         duo.matching_task = asyncio.create_task(duo.matching_loop())
 
     @commands.Cog.listener()
@@ -777,7 +776,7 @@ class Duel(commands.Cog,
 
         if not (logs := [
             log
-            for log in duo.fetch_logs(duelist.id)
+            for log in duo.fetch_logs(duelist.id, raw=False)
             if log["status"] not in ["Cancelled", "Pending"]
         ]):
             raise OrdinaryWarning("You don't have any duel history!")

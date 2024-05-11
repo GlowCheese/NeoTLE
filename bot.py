@@ -43,7 +43,6 @@ font_loader.maybe_download()
 """ |                 LOAD EXTENSIONS                 | """
 """ =================================================== """
 
-bot.load_extension("database.top")
 cogs = [file.stem for file in Path("cogs").glob("*.py")]
 for extension in cogs:
     bot.load_extension(f"cogs.{extension}")

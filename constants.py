@@ -5,6 +5,7 @@ dotenv.load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 CLIST_TOKEN = os.getenv("CLIST_TOKEN")
 CREDENTIALS = os.getenv("CREDENTIALS")
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 TEMP_DIR = "localdata/temp"
 ASSETS_DIR = "localdata/assets"

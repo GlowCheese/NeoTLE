@@ -9,7 +9,7 @@ from constants import REMINDER_DB
 logger = logging.getLogger(__name__)
 
 db = _client.collection('reminder')
-_conn = sqlite3.connect(REMINDER_DB, isolation_level=None)
+_conn = sqlite3.connect(REMINDER_DB)
 _conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""

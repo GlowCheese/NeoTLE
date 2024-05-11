@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitgud')
-_conn = sqlite3.connect(constants.GITGUD_DB, isolation_level=None)
+_conn = sqlite3.connect(constants.GITGUD_DB)
 _conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""

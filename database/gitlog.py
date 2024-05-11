@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 db = _client.collection('gitlog')
-_conn = sqlite3.connect(GITLOG_DB, isolation_level=None)
+_conn = sqlite3.connect(GITLOG_DB)
 _conn.row_factory = sqlite3.Row
 atexit.register(_conn.close)
 _conn.execute("""

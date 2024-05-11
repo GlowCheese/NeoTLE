@@ -1,17 +1,17 @@
+import json
 import time
 import atexit
 import random
 import asyncio
-import sqlite3
 import logging
 
 from ast import literal_eval
+from dataclasses import dataclass
 from firebase_admin import firestore
 
-import constants
 from database import top
 from cfobjs import Problem
-from database import _client
+from database import _client, conn
 
 from lv0.error_handler import OrdinaryWarning
 
@@ -20,156 +20,91 @@ logger = logging.getLogger(__name__)
 GAME_MODES = ["classic", "tictactoe"]
 PLACEMENT_DUELS = 10
 
-
 duelist = _client.collection('duelist')
 duellog = _client.collection('duellog')
-_conn = sqlite3.connect(constants.DUELING_DB, isolation_level=None)
-_conn.row_factory = sqlite3.Row
-atexit.register(_conn.close)
-_conn.execute("""
-    CREATE TABLE IF NOT EXISTS duelist (
-        userid      TEXT PRIMARY KEY,
-        elo         INTEGER,
-        max_elo     INTEGER,
-        wins        INTEGER,
-        losses      INTEGER,
-        draws       INTEGER,
-        streak      INTEGER,
-        best_streak INTEGER,
-        logs        TEXT
-    )
-""")
-_conn.execute("""
-    CREATE TABLE IF NOT EXISTS duellog (
-    id              TEXT PRIMARY KEY,
-    challenger      TEXT,
-    challengee      TEXT,
-    mode            TEXT,
-    issue_time      TEXT,
-    finish_time     TEXT,
-    status          TEXT,
-    problems        TEXT
-    )
-""")
 
 
-# ------------------------------------#
-#     Caching data from Firestore    #
-# ------------------------------------#
+# ------------- #
+# Create tables #
+# ------------- #
 
-for doc in duellog.get():
-    data = doc.to_dict()
-    if data["status"] == "Cancelled":
-        doc.reference.delete()
-        continue
-    if data["status"] != "Ongoing" and "problems" in data:
-        data.pop("problems")
-        doc.reference.update({"problems": firestore.DELETE_FIELD})
-
-    problems = str(data["problems"]) if "problems" in data else None
-    finish_time = str(data["finish_time"]) if "finish_time" in data else None
-    _conn.execute("""
-        INSERT OR REPLACE INTO duellog (
-            id, challenger, challengee,
-            mode, issue_time, finish_time,
-            status, problems
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        doc.id, str(data["challenger"]), str(data["challengee"]),
-        data["mode"], str(data["issue_time"]), finish_time,
-        data["status"], problems
-    ))
-
-for doc in duelist.get():
-    data = doc.to_dict()
-
-    logs, flag = [], False
-    for log in data["logs"]:
-        if duellog.document(log).get().get("status") != "Cancelled":
-            logs.append(log)
-        else:
-            flag = True
-    if flag:
-        duelist.document(doc.id).update({"logs": logs})
-
-    logs = ";".join(logs)
-    _conn.execute("""
-        INSERT OR REPLACE INTO duelist (
-            userid, elo, max_elo,
-            wins, losses, draws,
-            streak, best_streak, logs
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        doc.id, data["elo"], data["max_elo"],
-        data["wins"], data["losses"], data["draws"],
-        data["streak"], data["best_streak"], logs
-    ))
-
-    if data["wins"]:
-        top.duelist.add(int(doc.id), data["elo"], data["wins"])
-
-top.duelist.self_cache.start()
+with conn.cursor() as cursor:
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS duelist (
+            userid         TEXT PRIMARY KEY,
+            elo            INTEGER,
+            max_elo        INTEGER,
+            wins           INTEGER,
+            losses         INTEGER,
+            draws          INTEGER,
+            streak         INTEGER,
+            best_streak    INTEGER,
+            logs           INTEGER []
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS duellog (
+            id             SERIAL PRIMARY KEY,
+            challenger     TEXT,
+            challengee     TEXT,
+            mode           TEXT,
+            issue_time     TEXT,
+            finish_time    TEXT,
+            status         TEXT,
+            problems       JSONB []
+        )
+    """)
+    cursor.execute("""
+        UPDATE duellog
+        SET status = 'Cancelled'
+        WHERE status = 'Pending'
+    """)
 
 
-# -----------------#
+# --------------- #
 # Duelist methods #
-# -----------------#
+# --------------- #
 
-def has_duelist(userid: int) -> bool:
-    """
-    Check if `userid` exists in duelist database.
-    """
-
-    cursor = _conn.execute("""
-        SELECT userid FROM duelist
-        WHERE userid = ?
-    """, (str(userid),))
-    return cursor.fetchone() is not None
+def has_duelist(userid: int):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT userid FROM duelist
+            WHERE userid = %s
+        """, (str(userid),))
+        return cursor.fetchone() is not None
 
 
-def create_duelist(userid: int, elo: int) -> None:
-    """
-    Create a new duelist with `userid`.
-    """
-    duelist.document(str(userid)).set({
-        "elo": elo, "max_elo": elo,
-        "wins": 0, "losses": 0, "draws": 0,
-        "streak": 0, "best_streak": 0,
-        "logs": []
-    })
-    _conn.execute("""
-        INSERT INTO duelist (userid, elo, max_elo, wins, losses, draws, streak, best_streak, logs)
-        VALUES (?, ?, ?, 0, 0, 0, 0, 0, '')
-    """, (str(userid), elo, elo))
+def create_duelist(userid: int, elo: int):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO duelist
+            VALUES (%s, %s, %s, 0, 0, 0, 0, 0, %s)
+        """, (str(userid), elo, elo, []))
 
 
 def get_duelist(userid: int) -> dict[str] | None:
-    """
-    Return a `dict` with keys `name` and `url` of active problem.
-    """
-    cursor = _conn.execute("""
-        SELECT * FROM duelist WHERE userid = ?
-    """, (str(userid),))
-    if result := cursor.fetchone():
-        result = dict(result)
-        result['userid'] = int(result['userid'])
-        result['total'] = result['wins'] + result['losses'] + result['draws']
-        result.pop('logs')
-        return result
-    return None
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT * FROM duelist
+            WHERE userid = %s
+        """, (str(userid),))
+
+        if result := cursor.fetchone():
+            result = dict(result)
+            result['userid'] = int(result['userid'])
+            result['total'] = result['wins'] + result['losses'] + result['draws']
+            result.pop('logs')
+            return result
+        else:
+            return None
 
 
 def update_duelist(
     userid: int, *,
     delta: int = 0,
     result: str = "",
-) -> None:
-    """
-    Update the `duelist` with given parameters.
-    """
+):
     info = get_duelist(userid)
-    info.pop('total')
-
     if result == "Win":
         info["wins"] += 1
         info["streak"] += 1
@@ -178,181 +113,74 @@ def update_duelist(
         info["streak"] = 0
     if result == "Draw":
         info["draws"] += 1
+
     info["elo"] += delta
     info["max_elo"] = max(info["max_elo"], info["elo"])
     info["best_streak"] = max(info["best_streak"], info["streak"])
 
-    duelist.document(str(userid)).update(info)
-    _conn.execute("""
-        UPDATE duelist SET
-        elo = ?, max_elo = ?,
-        wins = ?, losses = ?, draws = ?,
-        streak = ?, best_streak = ?
-        WHERE userid = ?
-    """, (
-        info['elo'], info['max_elo'],
-        info['wins'], info['losses'], info['draws'],
-        info['streak'], info['best_streak'], str(userid)
-    ))
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            UPDATE duelist
+            SET elo = %s,
+                max_elo = %s,
+                wins = %s,
+                losses = %s,
+                draws = %s,
+                streak = %s,
+                best_streak = %s
+            WHERE userid = %s
+        """, (
+            info['elo'],
+            info['max_elo'],
+            info['wins'],
+            info['losses'],
+            info['draws'],
+            info['streak'],
+            info['best_streak'],
+            str(userid)
+        ))
 
-    if delta != 0 and info["wins"]:
-        top.duelist.add(userid, info["elo"], info["wins"])
 
-
-# -----------------#
+# --------------- #
 # Duellog methods #
-# -----------------#
+# --------------- #
 
 def get_log_ids(userid: int) -> list[str]:
-    cursor = _conn.execute("""
-        SELECT logs FROM duelist WHERE userid = ?
-    """, (str(userid),))
-    res = cursor.fetchone()['logs'].split(';')
-    return res if res[0] else []
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT logs FROM duelist
+            WHERE userid = %s
+        """, (str(userid),))
+        return cursor.fetchone()[0]
 
 
-def add_log_id(userid: int, log_id: str):
-    """
-    Add a new log id to `logs` list of current `userid`.
-    """
-
-    duelist.document(str(userid)).update({
-        'logs': firestore.ArrayUnion([log_id])
-    })
-    log_ids = get_log_ids(userid) + [log_id]
-    _conn.execute("""
-        UPDATE duelist
-        SET logs = ?
-        WHERE userid = ?
-    """, (";".join(log_ids), str(userid)))
+def add_log_id(userid: int, log_id: int):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            UPDATE duelist
+            SET logs = array_append(logs, %s)
+            WHERE userid = %s
+        """, (log_id, str(userid)))
 
 
 def new_log_entry(challenger: int, challengee: int, mode: str):
-    """
-    Create new duellog entry for specified `userid`.
-    """
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO duellog
+            VALUES (DEFAULT, %s, %s, %s, %s, NULL, 'Pending', %s)
+            RETURNING id
+        """, (str(challenger), str(challengee), mode, int(time.time())), [])
 
-    newlog = duellog.document()
-    newlog.set({
-        'challenger': challenger,
-        'challengee': challengee,
-        'mode': mode,
-        'issue_time': int(time.time()),
-        'status': 'Pending'
-    })
-    _conn.execute("""
-        INSERT INTO duellog (id, challenger, challengee, mode, issue_time, status)
-        VALUES (?, ?, ?, ?, ?, 'Pending')
-    """, (newlog.id, str(challenger), str(challengee), mode, str(int(time.time()))))
-
-    add_log_id(challenger, newlog.id)
-    add_log_id(challengee, newlog.id)
-
-
-def cancel_all_pending_logs():
-    """
-    Cancel all pending duel logs.
-    """
-
-    for doc in duellog.get():
-        if doc.get('status') != "Pending":
-            continue
-        doc.reference.update({'status': 'Cancelled'})
-        _conn.execute("""
-            UPDATE duellog
-            SET status = 'Cancelled'
-            WHERE id = ?
-        """, (doc.id,))
-
-
-def time_spent(log: dict) -> int | None:
-    """
-    Return the time spent on a duel match.
-    """
-
-    return None if not log['finish_time'] \
-        else log['finish_time'] - log['issue_time']
-
-
-def fetch_raw_logs(userid: int, count_: int = None) -> list[dict]:
-    log_ids = get_log_ids(userid)
-    res = []
-    for log_id in reversed(log_ids):
-        cursor = _conn.execute("""
-            SELECT * FROM duellog
-            WHERE id = ?
-        """, (log_id,))
-        if log := cursor.fetchone():
-            log = dict(log)
-            log['challenger'] = int(log['challenger'])
-            log['challengee'] = int(log['challengee'])
-            log['issue_time'] = int(log['issue_time'])
-            if log['finish_time']:
-                log['finish_time'] = int(log['finish_time'])
-            if log["problems"]:
-                log["problems"] = literal_eval(log["problems"])
-            res.append(log)
-            if count_ and len(res) == count_:
-                break
-    return res
-
-
-def fetch_last_log(userid: int) -> dict[str]:
-    logs = fetch_raw_logs(userid, 1)
-    return logs[0] if logs else None
-
-
-def update_problemset(userid: int, problems: list[dict]):
-    log_id = get_log_ids(userid)[-1]
-    duellog.document(log_id).update({"problems": problems})
-    _conn.execute("""
-        UPDATE duellog
-        SET problems = ?
-        WHERE id = ?
-    """, (str(problems), log_id))
-
-
-def update_status(userid: int, status: str, finish_time: int = None):
-    log_id = get_log_ids(userid)[-1]
-    duellog.document(log_id).update({'status': status})
-    _conn.execute("""
-        UPDATE duellog
-        SET status = ?
-        WHERE id = ?
-    """, (status, log_id))
-    if finish_time:
-        duellog.document(log_id).update({'finish_time': finish_time})
-        _conn.execute("""
-            UPDATE duellog
-            SET finish_time = ?
-            WHERE id = ?
-        """, (str(finish_time), log_id))
-
-
-def attach_problemset(userid: int, problems: list[Problem]):
-    log_id = get_log_ids(userid)[-1]
-    problems = [{
-        'name': prob.long_name,
-        'rating': prob.rating,
-        'url': prob.url,
-        'contestId': prob.contestId,
-        'solved': 0
-    } for prob in problems]
-
-    duellog.document(log_id).update({'problems': problems})
-    _conn.execute("""
-        UPDATE duellog
-        SET problems = ?
-        WHERE id = ?
-    """, (str(problems), log_id))
+        log_id = cursor.fetchone()[0]
+        add_log_id(challenger, log_id)
+        add_log_id(challengee, log_id)
 
 
 def opposite_status(status: str) -> str:
-    if status == "Win":
-        return "Loss"
-    if status == "Loss":
-        return "Win"
-    return status
+    return {
+        "Win": "Loss",
+        "Loss": "Win"
+    }.get(status, status)
 
 
 def format_log(userid: int, log: dict) -> dict:
@@ -364,20 +192,87 @@ def format_log(userid: int, log: dict) -> dict:
 
     log.pop('challenger')
     log.pop('challengee')
-    log['time_spent'] = time_spent(log)
+
+    log['time_spent'] = None
+    if log['finish_time']:
+        log['time_spent'] = log['finish_time'] - log['issue_time']
+
     return log
 
 
-def fetch_logs(userid: int, status: str = None) -> list[dict]:
-    res = fetch_raw_logs(userid)
-    for log in res:
-        format_log(userid, log)
-    return [log for log in res if not status or log['status'] == status]
+def fetch_logs(userid: int, count_: int = None, raw: bool = True):
+    res = []
+    log_ids = get_log_ids(userid)
+
+    with conn.cursor() as cursor:
+        for log_id in reversed(log_ids):
+            cursor.execute("""
+                SELECT * from duellog
+                WHERE id = %s
+            """, (log_id,))
+
+            log = dict(cursor.fetchone())
+            log['challenger'] = int(log['challenger'])
+            log['challengee'] = int(log['challengee'])
+            log['issue_time'] = int(log['issue_time'])
+            if log['finish_time']:
+                log['finish_time'] = int(log['finish_time'])
+            res.append(log if raw else format_log(userid, log))
+            if count_ and len(res) == count_:
+                break
+
+    return res
 
 
-# --------------#
+def fetch_last_log(userid: int) -> dict[str]:
+    logs = fetch_logs(userid, 1)
+    return logs[0] if logs else None
+
+
+def attach_problemset(userid: int, problems: list[Problem]):
+    problems = [{
+        'name': prob.long_name,
+        'rating': prob.rating,
+        'url': prob.url,
+        'contestId': prob.contestId,
+        'solved': 0
+    } for prob in problems]
+    update_problemset(userid, problems)
+
+
+def update_problemset(userid: int, problems: list[dict]):
+    log_id = get_log_ids(userid)[-1]
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            UPDATE duellog
+            set problems = %s
+            WHERE id = %s
+        """, ([], log_id))
+
+        for problem in problems:
+            cursor.execute("""
+                UPDATE duellog
+                SET problems = array_append(problems, %s)
+                WHERE id = %s
+            """, (json.dumps(problem), log_id))
+
+
+def update_status(userid: int, status: str, finish_time: int = None):
+    log_id = get_log_ids(userid)[-1]
+    with conn.cursor() as cursor:
+        if finish_time:
+            finish_time = str(finish_time)
+        cursor.execute("""
+            UPDATE duellog
+            SET status = %s,
+                finish_time = %s
+            WHERE id = %s
+        """, (status, finish_time, log_id))
+
+
+# ------------ #
 # Duel Manager #
-# --------------#
+# ------------ #
 
 class DuelistBusy(OrdinaryWarning):
     def __init__(self, userid: int):
