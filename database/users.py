@@ -1,56 +1,68 @@
 import logging
 
-from database import _client
+from database import _client, conn
 
 db = _client.collection('users')
 logger = logging.getLogger(__name__)
 
 
-def remove_handle(handle: str):
-    """
-    Delete document with specified `handle`.
-    """
-    query = db.where('handle', '==', handle).get()
+# ------------------- #
+#    Create tables    #
+# ------------------- #
 
-    for doc in query:
-        doc.reference.delete()
+with conn.cursor() as cursor:
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            userid TEXT PRIMARY KEY,
+            handle TEXT UNIQUE
+        )
+    """)
+
+
+# ------------------ #
+#    Main methods    #
+# ------------------ #
+
+def set_handle(userid: int, handle: str):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO users
+            VALUES (%s, %s)
+        """, (str(userid), handle))
+
+
+def remove_handle(handle: str):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            DELETE FROM users
+            WHERE handle = %s
+        """, (handle,))
 
 
 def fetch_handle(userid: int) -> str | None:
-    """
-    Return a `handle` associated with specified `userid`.
-    """
-    doc = db.document(str(userid)).get()
-    return doc.get('handle') if doc.exists else None
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT handle FROM users
+            WHERE userid = %s
+        """, (str(userid),))
+        return cursor.fetchone()[0]
 
 
 def retrieve_userid(handle: str) -> int | None:
-    """
-    Return a `userid` associated with specified `handle`.
-    """
-    query = db.where('handle', '==', handle).get()
-    for doc in query:
-        return int(doc.id)
-    return None
-
-
-def set_handle(userid: int, handle: str):
-    """
-    Remove old `handle` and set new `handle` for specified `userid`.
-    """
-    db.document(str(userid)).set({'handle': handle})
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT userid FROM users
+            WHERE handle = %s
+        """, (handle,))
+        return int(cursor.fetchone()[0])
 
 
 def fetchall() -> list[tuple[int, str]]:
-    """
-    Return a `list` of all pairs `(userid, handle)` from Firestore.
-    """
-    query = db.get()
-    return [(int(doc.id), doc.get('handle')) for doc in query]
-
-
-def count() -> int:
-    """
-    Return the number of users in Firestore.
-    """
-    return len(list(db.get()))
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT userid, handle FROM users
+        """)
+        return [
+            (int(row[0]), row[1])
+            for row in cursor.fetchall()
+        ]
