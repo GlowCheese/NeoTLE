@@ -80,7 +80,7 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem,
     embed.add_field("Query Tag", tag)
     embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
 
-    time_spent = gg.fetch_last_log(userid)['time_spent']
+    time_spent = gg.fetch_logs(userid, 1, False)[0]['time_spent']
     embed.add_field("ΔRR", f"`+{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
     embed.add_field("Time Spent",
@@ -122,7 +122,7 @@ async def stats_table(user: disnake.User) -> str:
 
     stats = list(stats.items())
     stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
-    wins = [x for x in gg.fetch_logs(user.id) if x['status'] == "Ok"]
+    wins = [x for x in gg.fetch_logs(user.id, raw=False) if x['status'] == "Ok"]
 
     matrix = []
     for tag, x in stats:
