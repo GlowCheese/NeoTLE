@@ -319,7 +319,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
             raise OrdinaryWarning(f"{user.mention} is not a gitgudder!")
 
         invoker = user.mention
-        if not (history := gg.fetch_logs(user.id, raw=False)):
+        if not (history := gg.fetch_logs(user.id, 30, False)):
             raise OrdinaryWarning(f"{invoker} haven't taken any challenge.")
 
         # reformat informations

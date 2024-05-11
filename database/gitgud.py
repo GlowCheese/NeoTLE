@@ -97,7 +97,7 @@ def next_tag(userid: int) -> str:
 #    Gitlog methods    #
 # -------------------- #
 
-def get_log_ids(userid: int) -> list[str]:
+def get_log_ids(userid: int) -> list[int]:
     with conn.cursor() as cursor:
         cursor.execute("""
             SELECT logs FROM gitgud
@@ -120,7 +120,7 @@ def new_log_entry(userid: int, prob: Problem, tag: str):
     with conn.cursor() as cursor:
         cursor.execute("""
             INSERT INTO gitlog
-            VALUES (DEFAULT, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (DEFAULT, %s, %s, %s, %s, %s, %s, NULL, %s)
             RETURNING id
         """, (str(userid), prob.long_name, prob.url, tag, prob.rating, str(issue_time), 'Ongoing'))
 
@@ -142,7 +142,7 @@ def fetch_logs(userid: int, count_: int = None, raw: bool = True):
 
     with conn.cursor() as cursor:
         for log_id in reversed(log_ids):
-            cursor = cursor.execute("""
+            cursor.execute("""
                 SELECT * FROM gitlog
                 WHERE id = %s
             """, (log_id,))
@@ -151,22 +151,26 @@ def fetch_logs(userid: int, count_: int = None, raw: bool = True):
             if count_ and len(res) == count_:
                 break
 
-    for i in len(res):
-        if raw:
-            break
+    for i in range(len(res)):
         row = res[i]
-        time_spent = row['finish_time']
-        if time_spent:
-            time_spent -= row['issue_time']
-        res[i] = {
-            'id': row['id'],
-            'name': row['prob_name'],
-            'rating': row['prob_rating'],
-            'tag': row['prob_tag'],
-            'url': row['prob_url'],
-            'time_spent': time_spent,
-            'status': row['status']
-        }
+        if raw:
+            row['issue_time'] = int(row['issue_time'])
+            if row['finish_time']:
+                row['finish_time'] = int(row['finish_time'])
+        else:
+            time_spent = row['finish_time']
+            if time_spent:
+                time_spent = int(time_spent)
+                time_spent -= int(row['issue_time'])
+            res[i] = {
+                'id': row['id'],
+                'name': row['prob_name'],
+                'rating': row['prob_rating'],
+                'tag': row['prob_tag'],
+                'url': row['prob_url'],
+                'time_spent': time_spent,
+                'status': row['status']
+            }
 
     return res
 
@@ -208,25 +212,24 @@ def fetch(userid: int):
 
 def end(userid: int, finish_time: int = None) -> int:
     log = fetch_last_log(userid)
-    cursor = conn.cursor()
+    with conn.cursor() as cursor:
+        if not finish_time:
+            status = "Fail"
+        else:
+            status = "Ok"
+            time_spent = finish_time - log['issue_time']
+            finish_time = str(finish_time)
+            cursor.execute("""
+                UPDATE gitgud
+                SET solved = solved + 1
+                WHERE userid = %s
+            """, (str(userid),))
 
-    if not finish_time:
-        status = "Fail"
-    else:
-        status = "Ok"
-        time_spent = finish_time - log['issue_time']
-        finish_time = str(finish_time)
         cursor.execute("""
-            UPDATE gitgud
-            SET solved = solved + 1
-            WHERE userid = %s
-        """, (str(userid),))
-
-    cursor.execute("""
-        UPDATE gitlog
-        SET finish_time = %s, status = %s
-        WHERE id = %s
-    """, (finish_time, status, log['id']))
+            UPDATE gitlog
+            SET finish_time = %s, status = %s
+            WHERE id = %s
+        """, (finish_time, status, log['id']))
 
     delta = 0
     info = fetch(userid)

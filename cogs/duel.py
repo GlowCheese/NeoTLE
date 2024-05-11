@@ -776,7 +776,7 @@ class Duel(commands.Cog,
 
         if not (logs := [
             log
-            for log in duo.fetch_logs(duelist.id, 30, False)
+            for log in duo.fetch_logs(duelist.id, 20, False)
             if log["status"] not in ["Cancelled", "Pending"]
         ]):
             raise OrdinaryWarning("You don't have any duel history!")

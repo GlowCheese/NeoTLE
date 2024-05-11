@@ -56,7 +56,9 @@ async def query(resource):
             json.dump(data, db_file)
             last_query[resource] = now.timestamp()
         except Exception:
-            logger.error("ClistAPI query failed")
+            if resource != "oj.vnoi.info":
+                logger.error("ClistAPI query failed")
+            # TODO: needs to fix vnoj_api
 
         cache[resource] = [
             Round(contest)
