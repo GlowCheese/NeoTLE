@@ -20,17 +20,3 @@ conn = psycopg2.connect(DATABASE_URL)
 conn.autocommit = True
 conn.cursor_factory = psycopg2.extras.DictCursor
 atexit.register(conn.close)
-
-
-MAX_RR = 80
-AVG_DELTA = 20
-INITIAL_TRIES = 5
-
-
-GITGUD_TAGS = [
-    "dp", "math", "games", "graphs",
-    "greedy", "strings", "matrices",
-    "geometry", "brute force", "interactive",
-    "probabilities", "combinatorics",
-    "data structures", "constructive algorithms"
-]

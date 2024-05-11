@@ -293,8 +293,8 @@ class Duel(commands.Cog,
                           challengee: disnake.User, mode: str):
         challenger_handle = await dc_api.handle(challenger.id)
         challengee_handle = await dc_api.handle(challengee.id)
-        challenger_rating: int = duo.get_duelist(challenger.id)["elo"]
-        challengee_rating: int = duo.get_duelist(challengee.id)["elo"]
+        challenger_rating: int = duo.fetch(challenger.id)["elo"]
+        challengee_rating: int = duo.fetch(challengee.id)["elo"]
 
         try:
             problems = await find_problems(
@@ -448,7 +448,7 @@ class Duel(commands.Cog,
         return True
 
     async def _show_rating_change(self, user: disnake.User, delta: int):
-        info = duo.get_duelist(user.id)
+        info = duo.fetch(user.id)
         log = duo.format_log(user.id, duo.fetch_last_log(user.id))
         time_spent = pretty_time_format(log["time_spent"], significant=1)
         charts = ["chart_with_upwards_trend", "chart_with_downwards_trend"]
@@ -471,8 +471,8 @@ class Duel(commands.Cog,
         log = duo.fetch_last_log(challenger.id)
         duo.update_status(challenger.id, status, finish_time)
 
-        challenger_ = duo.get_duelist(challenger.id)
-        challengee_ = duo.get_duelist(challengee.id)
+        challenger_ = duo.fetch(challenger.id)
+        challengee_ = duo.fetch(challengee.id)
         challenger_handle = await dc_api.handle(challenger.id)
         challengee_handle = await dc_api.handle(challengee.id)
 
@@ -776,13 +776,12 @@ class Duel(commands.Cog,
 
         if not (logs := [
             log
-            for log in duo.fetch_logs(duelist.id, raw=False)
+            for log in duo.fetch_logs(duelist.id, 30, False)
             if log["status"] not in ["Cancelled", "Pending"]
         ]):
             raise OrdinaryWarning("You don't have any duel history!")
 
         count = len(logs)
-        logs = logs[:100]
 
         pages: list[disnake.Embed] = []
         for chunk in chunkify(logs, 10):
@@ -834,7 +833,7 @@ class Duel(commands.Cog,
             raise OrdinaryWarning(f"{duelist.mention} is not a duelist!")
         cfuser = await dc_api.info(duelist.id)
 
-        info = duo.get_duelist(duelist.id)
+        info = duo.fetch(duelist.id)
         if info["total"] == 0:
             raise OrdinaryWarning(
                 f"{duelist.mention} hasn't played any duel yet!")

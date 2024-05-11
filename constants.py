@@ -16,9 +16,6 @@ CONTESTS_DB = f"{ASSETS_DIR}/contests.json"
 os.makedirs(TEMP_DIR, exist_ok=True)
 os.makedirs(FONTS_DIR, exist_ok=True)
 
-GITGUD_DB = f"{TEMP_DIR}/gitgud.db"
-GITLOG_DB = f"{TEMP_DIR}/gitlog.db"
-DUELING_DB = f"{TEMP_DIR}/dueling.db"
 REMINDER_DB = f"{TEMP_DIR}/reminder.db"
 
 FAIL_GIFS = f"{ASSETS_DIR}/fails.txt"

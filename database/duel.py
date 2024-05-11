@@ -1,17 +1,11 @@
 import json
 import time
-import atexit
 import random
 import asyncio
 import logging
 
-from ast import literal_eval
-from dataclasses import dataclass
-from firebase_admin import firestore
-
-from database import top
+from database import conn
 from cfobjs import Problem
-from database import _client, conn
 
 from lv0.error_handler import OrdinaryWarning
 
@@ -20,13 +14,10 @@ logger = logging.getLogger(__name__)
 GAME_MODES = ["classic", "tictactoe"]
 PLACEMENT_DUELS = 10
 
-duelist = _client.collection('duelist')
-duellog = _client.collection('duellog')
 
-
-# ------------- #
-# Create tables #
-# ------------- #
+# ------------------- #
+#    Create tables    #
+# ------------------- #
 
 with conn.cursor() as cursor:
     cursor.execute("""
@@ -61,9 +52,9 @@ with conn.cursor() as cursor:
     """)
 
 
-# --------------- #
-# Duelist methods #
-# --------------- #
+# --------------------- #
+#    Duelist methods    #
+# --------------------- #
 
 def has_duelist(userid: int):
     with conn.cursor() as cursor:
@@ -82,21 +73,21 @@ def create_duelist(userid: int, elo: int):
         """, (str(userid), elo, elo, []))
 
 
-def get_duelist(userid: int) -> dict[str] | None:
+def fetch(userid: int) -> dict[str] | None:
     with conn.cursor() as cursor:
         cursor.execute("""
             SELECT * FROM duelist
             WHERE userid = %s
         """, (str(userid),))
 
-        if result := cursor.fetchone():
-            result = dict(result)
-            result['userid'] = int(result['userid'])
-            result['total'] = result['wins'] + result['losses'] + result['draws']
-            result.pop('logs')
-            return result
-        else:
+        if not (result := cursor.fetchone()):
             return None
+
+    result = dict(result)
+    result['userid'] = int(result['userid'])
+    result['total'] = result['wins'] + result['losses'] + result['draws']
+    result.pop('logs')
+    return result
 
 
 def update_duelist(
@@ -104,7 +95,7 @@ def update_duelist(
     delta: int = 0,
     result: str = "",
 ):
-    info = get_duelist(userid)
+    info = fetch(userid)
     if result == "Win":
         info["wins"] += 1
         info["streak"] += 1
@@ -141,9 +132,9 @@ def update_duelist(
         ))
 
 
-# --------------- #
-# Duellog methods #
-# --------------- #
+# --------------------- #
+#    Duellog methods    #
+# --------------------- #
 
 def get_log_ids(userid: int) -> list[str]:
     with conn.cursor() as cursor:
@@ -172,8 +163,9 @@ def new_log_entry(challenger: int, challengee: int, mode: str):
         """, (str(challenger), str(challengee), mode, int(time.time())), [])
 
         log_id = cursor.fetchone()[0]
-        add_log_id(challenger, log_id)
-        add_log_id(challengee, log_id)
+
+    add_log_id(challenger, log_id)
+    add_log_id(challengee, log_id)
 
 
 def opposite_status(status: str) -> str:
@@ -211,20 +203,23 @@ def fetch_logs(userid: int, count_: int = None, raw: bool = True):
                 WHERE id = %s
             """, (log_id,))
 
-            log = dict(cursor.fetchone())
-            log['challenger'] = int(log['challenger'])
-            log['challengee'] = int(log['challengee'])
-            log['issue_time'] = int(log['issue_time'])
-            if log['finish_time']:
-                log['finish_time'] = int(log['finish_time'])
-            res.append(log if raw else format_log(userid, log))
+            res.append(dict(cursor.fetchone()))
             if count_ and len(res) == count_:
                 break
+    
+    for log in res:
+        log['challenger'] = int(log['challenger'])
+        log['challengee'] = int(log['challengee'])
+        log['issue_time'] = int(log['issue_time'])
+        if log['finish_time']:
+            log['finish_time'] = int(log['finish_time'])
+        if not raw:
+            format_log(userid, log)
 
     return res
 
 
-def fetch_last_log(userid: int) -> dict[str]:
+def fetch_last_log(userid: int) -> dict | None:
     logs = fetch_logs(userid, 1)
     return logs[0] if logs else None
 
@@ -259,9 +254,9 @@ def update_problemset(userid: int, problems: list[dict]):
 
 def update_status(userid: int, status: str, finish_time: int = None):
     log_id = get_log_ids(userid)[-1]
+    if finish_time:
+        finish_time = str(finish_time)
     with conn.cursor() as cursor:
-        if finish_time:
-            finish_time = str(finish_time)
         cursor.execute("""
             UPDATE duellog
             SET status = %s,
@@ -358,7 +353,7 @@ async def matching_loop():
 async def wait_until_matched(userid: int, mode: str):
     global matching_task
     try:
-        rating = get_duelist(userid)['elo']
+        rating = fetch(userid)['elo']
         _queue[userid] = (mode, int(time.time()), rating)
         while userid in _queue:
             await asyncio.sleep(1)

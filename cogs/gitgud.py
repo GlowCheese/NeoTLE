@@ -10,7 +10,7 @@ import database.gitgud as gg
 from api import cf_dat, dc_api
 from cfobjs import rating2color
 from cfobjs import User, Problem, Rank
-from database import GITGUD_TAGS, gitlog
+from database.gitgud import GITGUD_TAGS
 
 from lv0.time_utils import pretty_time_format
 from lv0.embeds_etc import embed_alert, embed_cheese
@@ -43,7 +43,7 @@ async def start_gitgud_timer(
     prob = {'name': prob.long_name, 'url': prob.url}
 
     # check if challenge status is still ongoing
-    if gitlog.get_active_problem(user.id) != prob:
+    if gg.active_problem(user.id) != prob:
         return
 
     submission = await has_submission(cfuser.handle, prob['name'], "+ac")
@@ -80,14 +80,11 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem,
     embed.add_field("Query Tag", tag)
     embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
 
-    time_spent = gitlog.fetch_last_log(userid)['time_spent']
+    time_spent = gg.fetch_last_log(userid)['time_spent']
     embed.add_field("ΔRR", f"`+{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
-    embed.add_field(
-        "Time Spent",
-        pretty_time_format(
-            time_spent,
-            significant=2))
+    embed.add_field("Time Spent",
+        pretty_time_format(time_spent, significant=2))
     embed.description = f"RR left until rank-up: `{80 - new_stats['rr']}RR`\n"
     embed.description += "Well done! You have accomplished this challenge!"
 
@@ -96,7 +93,7 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem,
 
 
 async def gitgud_fail(userid: int, cfuser: User,
-                      prob: Problem, tag: str) -> list[disnake.Embed]:
+                      prob: dict, tag: str) -> list[disnake.Embed]:
     old_stats = gg.fetch(userid)['statistics'][tag]
     delta = gg.end(userid)
     new_stats = gg.fetch(userid)['statistics'][tag]
@@ -125,7 +122,7 @@ async def stats_table(user: disnake.User) -> str:
 
     stats = list(stats.items())
     stats.sort(key=lambda x: (-x[1]['elo'], -x[1]['rr']))
-    wins = [x for x in gitlog.fetch_logs(user.id, "Ok")]
+    wins = [x for x in gg.fetch_logs(user.id) if x['status'] == "Ok"]
 
     matrix = []
     for tag, x in stats:
@@ -175,7 +172,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         cfuser = await dc_api.info(userid)
 
         # check if user has active challenge
-        if prob := gitlog.get_active_problem(userid):
+        if prob := gg.active_problem(userid):
             desc = f"You have an active challenge [{
                 prob['name']}]({prob['url']})."
             raise OrdinaryWarning(desc)
@@ -254,7 +251,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         await inter.edit_original_response(view=view)
 
         # assign active problem to user
-        gg.set_active_problem(userid, problem, tag)
+        gg.new_log_entry(userid, problem, tag)
 
         # start timer
         if not timer:
@@ -275,7 +272,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
 
         # fetch active challenge
         userid = inter.author.id
-        if not (prob := gitlog.get_active_problem(userid)):
+        if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge.")
 
         tag = gg.fetch(userid)['curr_tag']
@@ -297,7 +294,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
 
         # fetch active challenge
         userid = inter.author.id
-        if not (prob := gitlog.get_active_problem(userid)):
+        if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge")
 
         tag = gg.fetch(userid)['curr_tag']
@@ -322,7 +319,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
             raise OrdinaryWarning(f"{user.mention} is not a gitgudder!")
 
         invoker = user.mention
-        if not (history := gitlog.fetch_logs(user.id)):
+        if not (history := gg.fetch_logs(user.id, raw=False)):
             raise OrdinaryWarning(f"{invoker} haven't taken any challenge.")
 
         # reformat informations
