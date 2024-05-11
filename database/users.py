@@ -1,8 +1,7 @@
 import logging
 
-from database import _client, conn
+from database import conn
 
-db = _client.collection('users')
 logger = logging.getLogger(__name__)
 
 

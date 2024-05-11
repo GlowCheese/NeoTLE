@@ -1,21 +1,9 @@
-import json
 import atexit
 import psycopg2
-import firebase_admin
 import psycopg2.extras
 
-from google.cloud.firestore_v1 import Client
-from constants import CREDENTIALS, DATABASE_URL
-from firebase_admin import credentials, firestore
+from constants import DATABASE_URL
 
-
-_cred = json.loads(CREDENTIALS)
-_cred = credentials.Certificate(_cred)
-if not firebase_admin._apps:
-    firebase_admin.initialize_app(_cred)
-
-
-_client: Client = firestore.client()
 conn = psycopg2.connect(DATABASE_URL)
 conn.autocommit = True
 conn.cursor_factory = psycopg2.extras.DictCursor

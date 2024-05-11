@@ -4,7 +4,6 @@ dotenv.load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 CLIST_TOKEN = os.getenv("CLIST_TOKEN")
-CREDENTIALS = os.getenv("CREDENTIALS")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 TEMP_DIR = "localdata/temp"
@@ -15,8 +14,6 @@ CONTESTS_DB = f"{ASSETS_DIR}/contests.json"
 
 os.makedirs(TEMP_DIR, exist_ok=True)
 os.makedirs(FONTS_DIR, exist_ok=True)
-
-REMINDER_DB = f"{TEMP_DIR}/reminder.db"
 
 FAIL_GIFS = f"{ASSETS_DIR}/fails.txt"
 CJK_BOLD = f"{FONTS_DIR}/NotoSansCJK-Bold.ttc"

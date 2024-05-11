@@ -3,8 +3,8 @@ import time
 import random
 import logging
 
-from cfobjs import Problem
 from database import conn
+from cfobjs import Problem
 
 
 MAX_RR = 80
