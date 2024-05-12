@@ -48,14 +48,10 @@ def rating_change(player, opponent, verdict, mode):
     return max(800 - player["elo"], delta)
 
 
-def duel_register(fun):
-    @functools.wraps(fun)
-    async def f(self, inter: SlashInteraction, *args, **kwargs):
-        cf = await dc_api.info(inter.author.id)
-        if not duo.has_duelist(inter.author.id):
-            duo.create_duelist(inter.author.id, cf.rating)
-        return await fun(self, inter, *args, **kwargs)
-    return f
+async def duel_register(user_id):
+    if not duo.has_duelist(user_id):
+        cf = await dc_api.info(user_id)
+        duo.create_duelist(user_id, cf.rating)
 
 
 def has_ongoing_duel(fun):
@@ -738,7 +734,6 @@ class Duel(commands.Cog,
     @duel.sub_command(description="Start a duel challenge!")
     @commands.bot_has_permissions(view_channel=True,
                                   send_messages=True, embed_links=True)
-    @duel_register
     @user_guard(group="duel start", msg="You've already started a duel!")
     async def start(
         self, inter: SlashInteraction, opponent: disnake.Member,
@@ -752,27 +747,24 @@ class Duel(commands.Cog,
         """
 
         await inter.author.create_dm()
+        await duel_register(inter.author.id)
         duo.check_available_for_duel(inter.author.id)
 
         if opponent.id == inter.author.id:
             raise OrdinaryWarning("You can't challenge yourself!")
-        elif not duo.has_duelist(opponent.id) or not await dc_api.handle(opponent.id):
-            raise OrdinaryWarning(
-                f"{opponent.mention} has not registered as a duelist!")
         else:
+            await duel_register(opponent.id)
             await opponent.create_dm()
             duo.check_available_for_duel(inter.author.id)
             await self._duel_with_user(inter, mode, opponent)
 
     @duel.sub_command(description="Show recent duel history")
-    @duel_register
     async def recent(self, inter: SlashInteraction, duelist: disnake.User = None):
         await inter.response.defer()
 
         if not duelist:
             duelist = inter.author
-        if not duo.has_duelist(duelist.id):
-            raise OrdinaryWarning(f"{duelist.mention} is not a duelist!")
+        await duel_register(duelist.id)
 
         if not (logs := [
             log
@@ -818,7 +810,6 @@ class Duel(commands.Cog,
         await paginate(inter.author.id, message, pages)
 
     @duel.sub_command(description="Show duelist profile")
-    @duel_register
     async def profile(self, inter: SlashInteraction, duelist: disnake.User = None):
         """
         Parameters
@@ -829,8 +820,8 @@ class Duel(commands.Cog,
 
         if not duelist:
             duelist = inter.author
-        if not duo.has_duelist(duelist.id):
-            raise OrdinaryWarning(f"{duelist.mention} is not a duelist!")
+
+        await duel_register(duelist.id)
         cfuser = await dc_api.info(duelist.id)
 
         info = duo.fetch(duelist.id)

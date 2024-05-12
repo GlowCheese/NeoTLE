@@ -62,7 +62,7 @@ def set(guild_id: int, channel_id: int, role_id: int, befores: list[int]):
             DO UPDATE SET
                 channel_id = EXCLUDED.channel_id,
                 role_id = EXCLUDED.role_id,
-                befores = EXCLUDED.befores,
+                befores = EXCLUDED.befores
         """, (
             str(guild_id),
             str(channel_id),
