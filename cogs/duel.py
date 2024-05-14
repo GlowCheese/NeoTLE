@@ -51,7 +51,7 @@ def rating_change(player, opponent, verdict, mode):
 async def duel_register(user_id):
     if not duo.has_duelist(user_id):
         cf = await dc_api.info(user_id)
-        duo.create_duelist(user_id, cf.rating)
+        duo.create_duelist(user_id, max(800, cf.rating))
 
 
 def has_ongoing_duel(fun):
@@ -768,17 +768,15 @@ class Duel(commands.Cog,
 
         if not (logs := [
             log
-            for log in duo.fetch_logs(duelist.id, 20, False)
+            for log in duo.fetch_logs(duelist.id, 75, False)
             if log["status"] not in ["Cancelled", "Pending"]
         ]):
             raise OrdinaryWarning("You don't have any duel history!")
 
-        count = len(logs)
-
         pages: list[disnake.Embed] = []
-        for chunk in chunkify(logs, 10):
+        for chunk in chunkify(list(enumerate(logs, 1)), 15):
             desc = ""
-            for log in chunk:
+            for i, log in chunk:
                 opponent = await self.bot.getch_user(log["opponent"])
                 opponent = opponent.name if opponent else "[N/A]"
 
@@ -788,7 +786,7 @@ class Duel(commands.Cog,
                         f" duel with **{opponent}**\n\n"
                     )
                 else:
-                    msg = f"{count}\\. (_{log["mode"]}_) "
+                    msg = f"{i}. (_{log["mode"]}_) "
                     msg += f"**{inter.author.name}** "
                     if log["status"] == "Win":
                         msg += "won "
@@ -802,10 +800,10 @@ class Duel(commands.Cog,
                     )
                     msg += f"against **{opponent}** {when} ago\n"
 
-                count -= 1
                 desc += msg
             pages.append(embed_random(description=desc))
 
+        await inter.send(f"Showing recent duels of {duelist.mention}:")
         message = await inter.original_response()
         await paginate(inter.author.id, message, pages)
 

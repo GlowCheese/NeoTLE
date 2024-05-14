@@ -425,7 +425,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         ]
         await paginate(inter.author.id, await inter.original_response(), pages)
 
-    @clist.sub_command(description='List future contests')
+    @clist.sub_command(description="List future contests")
     async def future(
         self, inter: SlashInteraction,
         resource: commands.option_enum(
@@ -441,11 +441,11 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         contests = await clist_api.future(resources)
         await self._send_contest_list(
             inter, contests,
-            'Future contests',
-            'No future contests scheduled'
+            "Showing future contests:",
+            "No future contests scheduled!"
         )
 
-    @clist.sub_command(description='List active contests')
+    @clist.sub_command(description="List active contests")
     async def active(
         self, inter: SlashInteraction,
         resource: commands.option_enum(
@@ -461,11 +461,11 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         contests = await clist_api.active(resources)
         await self._send_contest_list(
             inter, contests,
-            'Active contests',
-            'No contests currently active'
+            "Showing active contests:",
+            "No contests currently active!"
         )
 
-    @clist.sub_command(description='List recent finished contests')
+    @clist.sub_command(description="List recent finished contests")
     async def finished(
         self, inter: SlashInteraction,
         resource: commands.option_enum(
@@ -481,8 +481,8 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         contests = await clist_api.finished(resources)
         await self._send_contest_list(
             inter, contests,
-            'Finished contests',
-            'No finished contests found'
+            "Showing recently finished contests:",
+            "No finished contests found!"
         )
 
     @commands.slash_command(description="Show ranklist for given contest")

@@ -27,14 +27,10 @@ from lv1.wrapper import interaction_check, callback_handler
 logger = logging.getLogger(__name__)
 
 
-def gitgud_register(fun):
-    @functools.wraps(fun)
-    async def f(self, inter: SlashInteraction, *args, **kwargs):
-        cf = await dc_api.info(inter.author.id)
-        if not gg.has_user(inter.author.id):
-            gg.new_user(inter.author.id, max(800, cf.rating))
-        return await fun(self, inter, *args, **kwargs)
-    return f
+async def gitgud_register(user_id):
+    if not gg.has_user(user_id):
+        cf = await dc_api.info(user_id)
+        gg.new_user(user_id, max(800, cf.rating))
 
 
 async def start_gitgud_timer(
@@ -150,7 +146,6 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         self.bot = bot
 
     @commands.slash_command(description="Start a coding challenge.")
-    @gitgud_register
     @user_guard(group="gitgud",
                 msg="You used this command twice in a row, didn't you? 🤨")
     async def gitgud(
@@ -168,6 +163,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         await inter.response.defer()
 
         userid = inter.author.id
+        await gitgud_register(userid)
         invoker = inter.author.mention
         cfuser = await dc_api.info(userid)
 
@@ -264,14 +260,14 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         )
 
     @commands.slash_command(description="Complete the challenge.")
-    @gitgud_register
     @user_guard(group="gitgud",
                 msg="Wow! You solved this challenge under 30 seconds? 🤨")
     async def gotgud(self, inter: SlashInteraction):
         await inter.response.defer()
 
-        # fetch active challenge
         userid = inter.author.id
+        await gitgud_register(userid)
+
         if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge.")
 
@@ -287,13 +283,13 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
             await inter.send(embed=embed_alert(description=desc))
 
     @commands.slash_command(description="Give up on the challenge.")
-    @gitgud_register
     @user_guard(group="gitgud", msg="Excuse me, what are you doing? 🤨")
     async def nogud(self, inter: SlashInteraction):
         await inter.response.defer()
 
-        # fetch active challenge
         userid = inter.author.id
+        await gitgud_register(userid)
+
         if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge")
 
@@ -303,7 +299,6 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         await inter.send(embeds=await gitgud_fail(userid, cfuser, prob, tag))
 
     @commands.slash_command(description="Show your gitgud history.")
-    @gitgud_register
     async def gitlog(self, inter: SlashInteraction, user: disnake.User = None):
         """
         Parameters
@@ -315,12 +310,10 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         # fetch user informations
         if not user:
             user = inter.author
-        if not gg.has_user(user.id):
-            raise OrdinaryWarning(f"{user.mention} is not a gitgudder!")
+        await gitgud_register(user.id)
 
-        invoker = user.mention
-        if not (history := gg.fetch_logs(user.id, 30, False)):
-            raise OrdinaryWarning(f"{invoker} haven't taken any challenge.")
+        if not (history := gg.fetch_logs(user.id, 75, False)):
+            raise OrdinaryWarning(f"{user.mention} haven't taken any challenge.")
 
         # reformat informations
         for x in history:
@@ -352,7 +345,6 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         await paginate(inter.author.id, await inter.original_response(), pages)
 
     @commands.slash_command(description="Show your gitgud statistics.")
-    @gitgud_register
     async def gitstats(self, inter: SlashInteraction, user: disnake.User = None):
         """
         Parameters
@@ -363,8 +355,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         await inter.response.defer()
         if not user:
             user = inter.author
-        if not gg.has_user(user.id):
-            raise OrdinaryWarning(f"{user.mention} is not a gitgudder!")
+        await gitgud_register(user.id)
 
         await inter.send(embed=embed_cheese(
             description=await stats_table(user)
