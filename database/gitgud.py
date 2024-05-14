@@ -4,6 +4,7 @@ import random
 import logging
 
 from database import conn
+from lv0.common import INF
 from cfobjs import Problem
 
 
@@ -136,20 +137,15 @@ def new_log_entry(userid: int, prob: Problem, tag: str):
     add_log_id(userid, log_id)
 
 
-def fetch_logs(userid: int, count_: int = None, raw: bool = True):
-    res = []
-    log_ids = get_log_ids(userid)
+def fetch_logs(userid: int, count_: int = INF, raw: bool = True):
+    log_ids = list(reversed(get_log_ids(userid)))[:count_]
 
     with conn.cursor() as cursor:
-        for log_id in reversed(log_ids):
-            cursor.execute("""
-                SELECT * FROM gitlog
-                WHERE id = %s
-            """, (log_id,))
-
-            res.append(dict(cursor.fetchone()))
-            if count_ and len(res) == count_:
-                break
+        cursor.execute("""
+            SELECT * FROM gitlog
+            WHERE id = ANY(%s)
+        """, (log_ids,))
+        res = [dict(row) for row in cursor.fetchall()]
 
     for i in range(len(res)):
         row = res[i]

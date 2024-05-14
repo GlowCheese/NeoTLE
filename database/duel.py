@@ -5,6 +5,7 @@ import asyncio
 import logging
 
 from database import conn
+from lv0.common import INF
 from cfobjs import Problem
 
 from lv0.error_handler import OrdinaryWarning
@@ -192,20 +193,15 @@ def format_log(userid: int, log: dict) -> dict:
     return log
 
 
-def fetch_logs(userid: int, count_: int = None, raw: bool = True):
-    res = []
-    log_ids = get_log_ids(userid)
+def fetch_logs(userid: int, count_: int = INF, raw: bool = True):
+    log_ids = list(reversed(get_log_ids(userid)))[:count_]
 
     with conn.cursor() as cursor:
-        for log_id in reversed(log_ids):
-            cursor.execute("""
-                SELECT * from duellog
-                WHERE id = %s
-            """, (log_id,))
-
-            res.append(dict(cursor.fetchone()))
-            if count_ and len(res) == count_:
-                break
+        cursor.execute("""
+            SELECT * from duellog
+            WHERE id = ANY(%s)
+        """, (log_ids,))
+        res = [dict(row) for row in cursor.fetchall()]
     
     for log in res:
         log['challenger'] = int(log['challenger'])

@@ -3,6 +3,7 @@ import itertools
 
 from logging import Logger
 
+INF = int(2e9)
 EM = "\N{EN SPACE}"
 SlashInteraction = disnake.ApplicationCommandInteraction
 
