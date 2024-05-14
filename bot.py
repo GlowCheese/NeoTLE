@@ -57,6 +57,8 @@ activity = disnake.Activity(type=disnake.ActivityType.watching)
 
 @bot.event
 async def on_ready():
+    if activity.name is not None:
+        return
     while True:
         guilds = 10 * int((len(bot.guilds) - 1) / 10 + 1)
         activity.name = f"{guilds} servers 🔥"

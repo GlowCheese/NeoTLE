@@ -843,8 +843,8 @@ class Duel(commands.Cog,
         embed.add_field("Total Wins", f"**{info["wins"]}** wins ({win_rate}%)")
         embed.add_field("Current Streak", streak)
         embed.add_field("Last duel", f"<t:{last_duel}:R>")
-        if rank := top.duelist.get_rank(duelist.id):
-            embed.add_field("Rank", f"#{rank}")
+        # if rank := top.duelist.get_rank(duelist.id):
+        #     embed.add_field("Rank", f"#{rank}")
         embed.set_thumbnail(url=cfuser.avatar)
 
         await inter.send(embed=embed)
