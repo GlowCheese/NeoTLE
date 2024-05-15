@@ -32,8 +32,7 @@ class Playground(commands.Cog,
         self.font = ImageFont.truetype(constants.CJK_REGULAR, size=150)
 
     @commands.slash_command(description="Suggest Codeforces problem")
-    @commands.bot_has_permissions(view_channel=True,
-                                  send_messages=True, embed_links=True)
+    @commands.bot_has_permissions(embed_links=True)
     async def gimme(self, inter: SlashInteraction, args: str = "",
                     rating: commands.Range[int, 800, 3500] = None):
         """
@@ -66,12 +65,11 @@ class Playground(commands.Cog,
             )
 
         # unsolved problems exist -> responding
-        current_index: int = 0
         total: int = len(unsolved_problems)
         random.shuffle(unsolved_problems)
 
         async def create_problem_embed() -> disnake.Embed:
-            problem = unsolved_problems[current_index]
+            problem = unsolved_problems[-1]
 
             embed = embed_cheese(title=problem.long_name, url=problem.url)
             contest, = await cf_dat.contest.info([problem.contestId])
@@ -89,9 +87,9 @@ class Playground(commands.Cog,
 
             return embed
 
-        await inter.send(f"Recommended problem for `{handle}`")
-        message = await inter.channel.send(
-            embed=await create_problem_embed()
+        await inter.send(
+            f"Recommended problem for `{handle}`",
+            embed = await create_problem_embed()
         )
         if total == 1:
             return
@@ -104,8 +102,9 @@ class Playground(commands.Cog,
             style=disnake.ButtonStyle.green,
             emoji="➡️"
         )
-        view = disnake.ui.View(timeout=None)
+        view = disnake.ui.View(timeout=10*60)
 
+        current_index = 1
         @interaction_check(inter.author.id)
         async def button_pressed_callback(
                 button_inter: disnake.MessageInteraction):
@@ -113,15 +112,28 @@ class Playground(commands.Cog,
             await button_inter.response.defer()
 
             current_index += 1
-            next_problem.label = f"Next Problem ({current_index + 1}/{total})"
-            if current_index + 1 == total:
+            unsolved_problems.pop()
+
+            next_problem.label = f"Next Problem ({current_index}/{total})"
+            if current_index == total:
                 next_problem.disabled = True
                 view.clear_items().add_item(next_problem)
+            
+            await inter.edit_original_response(
+                view=view,
+                embed=await create_problem_embed()
+            )
 
-            await message.edit(embed=await create_problem_embed(), view=view)
+        async def on_timeout():
+            next_problem.disabled = True
+            view.clear_items().add_item(next_problem)
+            await inter.edit_original_response(view=view)
 
         next_problem.callback = button_pressed_callback
-        await message.edit(view=view.add_item(next_problem))
+        view.on_timeout = on_timeout
+        await inter.edit_original_response(
+            view = view.add_item(next_problem)
+        )
 
     @commands.slash_command(
             description="Upsolve problems you failed to solve in contests")

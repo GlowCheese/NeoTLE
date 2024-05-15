@@ -594,7 +594,10 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
         for contest_id, subs in subs_by_contest.items():
             problemset = await cf_dat.problem.info(contest_id)
-            contest, = await cf_dat.contest.info([contest_id])
+            try:
+                contest, = await cf_dat.contest.info([contest_id])
+            except ValueError:
+                continue
             contest_date = datetime.fromtimestamp(contest.endTime)
 
             solved = [

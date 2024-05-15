@@ -489,28 +489,23 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
     @no_dm_channel
     async def ranklist(
         self, inter: SlashInteraction,
-        contest_id: commands.Range[int, 1, ...] = None,
-        handles: str = "", server: bool = True
+        contest_id: int = None, handles: str = "",
+        server: commands.option_enum(["False"]) = True  # type: ignore
     ):
         """
         Parameters
         ----------
         contest_id: Contest's ID (or ongoing contest if blank)
         handles: Handles to show their ranks (separated by spaces)
-        server: True/False (default is True)
+        server: Show ranklist for server members only (True if blank)
         """
         await inter.response.defer()
 
         filt = SubFilter()
         filt.handles = handles.split()
-        if server:
+        if server is True:
             for _, cf in await dc_api.from_guild(inter.guild):
                 filt.handles.append(cf.handle)
-            if not filt.handles:
-                raise OrdinaryWarning(
-                    "No member of this server has "
-                    "participated in this contest."
-                )
 
         if contest_id:
             ranklist = await cf_dat.ranklist.info(contest_id)
@@ -566,8 +561,10 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         standings.sort(key=lambda row: row.rank)
 
         if not standings:
-            desc = "None of the provided handles are present in this ranklist."
-            raise OrdinaryWarning(desc)
+            raise OrdinaryWarning(
+                "No member of this server has "
+                "participated in this contest."
+            )
 
         deltas = None
         if ranklist.is_rated:
