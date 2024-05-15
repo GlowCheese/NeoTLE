@@ -127,7 +127,10 @@ class Playground(commands.Cog,
         async def on_timeout():
             next_problem.disabled = True
             view.clear_items().add_item(next_problem)
-            await inter.edit_original_response(view=view)
+            try:
+                await inter.edit_original_response(view=view)
+            except disnake.errors.HTTPException:
+                pass
 
         next_problem.callback = button_pressed_callback
         view.on_timeout = on_timeout
