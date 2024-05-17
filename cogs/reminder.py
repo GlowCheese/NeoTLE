@@ -415,8 +415,10 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         if len(contests) == 0:
             raise OrdinaryWarning(empty_msg)
 
-        zone = reminder.get(inter.guild.id)
-        zone = zone['timezone'] if zone else "UTC"
+        try:
+            zone = reminder.get(inter.guild.id)['timezone']
+        except (AttributeError, KeyError):
+            zone = "UTC"
 
         await inter.send(title)
         pages = [
