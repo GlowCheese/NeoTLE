@@ -34,8 +34,7 @@ with conn.cursor() as cursor:
             prev_tag       TEXT,
             curr_tag       TEXT,
             solved         INTEGER,
-            statistics     JSONB,
-            logs           INTEGER []
+            statistics     JSONB
         )
     """)
     cursor.execute("""
@@ -98,34 +97,13 @@ def next_tag(userid: int) -> str:
 #    Gitlog methods    #
 # -------------------- #
 
-def get_log_ids(userid: int) -> list[int]:
-    with conn.cursor() as cursor:
-        cursor.execute("""
-            SELECT logs FROM gitgud
-            WHERE userid = %s
-        """, (str(userid),))
-        return cursor.fetchone()[0]
-
-
-def add_log_id(userid: int, log_id: int):
-    with conn.cursor() as cursor:
-        cursor.execute("""
-            UPDATE gitgud
-            SET logs = array_append(logs, %s)
-            WHERE userid = %s
-        """, (log_id, str(userid)))
-
-
 def new_log_entry(userid: int, prob: Problem, tag: str):
     issue_time = int(time.time())
     with conn.cursor() as cursor:
         cursor.execute("""
             INSERT INTO gitlog
             VALUES (DEFAULT, %s, %s, %s, %s, %s, %s, NULL, %s)
-            RETURNING id
         """, (str(userid), prob.long_name, prob.url, tag, prob.rating, str(issue_time), 'Ongoing'))
-
-        log_id = cursor.fetchone()[0]
 
         cursor.execute("""
             UPDATE gitgud
@@ -134,17 +112,15 @@ def new_log_entry(userid: int, prob: Problem, tag: str):
             WHERE userid = %s
         """, (tag, str(userid)))
 
-    add_log_id(userid, log_id)
-
 
 def fetch_logs(userid: int, count_: int = INF, raw: bool = True):
-    log_ids = list(reversed(get_log_ids(userid)))[:count_]
-
     with conn.cursor() as cursor:
         cursor.execute("""
             SELECT * FROM gitlog
-            WHERE id = ANY(%s)
-        """, (log_ids,))
+            WHERE userid = %s
+            ORDER BY issue_time DESC
+            LIMIT %s
+        """, (str(userid), count_))
         res = [dict(row) for row in cursor.fetchall()]
 
     for i in range(len(res)):
