@@ -417,7 +417,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
 
         try:
             zone = reminder.get(inter.guild.id)['timezone']
-        except (AttributeError, KeyError):
+        except (AttributeError, KeyError, TypeError):
             zone = "UTC"
 
         await inter.send(title)
