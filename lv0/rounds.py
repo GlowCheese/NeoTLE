@@ -1,13 +1,15 @@
+import pytz
 import logging
 
 from pytz import tzinfo
-from datetime import datetime
-from datetime import timezone
-from datetime import timedelta
+from datetime import timedelta, UTC
+from datetime import datetime, timezone
 
 from .common import EM
 from .time_utils import pretty_time_format
 
+
+utc = pytz.timezone('UTC')
 logger = logging.getLogger(__name__)
 
 
@@ -16,8 +18,9 @@ class Round:
         self.name: str = contest['event']
         self.url: str = contest['href']
         self.id: str = self.url.split('/')[-1]
-        self.startTime: datetime = datetime.strptime(
-            contest['start'], '%Y-%m-%dT%H:%M:%S')
+        self.startTime = utc.localize(
+            datetime.strptime(contest['start'], '%Y-%m-%dT%H:%M:%S')
+        )
         self.duration: timedelta = timedelta(seconds=contest['duration'])
         self.endTime: datetime = self.startTime + self.duration
         self.website: str = contest['resource']

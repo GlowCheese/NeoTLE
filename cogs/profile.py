@@ -4,7 +4,7 @@ import logging
 import asyncio
 
 from disnake.ext import commands
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 
 from cfobjs import User
 from api import dc_api, cf_dat
@@ -151,7 +151,7 @@ class Profile(commands.Cog, description="Handle manage utilities"):
                 return
 
             cancel_wait.cancel()
-            since = (datetime.now() - timedelta(seconds=60)).timestamp()
+            since = (datetime.now(UTC) - timedelta(seconds=60)).timestamp()
 
             if await has_submission(handle, problem.long_name, f"+ce df>={since}"):
                 await dc_api.add(inter.author.id, handle)

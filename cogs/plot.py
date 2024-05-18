@@ -7,8 +7,8 @@ from disnake.ext import commands
 import matplotlib.dates as mdates
 from matplotlib import pyplot as plt
 from matplotlib import lines as mlines
-from datetime import timedelta, datetime
 from PIL import Image, ImageDraw, ImageFont
+from datetime import timedelta, datetime, UTC
 from matplotlib.ticker import MultipleLocator
 
 import constants
@@ -494,7 +494,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
             cfuser for _, cfuser
             in await dc_api.from_guild(inter.guild)
         ]
-        since = (datetime.now() - timedelta(days=7)).timestamp()
+        since = (datetime.now(UTC) - timedelta(days=7)).timestamp()
 
         result: list[dict] = []
         args = f"+ac +unique +rated df>={since}"

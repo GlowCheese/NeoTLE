@@ -72,9 +72,9 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
 
             for guild in reminder.fetchall():
                 try:
-                    self._reschedule_tasks(guild.id)
-                except Exception:
-                    pass
+                    self._reschedule_tasks(guild)
+                except Exception as e:
+                    log_error(logger, "Failed to update reminder tasks", e)
 
             logger.info("Reminder tasks updated")
             await asyncio.sleep(_CONTEST_REFRESH_PERIOD)
@@ -128,7 +128,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             embed = _make_contests_embed(contests, localtz)
             embed.description = f'About to start <t:{int(start_time)}:R>!'
 
-            await channel.send(role.mention, embed=embed)
+            await channel.send(role.mention if role else None, embed=embed)
 
     @commands.slash_command(description='Commands for contest reminders')
     async def remind(self, inter):

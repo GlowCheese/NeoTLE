@@ -69,12 +69,12 @@ async def query(resource):
 
 
 async def future(resources=SUPPORTED_RESOURCES):
-    return [
+    return sorted([
         contest
         for resource in resources
         for contest in await query(resource)
-        if contest.startTime > datetime.now()
-    ]
+        if contest.startTime > datetime.now(UTC)
+    ], key=lambda o: o.startTime)
 
 
 async def active(resources=SUPPORTED_RESOURCES):
@@ -82,14 +82,14 @@ async def active(resources=SUPPORTED_RESOURCES):
         contest
         for resource in resources
         for contest in await query(resource)
-        if contest.startTime <= datetime.now() <= contest.endTime
+        if contest.startTime <= datetime.now(UTC) <= contest.endTime
     ]
 
 
 async def finished(resources=SUPPORTED_RESOURCES):
-    return [
+    return sorted([
         contest
         for resource in resources
         for contest in await query(resource)
-        if contest.endTime < datetime.now()
-    ]
+        if contest.endTime < datetime.now(UTC)
+    ], key=lambda o: o.endTime, reverse=True)
