@@ -36,7 +36,7 @@ async def gitgud_register(user_id):
 async def start_gitgud_timer(
         user: disnake.User, cfuser: User, prob: Problem, tag: str, timer: int):
     await asyncio.sleep(timer * 60)
-    prob = {'name': prob.long_name, 'url': prob.url}
+    prob = {'name': prob.long_name, 'url': prob.url, 'tag': tag}
 
     # check if challenge status is still ongoing
     if gg.active_problem(user.id) != prob:
@@ -169,8 +169,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
 
         # check if user has active challenge
         if prob := gg.active_problem(userid):
-            desc = f"You have an active challenge [{
-                prob['name']}]({prob['url']})."
+            desc = f"You have an active challenge [{prob['name']}]({prob['url']})."
             raise OrdinaryWarning(desc)
 
         # fetch user's gitgud information
@@ -270,7 +269,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge.")
 
-        tag = gg.fetch(userid)['curr_tag']
+        tag = prob['tag']
         cfuser = await dc_api.info(userid)
 
         if sub := await has_submission(cfuser.handle, prob['name'], "+ac"):
@@ -292,7 +291,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge")
 
-        tag = gg.fetch(userid)['curr_tag']
+        tag = prob['tag']
         cfuser = await dc_api.info(userid)
 
         await inter.send(embeds=await gitgud_fail(userid, cfuser, prob, tag))

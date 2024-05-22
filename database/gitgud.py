@@ -131,7 +131,11 @@ def active_problem(userid: int) -> dict | None:
         return None
     if log['status'] != 'Ongoing':
         return None
-    return {'name': log['prob_name'], 'url': log['prob_url']}
+    return {
+        'url': log['prob_url'],
+        'tag': log['prob_tag'],
+        'name': log['prob_name']
+    }
 
 
 def update_stats(userid: int, stats: dict):
