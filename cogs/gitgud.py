@@ -49,23 +49,22 @@ async def start_gitgud_timer(
         await user.create_dm()
         await user.send(
             content="Tick tick! Time's up!",
-            embeds=await gitgud_ok(user.id, cfuser, prob, tag, finish_time)
+            embeds=await gitgud_ok(user.id, cfuser, prob, finish_time)
         )
     else:
         await user.create_dm()
         await user.send(
             content="Tick tick! Time's up!",
-            embeds=await gitgud_fail(user.id, cfuser, prob, tag)
+            embeds=await gitgud_fail(user.id, cfuser, prob)
         )
 
 
-async def gitgud_ok(userid: int, cfuser: User, prob: Problem,
-                    tag: str, finish_time: int) -> list[disnake.Embed]:
-    old_stats = gg.fetch(userid)['statistics'][tag]
+async def gitgud_ok(userid: int, cfuser: User, prob: Problem, finish_time: int):
+    old_stats = gg.fetch(userid)['statistics'][prob['tag']]
     delta = gg.end(userid, finish_time)
-    new_stats = gg.fetch(userid)['statistics'][tag]
+    new_stats = gg.fetch(userid)['statistics'][prob['tag']]
 
-    embeds = []
+    embeds: list[disnake.Embed] = []
     if rating2color(old_stats['elo']) != rating2color(new_stats['elo']):
         title = Rank.from_rating(new_stats['elo']).title
         desc = f"You have been ranked up to: **{title}**"
@@ -73,7 +72,7 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem,
 
     embed = embed_success(title="Rating Change")
     embed.set_footer(text=prob['name'], icon_url=cfuser.avatar)
-    embed.add_field("Query Tag", tag)
+    embed.add_field("Query Tag", prob['tag'])
     embed.add_field("Win Streak", f"`{new_stats['streak']}` in a row")
 
     time_spent = gg.fetch_logs(userid, 1, False)[0]['time_spent']
@@ -88,13 +87,12 @@ async def gitgud_ok(userid: int, cfuser: User, prob: Problem,
     return embeds
 
 
-async def gitgud_fail(userid: int, cfuser: User,
-                      prob: dict, tag: str) -> list[disnake.Embed]:
-    old_stats = gg.fetch(userid)['statistics'][tag]
+async def gitgud_fail(userid: int, cfuser: User, prob: dict):
+    old_stats = gg.fetch(userid)['statistics'][prob['tag']]
     delta = gg.end(userid)
-    new_stats = gg.fetch(userid)['statistics'][tag]
+    new_stats = gg.fetch(userid)['statistics'][prob['tag']]
 
-    embeds = []
+    embeds: list[disnake.Embed] = []
     if rating2color(old_stats['elo']) != rating2color(new_stats['elo']):
         title = Rank.from_rating(new_stats['elo']).title
         desc = f"You have been deranked to: **{title}**"
@@ -102,7 +100,7 @@ async def gitgud_fail(userid: int, cfuser: User,
 
     embed = embed_neutral(title="Rating Change")
     embed.set_footer(text=prob['name'], icon_url=cfuser.avatar)
-    embed.add_field("Query Tag", tag)
+    embed.add_field("Query Tag", prob['tag'])
     embed.add_field("ΔRR", f"`{delta}`")
     embed.add_field("New RR", f"`{new_stats['elo']} (+{new_stats['rr']})`")
     embed.description = f"RR left until rank-up: `{80 - new_stats['rr']}RR`"
@@ -269,12 +267,10 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge.")
 
-        tag = prob['tag']
         cfuser = await dc_api.info(userid)
-
         if sub := await has_submission(cfuser.handle, prob['name'], "+ac"):
             finish_time = sub.creationTime
-            embeds = await gitgud_ok(userid, cfuser, prob, tag, finish_time)
+            embeds = await gitgud_ok(userid, cfuser, prob, finish_time)
             await inter.send(embeds=embeds)
         else:
             desc = f"**ℹ️{EM}|{EM}**You have not solved this problem!"
@@ -291,10 +287,8 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         if not (prob := gg.active_problem(userid)):
             raise OrdinaryWarning("You don't have any active challenge")
 
-        tag = prob['tag']
         cfuser = await dc_api.info(userid)
-
-        await inter.send(embeds=await gitgud_fail(userid, cfuser, prob, tag))
+        await inter.send(embeds=await gitgud_fail(userid, cfuser, prob))
 
     @commands.slash_command(description="Show your gitgud history.")
     async def gitlog(self, inter: SlashInteraction, user: disnake.User = None):
