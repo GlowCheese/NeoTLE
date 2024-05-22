@@ -174,8 +174,7 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
             raise OrdinaryWarning(desc)
 
         # fetch user's gitgud information
-        if not tag:
-            tag = gg.next_tag(userid)
+        tag = tag or random.choice(GITGUD_TAGS)
         stats = gg.fetch(userid)['statistics'][tag]
         rating = max(800, min(3500, stats['elo']))
 

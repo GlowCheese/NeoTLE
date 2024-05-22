@@ -31,8 +31,6 @@ with conn.cursor() as cursor:
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS gitgud (
             userid         TEXT PRIMARY KEY,
-            prev_tag       TEXT,
-            curr_tag       TEXT,
             solved         INTEGER,
             statistics     JSONB
         )
@@ -72,25 +70,8 @@ def new_user(userid: int, elo: int):
     with conn.cursor() as cursor:
         cursor.execute("""
             INSERT INTO gitgud
-            VALUES (%s, NULL, NULL, 0, %s, %s)
-        """, (str(userid), stats, []))
-
-
-def next_tag(userid: int) -> str:
-    with conn.cursor() as cursor:
-        cursor.execute("""
-            SELECT curr_tag, prev_tag FROM gitgud
-            WHERE userid = %s
-        """, (str(userid),))
-        row = cursor.fetchone()
-
-    if row['curr_tag'] != row['prev_tag']:
-        return row['curr_tag']
-
-    while True:
-        res = random.choice(GITGUD_TAGS)
-        if res != row['curr_tag']:
-            return res
+            VALUES (%s, 0, %s)
+        """, (str(userid), stats))
 
 
 # -------------------- #
@@ -104,13 +85,6 @@ def new_log_entry(userid: int, prob: Problem, tag: str):
             INSERT INTO gitlog
             VALUES (DEFAULT, %s, %s, %s, %s, %s, %s, NULL, %s)
         """, (str(userid), prob.long_name, prob.url, tag, prob.rating, str(issue_time), 'Ongoing'))
-
-        cursor.execute("""
-            UPDATE gitgud
-            SET prev_tag = curr_tag,
-                curr_tag = %s
-            WHERE userid = %s
-        """, (tag, str(userid)))
 
 
 def fetch_logs(userid: int, count_: int = INF, raw: bool = True):
@@ -205,7 +179,7 @@ def end(userid: int, finish_time: int = None) -> int:
 
     delta = 0
     info = fetch(userid)
-    stats = info['statistics'][info['curr_tag']]
+    stats = info['statistics'][log['prob_tag']]
 
     randnum = random.randint(-5, 5)
     if status == "Fail":
