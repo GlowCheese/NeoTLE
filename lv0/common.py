@@ -60,6 +60,6 @@ def enhanced_choices(arr: list, takes: int):
     for i in range(takes):
         lf = i * tots // takes
         rg = min(tots, (i + 1) * tots // takes)
-        result.append(random.randrange(lf, rg))
+        result.append(arr[random.randrange(lf, rg)])
 
     return result
