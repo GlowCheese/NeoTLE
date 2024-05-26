@@ -165,24 +165,20 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         return embed.set_footer(text=f"Server timezone: {localtz}")
 
     def _reminder_buttons(self):
-        return [
-            disnake.ui.ActionRow()
-            .add_button(
-                label="Timezone?",
-                style=ButtonStyle.primary,
-                custom_id="change_reminder_tz"
-            )
-            .add_button(
-                label="Resources?",
-                style=ButtonStyle.success,
-                custom_id="change_reminder_rs"
-            )
-            .add_button(
-                label="Disable",
-                style=ButtonStyle.danger,
-                custom_id="disable_reminder"
-            )
-        ]
+        return disnake.ui.ActionRow(
+        ).add_button(
+            label="Timezone?",
+            style=ButtonStyle.primary,
+            custom_id="change_reminder_tz"
+        ).add_button(
+            label="Resources?",
+            style=ButtonStyle.success,
+            custom_id="change_reminder_rs"
+        ).add_button(
+            label="Disable",
+            style=ButtonStyle.danger,
+            custom_id="disable_reminder"
+        )
 
     @commands.Cog.listener("on_button_click")
     @is_administrator

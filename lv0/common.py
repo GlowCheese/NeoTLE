@@ -1,3 +1,4 @@
+import random
 import disnake
 import itertools
 
@@ -50,3 +51,15 @@ def log_error(logger: Logger, msg, exception, extra=None):
 def LNP(s: str) -> str:
     """LNP = Longest Numeric Prefix"""
     return int("".join(itertools.takewhile(str.isdigit, s)))
+
+
+def enhanced_choices(arr: list, takes: int):
+    result = []
+    tots = len(arr)
+
+    for i in range(takes):
+        lf = i * tots // takes
+        rg = min(tots, (i + 1) * tots // takes)
+        result.append(random.randrange(lf, rg))
+
+    return result

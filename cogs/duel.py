@@ -5,6 +5,7 @@ import logging
 import asyncio
 import functools
 
+from disnake import ButtonStyle
 from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
@@ -13,10 +14,11 @@ from database import top
 import database.duel as duo
 from api import cf_dat, dc_api
 
+from lv0.common import enhanced_choices
 from lv0.graphs_utils import image_to_file
-from lv0.error_handler import OrdinaryWarning
 from lv0.time_utils import pretty_time_format
 from lv0.embeds_etc import embed_random, embed_neutral
+from lv0.error_handler import OrdinaryWarning, OrdinaryError
 from lv0.common import EM, log_error, chunkify, SlashInteraction
 from lv0.embeds_etc import embed_alert, embed_cheese, embed_success
 
@@ -164,161 +166,62 @@ def _tictactoe_predict(problems: list[tuple[str, dict]]) -> int | None:
     return 0 if drawable else None
 
 
-class Duel(commands.Cog,
-           description="Coding challenge with people around the world!"):
+class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         self.bot = bot
 
-    @commands.Cog.listener()
-    async def on_ready(self):
-        duo.matching_task = asyncio.create_task(duo.matching_loop())
+    async def _duel_start(
+        self, channel: disnake.TextChannel,
+        players: list[int],
+        mode: str, avg_rating: int | None
+    ):
+        # TODO: Refactor this function!
+        duo.new_log_entry(players[0], players[1], mode)
 
-    @commands.Cog.listener()
-    async def on_message(self, message: disnake.Message):
-        author = message.author
+        handles = [await dc_api.handle(id) for id in players]
+        if avg_rating is None:
+            avg_rating = 0
+            for player in players:
+                avg_rating += duo.fetch(player)['elo']
+            avg_rating = max(avg_rating // len(players), 800)
+
         try:
-            assert message.content != ""         # content not empty
-            assert not message.author.bot        # not message from the bot
-            assert message.guild is None         # message must come from DMs
-            assert duo.has_duelist(author.id)
-            log = duo.fetch_last_log(author.id)
-            assert log["status"] == "Ongoing"    # sender has an ongoing duel
-
-            opponent = author.id ^ log["challenger"] ^ log["challengee"]
-            if not (opponent := await self.bot.getch_user(opponent)):
-                return
-            await opponent.send(f"> **{author.name}: ** {message.content}")
-            await author.send("Message sent to your opponent!", delete_after=3)
-        except BaseException:
-            return
-
-    async def _duel_get_ready(self, challenger: disnake.User, mode: str):
-        log = duo.fetch_last_log(challenger.id)
-        challengee = await self.bot.getch_user(log["challengee"])
-
-        challenger_cf = await dc_api.info(challenger.id)
-        challenger_cf = f"{challenger_cf.handle} ({challenger_cf.rating})"
-
-        challengee_cf = await dc_api.info(challengee.id)
-        challengee_cf = f"{challengee_cf.handle} ({challengee_cf.rating})"
-
-        ready_msg = "Ready :white_check_mark:"
-        waiting_msg = "Waiting <a:Loading:1203230894782160936>"
-
-        embed = embed_random(
-            description="Click the button below to get ready!")
-        embed.add_field("You", waiting_msg)
-        embed.set_author(
-            name="Match Found!",
-            icon_url=self.bot.user.display_avatar)
-
-        embed1 = embed.copy().add_field(challengee_cf, waiting_msg)
-        embed2 = embed.copy().add_field(challenger_cf, waiting_msg)
-        msg1 = await challenger.send(embed=embed1)
-        msg2 = await challengee.send(embed=embed2)
-
-        view1 = disnake.ui.View(timeout=120)
-        view2 = disnake.ui.View(timeout=120)
-        ready_button1 = disnake.ui.Button(
-            emoji="✅", label="Ready",
-            style=disnake.ButtonStyle.green
-        )
-        ready_button2 = disnake.ui.Button(
-            emoji="✅", label="Ready",
-            style=disnake.ButtonStyle.green
-        )
-
-        players_ready = 0
-
-        @callback_handler
-        async def ready_callback(button_inter: disnake.MessageInteraction):
-            await button_inter.response.defer()
-
-            if button_inter.user.id == challenger.id:
-                ready_button1.disabled = True
-                view1.clear_items().add_item(ready_button1)
-                embed1.set_field_at(0, "You", ready_msg)
-                embed2.set_field_at(1, challenger_cf, ready_msg)
-                await msg1.edit(embed=embed1, view=view1)
-                await msg2.edit(embed=embed2, view=view2)
+            # TODO: different sizes for different modes
+            size = 1 if mode == "classic" else 9
+            if size <= 5:
+                args = f"r>={avg_rating} r<={avg_rating + 100}"
             else:
-                ready_button2.disabled = True
-                view2.clear_items().add_item(ready_button2)
-                embed2.set_field_at(0, "You", ready_msg)
-                embed1.set_field_at(1, challengee_cf, ready_msg)
-                await msg2.edit(embed=embed2, view=view2)
-                await msg1.edit(embed=embed1, view=view1)
+                args = f"r>={avg_rating - 300} r<={avg_rating + 200}"
 
-            nonlocal players_ready
-            players_ready += 1
-
-        ready_button1.callback = ready_callback
-        ready_button2.callback = ready_callback
-        await msg1.edit(view=view1.add_item(ready_button1))
-        await msg2.edit(view=view2.add_item(ready_button2))
-
-        async def ready_wait():
-            while players_ready < 2:
-                await asyncio.sleep(1)
-
-        ready_task = asyncio.create_task(ready_wait())
-        timeout_task = asyncio.create_task(view1.wait())
-
-        done, _ = await asyncio.wait(
-            [ready_task, timeout_task],
-            return_when=asyncio.FIRST_COMPLETED
-        )
-
-        if ready_task in done:
-            timeout_task.cancel()
-            await self._duel_start(challenger, challengee, mode)
-        else:
-            ready_task.cancel()
-            duo.update_status(challenger.id, "Cancelled")
-            await msg1.edit(view=None)
-            await msg2.edit(view=None)
-            desc = "One of the players didn't ready in time!"
-            embed = embed_neutral(description=desc)
-            embed.set_author(
-                name="Match Cancelled!",
-                icon_url=self.bot.user.display_avatar)
-            await challenger.send(embed=embed, view=None)
-            await challengee.send(embed=embed, view=None)
-
-    async def _duel_start(self, challenger: disnake.User,
-                          challengee: disnake.User, mode: str):
-        challenger_handle = await dc_api.handle(challenger.id)
-        challengee_handle = await dc_api.handle(challengee.id)
-        challenger_rating: int = duo.fetch(challenger.id)["elo"]
-        challengee_rating: int = duo.fetch(challengee.id)["elo"]
-
-        try:
-            problems = await find_problems(
-                [challenger_handle, challengee_handle],
-                f"r>={min(3300, challenger_rating, challengee_rating) - 100}"
-            )
+            for _ in range(3):
+                try:
+                    problems = await find_problems(handles, args)
+                    break
+                except cf_dat.BotUnreadyError:
+                    await asyncio.sleep(2.5)
+            
             problems.sort(key=lambda x: x.rating)
 
-            size = 1 if mode == "classic" else 9
-            max_rating = problems[size - 1].rating
-            problems = [p for p in problems if p.rating <= max_rating + 100]
-            random.shuffle(problems)
-            duo.attach_problemset(challenger.id, problems[:size])
+            problems = enhanced_choices(problems, size)
+            duo.attach_problemset(players[0].id, problems)
+
         except Exception as e:
-            duo.update_status(challenger.id, "Cancelled")
+            duo.update_status(players[0].id, "Cancelled")
             desc = (
-                f"**⛔{EM}|{EM}**Failed to prepare problems! If the error persists"
-                ", please contact the bot owner (@glowcheese) to report the issue."
+                f"**⛔{EM}|{EM}**Failed to prepare problems. If the error persists"
+                ", please contact the bot owner (@glowcheese) to report the issue!"
             )
             log_error(logger, "Failed to prepare problems!", e)
-            await challenger.send(embed=embed_alert(description=desc))
-            await challengee.send(embed=embed_alert(description=desc))
+            await channel.send(OrdinaryError(desc))
+
         else:
-            duo.update_status(challenger.id, "Ongoing")
+            problems = duo.fetch_last_log(players[0].id)['problems']
             if mode == "classic":
-                await self._duel_classic(challenger, challengee)
+                embed, view = await self._embed_classic(problems)
             if mode == "tictactoe":
-                await self._duel_tictactoe(challenger, challengee)
+                embed, view = await self._embed_tictactoe(problems)
+            await channel.send(embed=embed, view=view)
+            
 
     async def _duel_classic(self, challenger: disnake.User,
                             challengee: disnake.User):
@@ -360,8 +263,117 @@ class Duel(commands.Cog,
         if mode == "tictactoe":
             return await self._refresh_tictactoe(challenger, challengee)
 
-    async def _refresh_classic(
-            self, challenger: disnake.User, challengee: disnake.User):
+    async def _embed_classic(self, problems: list):
+        # TODO: the second returned value is View or Component?
+        
+        prob = problems[0]
+
+        embed = embed_cheese(title=prob["name"], url=prob["url"])
+        contest, = await cf_dat.contest.info([prob["contestId"]])
+        embed.description = contest.name
+        embed.add_field("Rating", f"`{prob["rating"]}`")
+
+        
+
+        return embed, view
+    
+    async def _embed_tictactoe(self, problems: list):
+        # TODO: implement this function!
+    
+        return None, None
+
+    async def _show_status(self, inter: SlashInteraction, log: dict):
+        if log['mode'] == "classic":
+            return await self._show_status_classic(inter, log)
+        if log['mode'] == "tictactoe":
+            return await self._show_status_tictactoe(inter, log)
+        
+    async def _show_status_classic(self, inter: SlashInteraction, log: dict):
+        prob_name = log["problems"][0]["name"]
+
+        sub1 = await has_submission(
+            await dc_api.handle(log['challenger']),
+            prob_name, f"df>={log["issue_time"]} +ac"
+        )
+        sub2 = await has_submission(
+            await dc_api.handle(log['challengee']),
+            prob_name, f"df>={log["issue_time"]} +ac"
+        )
+
+        if sub1 and (not sub2 or sub1.creationTime < sub2.creationTime):
+            await self._duel_end(inter, log, "Win")
+        elif sub2:
+            await self._duel_end(inter, log, "Loss")
+        else:
+            embed, view = await self._embed_classic(log['problems'])
+            await inter.send("None of the players have solved the challenge!")
+            try:
+                message = await inter.channel.fetch_message(log['message_id'])
+                await message.delete()
+            except Exception:
+                pass
+            try:
+                message = await inter.channel.send(embed = embed, view = view)
+                duo.set_message_id(log['challenger'], message.id)
+            except Exception:
+                pass
+
+    async def _show_status_tictactoe(self, inter: SlashInteraction, log: dict):
+        # TODO: Complete this function.
+        
+        updates = []
+        problems = log["problems"]
+        for idx, prob in enumerate(problems):
+            if prob["solved"] != 0:
+                continue
+            sub1 = await has_submission(
+                challenger_handle, prob["name"],
+                f"df>={log["issue_time"]} +ac"
+            )
+            sub2 = await has_submission(
+                challengee_handle, prob["name"],
+                f"df>={log["issue_time"]} +ac"
+            )
+
+            if sub1 and (not sub2 or sub1.creationTime < sub2.creationTime):
+                updates.append((idx, 1, sub1.creationTime))
+            elif sub2:
+                updates.append((idx, 2, sub2.creationTime))
+
+        if not updates:
+            return False
+
+        desc = ""
+        updates.sort(key=lambda x: x[2])
+        for idx, player, finish_time in updates:
+            problems[idx]["solved"] = player
+            duration = finish_time - issue_time
+            desc += (
+                f"- Problem {number_emojis[idx + 1]} has been solved by "
+                f"`{challenger_handle if player == 1 else challengee_handle}`"
+                f" after `{pretty_time_format(duration, significant=1)}`!\n"
+            )
+            if _tictactoe_predict(problems) is not None:
+                break
+        embed = embed_success(description=desc.rstrip())
+
+        duo.update_problemset(challenger.id, problems)
+        await challenger.send(embed=embed)
+        await challengee.send(embed=embed)
+
+        await _send_tictactoe_board(challenger, log)
+        await _send_tictactoe_board(challengee, log)
+
+        result = _tictactoe_predict(problems)
+        if result == 1:
+            await self._duel_end(challenger, challengee, "Win")
+        elif result == 2:
+            await self._duel_end(challenger, challengee, "Loss")
+        elif result == 0:
+            await self._duel_end(challenger, challengee, "Draw")
+
+    async def _refresh_classic(self, challenger: disnake.User, challengee: disnake.User):
+        # TODO: Delete this function!
         log = duo.fetch_last_log(challenger.id)
         prob_name = log["problems"][0]["name"]
 
@@ -383,8 +395,8 @@ class Duel(commands.Cog,
 
         return False
 
-    async def _refresh_tictactoe(
-            self, challenger: disnake.User, challengee: disnake.User):
+    async def _refresh_tictactoe(self, challenger: disnake.User, challengee: disnake.User):
+        # TODO: Delete this function!
         log = duo.fetch_last_log(challenger.id)
         issue_time = log["issue_time"]
         challenger_handle = await dc_api.handle(challenger.id)
@@ -443,71 +455,160 @@ class Duel(commands.Cog,
 
         return True
 
-    async def _show_rating_change(self, user: disnake.User, delta: int):
-        info = duo.fetch(user.id)
-        log = duo.format_log(user.id, duo.fetch_last_log(user.id))
-        time_spent = pretty_time_format(log["time_spent"], significant=1)
-        charts = ["chart_with_upwards_trend", "chart_with_downwards_trend"]
-
-        embed = embed_random()
-        embed.set_author(name="Rating Change", icon_url=user.display_avatar)
-        embed.add_field("New Rating", f"**{info["elo"]}**")
-        embed.add_field("ΔRR", f"**{delta:+}**")
-        embed.description = (
-            f"Your rating has been updated! :{charts[delta < 0]}:"
-        )
-        embed.add_field("Time Spent", time_spent)
-        embed.set_footer(text=f"Streak: {info["streak"]}")
-
-        await user.send(embed=embed)
-
-    async def _duel_end(self, challenger: disnake.User,
-                        challengee: disnake.User, status: str):
+    async def _duel_end(self, inter: SlashInteraction, log: dict, status: str):
+        # TODO: Refactor this function.
         finish_time = int(time.time())
-        log = duo.fetch_last_log(challenger.id)
-        duo.update_status(challenger.id, status, finish_time)
+        duo.update_status(log['challenger'], status, finish_time)
 
-        challenger_ = duo.fetch(challenger.id)
-        challengee_ = duo.fetch(challengee.id)
-        challenger_handle = await dc_api.handle(challenger.id)
-        challengee_handle = await dc_api.handle(challengee.id)
+        challenger = duo.fetch(log['challenger'])
+        challengee = duo.fetch(log['challengee'])
 
         status2 = duo.opposite_status(status)
-        delta1 = rating_change(challenger_, challengee_, status, log["mode"])
-        delta2 = rating_change(challengee_, challenger_, status2, log["mode"])
-        duo.update_duelist(challenger.id, delta=delta1, result=status)
-        duo.update_duelist(challengee.id, delta=delta2, result=status2)
+        delta1 = rating_change(challenger, challengee, status,  log["mode"])
+        delta2 = rating_change(challengee, challenger, status2, log["mode"])
+        new_elo1 = challenger["elo"] + delta1
+        new_elo2 = challengee["elo"] + delta2
+        duo.update_duelist(log['challenger'], delta=delta1, result=status)
+        duo.update_duelist(log['challengee'], delta=delta2, result=status2)
 
-        draw_desc = f"🤝{EM}" + "The duel has ended in a draw!"
-        win_desc = f"🏆{EM}" + "Congrats! You have bested `{0}` in a duel!"
-        loss_desc = f"😢{EM}" + "Aww man! `{0}` has bested you in a duel!"
+        time_spent = finish_time - log['issue_time']
+        desc = f"<@{0}> has bested <@{1}> in a duel after `{
+            pretty_time_format(time_spent, significant=1)
+        }`!"
+
+        challenger_name = await self.bot.getch_user(log['challenger'])
+        challengee_name = await self.bot.getch_user(log['challengee'])
+        challenger_name = "UNKNOWN" if not challenger_name else challenger_name.name
+        challengee_name = "UNKNOWN" if not challengee_name else challengee_name.name
 
         if status == "Win":
-            await challenger.send(embed=embed_success(
-                description=win_desc.format(challengee_handle)))
-            await challengee.send(embed=embed_random(
-                description=loss_desc.format(challenger_handle)))
+            challenger_name += " 👑"
+            desc = desc.format(log['challenger'], log['challengee'])
         elif status == "Loss":
-            await challenger.send(embed=embed_random(
-                description=loss_desc.format(challengee_handle)))
-            await challengee.send(embed=embed_success(
-                description=win_desc.format(challenger_handle)))
+            challengee_name += " 👑"
+            desc = desc.format(log['challengee'], log['challenger'])
         else:
-            await challenger.send(embed=embed_neutral(description=draw_desc))
-            await challengee.send(embed=embed_neutral(description=draw_desc))
+            desc = "🤝 The duel has ended in a draw!"
 
-        await self._show_rating_change(challenger, delta1)
-        await self._show_rating_change(challengee, delta2)
+        embed = embed_random(
+            title="Rating Change", description=desc
+        ).add_field(
+            challenger_name,
+            f"{challenger['elo']} ({delta1:+}) ‎ ⟶ ‎ **{new_elo1}**"
+        ).add_field(
+            challengee_name,
+            f"{challengee['elo']} ({delta2:+}) ‎ ⟶ ‎ **{new_elo2}**"
+        )
+
+        await inter.send(embed=embed)
+
+
+    async def _room_details(self, room_id: int):
+        room = duo.get_room(room_id)
+        if room['owner'] is None:
+            return None, None
+
+        embed = embed_cheese(title="Waiting for players...")
+        embed.add_field("Host 🔑", f"<@{room['owner']}>")
+
+        # TODO: the number of players is not always 2
+        for i in range(1):
+            embed.add_field("Player",
+                "<a:Loading:1203230894782160936>"
+                if i >= len(room['players'])
+                else f"<@{room['players'][i]}>"
+            )
+
+        # TODO: the number of players is not always 2
+        buttons = disnake.ui.ActionRow(
+        ).add_button(
+            label="Start game",
+            style=ButtonStyle.green,
+            custom_id=f"start_{room_id}",
+            disabled=len(room['players']) < 1
+        ).add_button(
+            label="Join room",
+            style=ButtonStyle.blurple,
+            custom_id=f"join_{room_id}"
+        ).add_button(
+            label="Leave room",
+            style=ButtonStyle.red,
+            custom_id=f"leave_{room_id}"
+        )
+
+        return embed, buttons
+    
+
+    @commands.Cog.listener("on_button_click")
+    @callback_handler
+    async def room_buttons_listener(self, inter: disnake.MessageInteraction):
+        button_id, room_id = inter.component.custom_id.split("_")[1]
+        room = duo.get_room(int(room_id))
+        if room['active'] is False:
+            raise OrdinaryError("This room is no longer active!")
+        
+        if button_id == "join":
+            if not duo.join_room(inter.author.id, room_id):
+                raise OrdinaryError("You have already joined a room!")
+            embed, components = self._room_details(room_id)
+            await inter.message.edit(embed=embed, components=components)
+
+        elif button_id == "leave":
+            if not duo.leave_room(inter.author.id, room_id):
+                return
+            embed, components = self._room_details(room_id)
+            if not embed:
+                await inter.message.delete()
+            else:
+                await inter.message.edit(embed=embed, components=components)
+
+        else:
+            desc = "Duel will start in a few seconds. Good luck! 🤞"
+            await inter.message.edit(desc, embed=None, components=None)
+            players = [room['owner']] + room['players']
+            mode, avg = room['mode'], room['avg_rating']
+            await self._duel_start(inter.channel, players, mode, avg)
+
 
     @commands.slash_command(description="General duel command group")
     async def duel(self, inter):
         pass
+
+
+    @duel.sub_command(description="Start a new duel")
+    @commands.bot_has_permissions(view_channel=True, send_messages=True)
+    async def play(
+        self, inter: SlashInteraction,
+        mode: commands.option_enum(duo.GAME_MODES) = "classic",  # type: ignore
+        avg_rating: commands.Range[int, 800, 3500] = None
+    ):
+        desc = "This command is under development. Please come back later!"
+        return await inter.send(embed = embed_neutral(description = desc))
+    
+        await inter.response.defer()
+
+        if room := duo.get_room(inter.author.id):
+            if log := duo.fetch_last_log(inter.author.id):
+                await self._show_status(inter, log)
+            else:
+                raise OrdinaryWarning("You have already joined a room!")
+        elif not isinstance(inter.channel, disnake.TextChannel):
+            raise OrdinaryWarning("You should start a duel in a text channel!")
+        else:
+            room = duo.create_room(inter.author.id, mode, avg_rating)
+            embed, components = self._room_details(room)
+            await inter.delete_original_response()
+            await inter.channel.send(embed=embed, components=components)
+
 
     @duel.sub_command(description="Offer a draw to your opponent")
     @commands.bot_has_permissions(view_channel=True, send_messages=True)
     @has_ongoing_duel
     @user_guard(group="duel draw", msg="Draw already offered!")
     async def draw(self, inter: SlashInteraction):
+        desc = "This command is under development. Please come back later!"
+        return await inter.send(embed = embed_neutral(description = desc))
+        
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
 
@@ -575,6 +676,9 @@ class Duel(commands.Cog,
     @has_ongoing_duel
     @user_guard(group="duel resign", msg="Resignation already offered!")
     async def resign(self, inter: SlashInteraction):
+        desc = "This command is under development. Please come back later!"
+        return await inter.send(embed = embed_neutral(description = desc))
+        
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
 
@@ -640,6 +744,9 @@ class Duel(commands.Cog,
     @commands.bot_has_permissions(view_channel=True, send_messages=True)
     @has_ongoing_duel
     async def refresh(self, inter: SlashInteraction):
+        desc = "This command is under development. Please come back later!"
+        return await inter.send(embed = embed_neutral(description = desc))
+        
         await inter.response.defer()
         log = duo.fetch_last_log(inter.author.id)
 
@@ -746,6 +853,9 @@ class Duel(commands.Cog,
         mode: Gamemode of the challenge (default is `classic`).
         """
 
+        desc = "This command is under development. Please come back later!"
+        return await inter.send(embed = embed_neutral(description = desc))
+
         await inter.author.create_dm()
         await duel_register(inter.author.id)
         duo.check_available_for_duel(inter.author.id)
@@ -760,6 +870,9 @@ class Duel(commands.Cog,
 
     @duel.sub_command(description="Show recent duel history")
     async def recent(self, inter: SlashInteraction, duelist: disnake.User = None):
+        desc = "This command is under development. Please come back later!"
+        return await inter.send(embed = embed_neutral(description = desc))
+        
         await inter.response.defer()
 
         if not duelist:
@@ -814,6 +927,9 @@ class Duel(commands.Cog,
         ----------
         duelist: Show profile of this duelist (default is you)
         """
+        desc = "This command is under development. Please come back later!"
+        return await inter.send(embed = embed_neutral(description = desc))
+        
         await inter.response.defer()
 
         if not duelist:

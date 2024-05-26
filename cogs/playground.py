@@ -11,6 +11,7 @@ from cfobjs import Party, Submission
 from api import cf_api, cf_dat, dc_api
 
 from lv0.time_utils import days_ago
+from lv0.common import enhanced_choices
 from lv0.embeds_etc import embed_success
 from lv0.error_handler import OrdinaryWarning
 from lv0.common import chunkify, SlashInteraction
@@ -255,19 +256,15 @@ class Playground(commands.Cog,
         problems = await find_problems(handles, args)
         problems.sort(key=lambda p: p.rating)
 
-        tots = len(problems)
-        takes = min(5, tots)
-        if takes == 0:
+        if (takes := min(5, len(problems))) == 0:
             raise OrdinaryWarning(
                 "No unsolved problems within the "
                 "parameters for the provided handles."
             )
 
         desc = ""
-        for i in range(takes):
-            lf = i * tots // takes
-            rg = min(tots, (i + 1) * tots // takes)
-            p = problems[random.randrange(lf, rg)]
+        problems = enhanced_choices(problems, takes)
+        for i, p in enumerate(problems):
             desc += f"{i + 1}. [{p.long_name}]({p.url}) ({p.rating})\n"
 
         filt = SubFilter(args)

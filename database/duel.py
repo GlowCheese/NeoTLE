@@ -31,7 +31,19 @@ with conn.cursor() as cursor:
             draws          INTEGER,
             streak         INTEGER,
             best_streak    INTEGER,
-            logs           INTEGER []
+            logs           INTEGER [],
+            room           INTEGER
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS duelroom (
+            id             SERIAL PRIMARY KEY,
+            mode           TEXT,
+            owner          TEXT,
+            avg_rating     INTEGER,
+            active         BOOLEAN,
+            issue_time     TEXT,
+            players        TEXT []
         )
     """)
     cursor.execute("""
@@ -43,7 +55,8 @@ with conn.cursor() as cursor:
             issue_time     TEXT,
             finish_time    TEXT,
             status         TEXT,
-            problems       JSONB []
+            problems       JSONB [],
+            message_id     TEXT
         )
     """)
     cursor.execute("""
@@ -70,7 +83,7 @@ def create_duelist(userid: int, elo: int):
     with conn.cursor() as cursor:
         cursor.execute("""
             INSERT INTO duelist
-            VALUES (%s, %s, %s, 0, 0, 0, 0, 0, %s)
+            VALUES (%s, %s, %s, 0, 0, 0, 0, 0, %s, NULL)
         """, (str(userid), elo, elo, []))
 
 
@@ -113,25 +126,112 @@ def update_duelist(
     with conn.cursor() as cursor:
         cursor.execute("""
             UPDATE duelist
-            SET elo = %s,
-                max_elo = %s,
-                wins = %s,
-                losses = %s,
-                draws = %s,
-                streak = %s,
-                best_streak = %s
+            SET elo = %s, max_elo = %s,
+                wins = %s, losses = %s, draws = %s,
+                streak = %s, best_streak = %s
             WHERE userid = %s
         """, (
-            info['elo'],
-            info['max_elo'],
-            info['wins'],
-            info['losses'],
-            info['draws'],
-            info['streak'],
-            info['best_streak'],
+            info['elo'], info['max_elo'],
+            info['wins'], info['losses'], info['draws'],
+            info['streak'], info['best_streak'],
             str(userid)
         ))
 
+
+# ---------------------- #
+#    Duelroom methods    #
+# ---------------------- #
+
+def create_room(owner: int, mode: str, avg_rating: int) -> int:
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO duelroom
+            VALUES (DEFAULT, %s, %s, %s, TRUE, %s, %s)
+            RETURNING id
+        """, (mode, str(owner), avg_rating, str(time.time()), []))
+        
+        return cursor.fetchone()[0]
+
+
+def join_room(userid: int, room: int):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT room FROM duelist
+            WHERE userid = %s
+        """, (str(userid),))
+
+        if cursor.fetchone()[0] is not None:
+            return False
+
+        cursor.execute("""
+            UPDATE duelroom
+            SET players = array_append(players, %s)
+            WHERE id = %s
+        """, (str(userid), room))
+
+        cursor.execute("""
+            UPDATE duelist
+            SET room = %s
+            WHERE userid = %s
+        """, (room, str(userid)))
+
+        return True
+
+
+def leave_room(userid: int, room: int):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT owner, players FROM duelroom
+            WHERE id = %s
+        """, (room,))
+
+        owner, players = cursor.fetchone()
+        if str(userid) in players:
+            cursor.execute("""
+                UPDATE duelroom
+                SET players = array_remove(players, %s)
+                WHERE id = %s
+            """, (str(userid), room))
+        elif str(userid) == owner:
+            if not players:
+                cursor.execute("""
+                    UPDATE duelroom
+                    SET owner = NULL, active = FALSE
+                    WHERE id = %s
+                """, (room,))
+            else:
+                cursor.execute("""
+                    UPDATE duelroom
+                    SET owner = %s
+                    WHERE id = %s
+                """, (players[0], room))
+        else:
+            return False
+
+        cursor.execute("""
+            UPDATE duelist
+            SET room = NULL
+            WHERE userid = %s
+        """, (str(userid),))
+
+        return True
+    
+
+def get_room(room: int) -> dict[str] | None:
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT * FROM duelroom
+            WHERE id = %s
+        """, (room,))
+
+        if not (result := cursor.fetchone()):
+            return None
+        
+    result = dict(result)
+    result['owner'] = int(result['owner'])
+    result['players'] = [int(userid) for userid in result['players']]
+    return result
+    
 
 # --------------------- #
 #    Duellog methods    #
@@ -159,7 +259,7 @@ def new_log_entry(challenger: int, challengee: int, mode: str):
     with conn.cursor() as cursor:
         cursor.execute("""
             INSERT INTO duellog
-            VALUES (DEFAULT, %s, %s, %s, %s, NULL, 'Pending', %s)
+            VALUES (DEFAULT, %s, %s, %s, %s, NULL, 'Ongoing', %s, NULL)
             RETURNING id
         """, (str(challenger), str(challengee), mode, int(time.time()), []))
 
@@ -261,6 +361,16 @@ def update_status(userid: int, status: str, finish_time: int = None):
         """, (status, finish_time, log_id))
 
 
+def set_message_id(userid: int, message_id: int):
+    log_id = get_log_ids(userid)[-1]
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            UPDATE duellog
+            SET message_id = %s
+            WHERE id = %s
+        """, (str(message_id), log_id))
+
+
 # ------------ #
 # Duel Manager #
 # ------------ #
@@ -309,41 +419,6 @@ def _get_matching_points(
     time_points_2 = _get_time_points(fixed_time - duel2[0])
     delta_points = _get_delta_points(abs(duel1[1] - duel2[1]))
     return 10 + queue_points + time_points_1 + time_points_2 + delta_points
-
-
-async def matching_loop():
-    global fixed_time
-
-    while True:
-        await asyncio.sleep(1)
-        if len(_queue) < 2:
-            continue
-
-        max_points = 0
-        fixed_time = int(time.time())
-        fixed_queue = list(_queue.items())
-        queue_by_mode = {mode: [] for mode in GAME_MODES}
-        for userid, (mode, time_, rating) in fixed_queue:
-            queue_by_mode[mode].append((userid, (time_, rating)))
-
-        for mode, queue in queue_by_mode.items():
-            if len(queue) < 2:
-                continue
-
-            max_points = 0
-            for j in range(1, len(queue)):
-                for i in range(j):
-                    duel1, duel2 = queue[i][1], queue[j][1]
-                    points = _get_matching_points(duel1, duel2)
-                    if points <= max_points:
-                        continue
-                    max_points = points
-                    result = (queue[i][0], queue[j][0])
-
-            if random.randint(1, 100) <= max_points:
-                new_log_entry(*result, mode)
-                _queue.pop(result[0])
-                _queue.pop(result[1])
 
 
 async def wait_until_matched(userid: int, mode: str):
