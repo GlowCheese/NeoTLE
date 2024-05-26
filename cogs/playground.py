@@ -230,12 +230,16 @@ class Playground(commands.Cog,
     @commands.slash_command(description="Create mashup contest.")
     @commands.bot_has_permissions(embed_links=True)
     async def mashup(self, inter: SlashInteraction,
-                     handles: str = None, args: str = ""):
+                     handles: str = None, tags: str = "",
+                     count: commands.Range[int, 1, 15] = 5,
+                     avg_rating: commands.Range[int, 800, 3500] = None):
         """
         Parameters
         ----------
         handles: List of handles separated by spaces
-        args: (+tags) (~notags)
+        tags: List of included tags separated by commas
+        count: Number of problems in a mashup
+        avg_rating: Average rating of the mashup
         """
 
         await inter.response.defer()
@@ -247,16 +251,18 @@ class Playground(commands.Cog,
 
         cfusers = await cf_dat.user.info(handles)
         handles = [cfuser.handle for cfuser in cfusers]
-        sum_rating = sum(cfuser.rating for cfuser in cfusers)
-        avg_rating = sum_rating // len(cfusers)
-        avg_rating = int(100 * round(avg_rating / 100))
 
-        args += f" r<={max(1000, avg_rating + 200)}"
-        args += f" r>={min(3100, avg_rating - 300)}"
+        if avg_rating is None:
+            sum_rating = sum(cfuser.rating for cfuser in cfusers)
+            avg_rating = sum_rating // len(cfusers)
+            avg_rating = int(100 * round(avg_rating / 100))
+
+        args += f" r<={max(1000, avg_rating + count * 50)}"
+        args += f" r>={min(3100, avg_rating - count * 50)}"
         problems = await find_problems(handles, args)
         problems.sort(key=lambda p: p.rating)
 
-        if (takes := min(5, len(problems))) == 0:
+        if (takes := min(count, len(problems))) == 0:
             raise OrdinaryWarning(
                 "No unsolved problems within the "
                 "parameters for the provided handles."
