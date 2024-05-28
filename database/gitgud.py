@@ -3,9 +3,9 @@ import time
 import random
 import logging
 
-from database import conn
 from lv0.common import INF
 from cfobjs import Problem
+from database import get_cursor
 
 
 MAX_RR = 80
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 #    Create tables    #
 # ------------------- #
 
-with conn.cursor() as cursor:
+with get_cursor() as cursor:
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS gitgud (
             userid         TEXT PRIMARY KEY,
@@ -55,7 +55,7 @@ with conn.cursor() as cursor:
 # -------------------- #
 
 def has_user(userid: int) -> bool:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT userid FROM gitgud
             WHERE userid = %s
@@ -67,7 +67,7 @@ def new_user(userid: int, elo: int):
     stats = {"elo": elo, "rr": 0, "tries": 0, "streak": 0}
     stats = json.dumps({tag: stats for tag in GITGUD_TAGS})
 
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             INSERT INTO gitgud
             VALUES (%s, 0, %s)
@@ -80,7 +80,7 @@ def new_user(userid: int, elo: int):
 
 def new_log_entry(userid: int, prob: Problem, tag: str):
     issue_time = int(time.time())
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             INSERT INTO gitlog
             VALUES (DEFAULT, %s, %s, %s, %s, %s, %s, NULL, %s)
@@ -88,7 +88,7 @@ def new_log_entry(userid: int, prob: Problem, tag: str):
 
 
 def fetch_logs(userid: int, count_: int = INF, raw: bool = True):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT * FROM gitlog
             WHERE userid = %s
@@ -139,7 +139,7 @@ def active_problem(userid: int) -> dict | None:
 
 
 def update_stats(userid: int, stats: dict):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE gitgud
             SET statistics = %s
@@ -148,7 +148,7 @@ def update_stats(userid: int, stats: dict):
 
 
 def fetch(userid: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT * FROM gitgud
             WHERE userid = %s
@@ -162,7 +162,7 @@ def fetch(userid: int):
 
 def end(userid: int, finish_time: int = None) -> int:
     log = fetch_last_log(userid)
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         if not finish_time:
             status = "Fail"
         else:

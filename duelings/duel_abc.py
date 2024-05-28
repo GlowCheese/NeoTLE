@@ -30,7 +30,7 @@ def rating_change(player, opponent, verdict, mode):
     )
     K = 128 if player["total"] < duo.PLACEMENT_DUELS else 32
     if mode == "tictactoe":
-        K *= 3
+        K *= 2
     difference = opponent["elo"] - player["elo"]
     expected_outcome = 1 / (1 + 10**(difference / 400))
     delta = int(K * (actual_outcome - expected_outcome))
@@ -64,10 +64,11 @@ class DuelModeClass(commands.Cog):
 
 
     async def initialize(
-        self, message: disnake.Message,
-        players: list[int], avg_rating: int
+        self,
+        room: int, message: disnake.Message,
+        players: list[int], avg_rating: int,
     ):
-        duo.new_log_entry(players[0], players[1], self.mode)
+        duo.new_log_entry(room, players[0], players[1], self.mode)
 
         handles = [await dc_api.handle(id) for id in players]
         if avg_rating is None:
@@ -92,12 +93,28 @@ class DuelModeClass(commands.Cog):
             await message.edit(embed_alert(description=desc))
 
 
+    async def start(
+        self,
+        room: int, message: disnake.Message,
+        players: list[int], avg_rating: int,
+    ):
+        await self.initialize(room, message, players, avg_rating)
+
+        problems = duo.fetch_last_log(players[0])['problems']
+
+        await message.edit(
+            ", ".join(f"<@{player}>" for player in players),
+            components=await self.make_buttons(room),
+            **(await self.make_embed(problems))
+        )
+
+
     async def make_buttons(self, room: int):
         return disnake.ui.ActionRow(
         ).add_button(
             emoji="🔄",
             style=ButtonStyle.green,
-            custom_id=f"duel_refresh_{room}"
+            custom_id=f"duel_refresh_{self.mode}_{room}"
         ).add_button(
             emoji="🤝",
             style=ButtonStyle.gray,
@@ -111,6 +128,7 @@ class DuelModeClass(commands.Cog):
 
     @commands.Cog.listener("on_button_click")
     @on_button_handler
+    @user_guard(group="duel_end")
     async def duel_end_listener(self, inter: disnake.MessageInteraction):
         if not inter.component.custom_id.startswith("duel_end_"):
             return
@@ -139,6 +157,22 @@ class DuelModeClass(commands.Cog):
                 await self.end(inter, room_id, log, "Win")
 
 
+    async def duel_refresh_listener(self, inter: disnake.MessageInteraction):
+        await inter.response.defer()
+
+        room_id = int(inter.component.custom_id.split("_")[-1])
+        room = duo.get_room(room_id)
+        
+        if inter.author.id not in room['players']:
+            raise OrdinaryWarning("You're not a player in this duel!")
+        
+        log = duo.fetch_last_log(inter.author.id)
+        if log['status'] != "Ongoing":
+            raise OrdinaryWarning("This duel has already ended!")
+
+        return room_id, duo.fetch_last_log(inter.user.id)
+
+
     @user_guard(group="duel draw", msg="Draw already offered!")
     async def draw(self, inter: SlashInteraction, room: dict, player: int, log: dict):
         accept_button = disnake.ui.Button(
@@ -150,9 +184,14 @@ class DuelModeClass(commands.Cog):
             style=ButtonStyle.red
         )
 
+        who_tf_pressed_this_button = inter.author.id
+
         @callback_handler
         async def on_accept(inter: disnake.MessageInteraction):
             await inter.response.defer()
+
+            if inter.author.id == who_tf_pressed_this_button:
+                raise OrdinaryWarning("You can't accept your own draw!")
 
             if inter.author.id not in room['players']:
                 raise OrdinaryWarning("You're not a player in this duel!")
@@ -167,6 +206,9 @@ class DuelModeClass(commands.Cog):
         @callback_handler
         async def on_decline(inter: disnake.MessageInteraction):
             await inter.response.defer()
+
+            if inter.author.id == who_tf_pressed_this_button:
+                return await inter.message.delete()
 
             if inter.author.id not in room['players']:
                 raise OrdinaryWarning("You're not a player in this duel!")
@@ -238,17 +280,14 @@ class DuelModeClass(commands.Cog):
             f"{challengee['elo']} ({delta2:+}) ‎ ⟶ ‎ **{new_elo2}**"
         )
 
+        try:
+            message_id = duo.get_room(room)['message_id']
+            await (await inter.channel.fetch_message(message_id)).delete()
+        except Exception:
+            pass
+
         duo.destroy_room(room)
         await inter.send(embed=embed)
-
-
-    # @abstractmethod
-    async def start(
-        self,
-        room: int, message: disnake.Message,
-        players: list[int], avg_rating: int | None
-    ):
-        pass
 
 
     # @abstractmethod

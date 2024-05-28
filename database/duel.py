@@ -4,9 +4,9 @@ import logging
 
 from disnake.ext import tasks
 
-from database import conn
 from lv0.common import INF
 from cfobjs import Problem
+from database import get_cursor
 
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ PLACEMENT_DUELS = 10
 #    Create tables    #
 # ------------------- #
 
-with conn.cursor() as cursor:
+with get_cursor() as cursor:
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS duelist (
             userid         TEXT PRIMARY KEY,
@@ -69,7 +69,7 @@ with conn.cursor() as cursor:
 # --------------------- #
 
 def has_duelist(userid: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT userid FROM duelist
             WHERE userid = %s
@@ -78,7 +78,7 @@ def has_duelist(userid: int):
 
 
 def create_duelist(userid: int, elo: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             INSERT INTO duelist
             VALUES (%s, %s, %s, 0, 0, 0, 0, 0, %s, NULL)
@@ -86,7 +86,7 @@ def create_duelist(userid: int, elo: int):
 
 
 def fetch(userid: int) -> dict[str] | None:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT * FROM duelist
             WHERE userid = %s
@@ -121,7 +121,7 @@ def update_duelist(
     info["max_elo"] = max(info["max_elo"], info["elo"])
     info["best_streak"] = max(info["best_streak"], info["streak"])
 
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE duelist
             SET elo = %s, max_elo = %s,
@@ -141,7 +141,7 @@ def update_duelist(
 # ---------------------- #
 
 def in_room(userid: int) -> int | None:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT room FROM duelist
             WHERE userid = %s
@@ -153,7 +153,7 @@ def in_room(userid: int) -> int | None:
 def create_room(owner: int, mode: str, avg_rating: int) -> int:
     now = int(time.time())
     
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             INSERT INTO duelroom
             VALUES (DEFAULT, %s, %s, NULL, %s, FALSE, %s, %s)
@@ -171,7 +171,7 @@ def create_room(owner: int, mode: str, avg_rating: int) -> int:
 
 
 def join_room(userid: int, room: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT room FROM duelist
             WHERE userid = %s
@@ -196,7 +196,7 @@ def join_room(userid: int, room: int):
 
 
 def leave_room(userid: int, room: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT owner, players FROM duelroom
             WHERE id = %s
@@ -236,7 +236,7 @@ def leave_room(userid: int, room: int):
     
 
 def set_message_id(room: int, message_id: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE duelroom
             SET message_id = %s
@@ -245,7 +245,7 @@ def set_message_id(room: int, message_id: int):
 
 
 def get_room(room: int) -> dict[str] | None:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT * FROM duelroom
             WHERE id = %s
@@ -255,6 +255,8 @@ def get_room(room: int) -> dict[str] | None:
             return None
         
     result = dict(result)
+    if result['message_id']:
+        result['message_id'] = int(result['message_id'])
     result['players'] = [int(userid) for userid in result['players']]
 
     if result['owner']:
@@ -265,7 +267,7 @@ def get_room(room: int) -> dict[str] | None:
 
 
 def destroy_room(room: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE duelist
             SET room = NULL
@@ -281,7 +283,7 @@ def destroy_room(room: int):
 
 @tasks.loop(minutes=3)
 async def destroy_inactive_rooms():
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE duelroom
             SET owner = NULL
@@ -308,7 +310,7 @@ destroy_inactive_rooms.start()
 # --------------------- #
 
 def get_log_ids(userid: int) -> list[str]:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT logs FROM duelist
             WHERE userid = %s
@@ -317,7 +319,7 @@ def get_log_ids(userid: int) -> list[str]:
 
 
 def add_log_id(userid: int, log_id: int):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE duelist
             SET logs = array_append(logs, %s)
@@ -325,10 +327,15 @@ def add_log_id(userid: int, log_id: int):
         """, (log_id, str(userid)))
 
 
-def new_log_entry(challenger: int, challengee: int, mode: str):
+def new_log_entry(room: int, challenger: int, challengee: int, mode: str):
     now = int(time.time())
     
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
+        cursor.execute("""
+            UPDATE duelroom
+            SET active = TRUE
+            WHERE id = %s
+        """, (room,))
         cursor.execute("""
             INSERT INTO duellog
             VALUES (DEFAULT, %s, %s, %s, %s, NULL, 'Ongoing', %s)
@@ -368,7 +375,7 @@ def format_log(userid: int, log: dict) -> dict:
 def fetch_logs(userid: int, count_: int = INF, raw: bool = True):
     log_ids = list(reversed(get_log_ids(userid)))[:count_]
 
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT * from duellog
             WHERE id = ANY(%s)
@@ -406,7 +413,7 @@ def attach_problemset(userid: int, problems: list[Problem]):
 
 def update_problemset(userid: int, problems: list[dict]):
     log_id = get_log_ids(userid)[-1]
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE duellog
             set problems = %s
@@ -425,7 +432,7 @@ def update_status(userid: int, status: str, finish_time: int = None):
     log_id = get_log_ids(userid)[-1]
     if finish_time:
         finish_time = str(finish_time)
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             UPDATE duellog
             SET status = %s,

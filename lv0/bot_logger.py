@@ -3,8 +3,12 @@ import asyncio
 import logging
 import disnake
 
-from constants import TEMP_DIR
 from disnake.ext import commands
+
+from constants import TEMP_DIR
+
+from lv0.common import bot
+
 
 logging.basicConfig(
     format='\033[1;32m{asctime} \033[1;37m| '
@@ -20,9 +24,9 @@ logger = logging.getLogger(__name__)
 class Logging(commands.Cog, logging.Handler):
     def __init__(self, bot: commands.AutoShardedInteractionBot):
         logging.Handler.__init__(self)
-        self.bot = bot
         self.task = None
         self.queue = asyncio.Queue()
+
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -31,13 +35,13 @@ class Logging(commands.Cog, logging.Handler):
         print()
         logger.info(
             '************************************************************')
-        logger.info(f'***{f"Logged in as {self.bot.user}":^{60 - 6}}***')
+        logger.info(f'***{f"Logged in as {bot.user}":^{60 - 6}}***')
         logger.info(
             '************************************************************')
         print()
 
     async def _log_task(self):
-        owner = await self.bot.getch_user(self.bot.owner_id)
+        owner = await bot.getch_user(bot.owner_id)
         while True:
             record = await self.queue.get()
 

@@ -13,9 +13,7 @@ from lv1.paginator import paginate, tableblock
 
 
 class Top(commands.Cog, description="Show user leaderboards"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
-
+    pass
     # @commands.slash_command(description="Top commands group")
     # async def top(self, inter):
     #     pass
@@ -79,4 +77,4 @@ class Top(commands.Cog, description="Show user leaderboards"):
 
 
 def setup(bot):
-    bot.add_cog(Top(bot))
+    bot.add_cog(Top())

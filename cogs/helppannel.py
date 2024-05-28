@@ -4,8 +4,9 @@ import disnake
 from disnake import OptionType
 from disnake.ext import commands
 
+from lv0.common import bot, chunkify
+from lv0.common import SlashInteraction
 from lv0.embeds_etc import embed_cheese
-from lv0.common import chunkify, SlashInteraction
 
 from lv1.paginator import paginate
 from lv1.wrapper import interaction_check
@@ -24,9 +25,6 @@ _COGS_NAMES = [
 
 
 class Help(commands.Cog):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
-
     @commands.slash_command()
     async def help(
         self, inter: SlashInteraction,
@@ -43,20 +41,20 @@ class Help(commands.Cog):
 
         # plugin is specified -> send cog help
         if plugin:
-            for cog in self.bot.cogs.values():
+            for cog in bot.cogs.values():
                 if cog.qualified_name == plugin:
                     await self._send_cog_help(inter, cog)
             return
 
         # get all cogs
         cogs: list[commands.Cog] = []
-        for cog in self.bot.cogs.values():
+        for cog in bot.cogs.values():
             if cog.qualified_name in _COGS_NAMES:
                 cogs.append(cog)
 
         # create embed
         embed = embed_cheese()
-        avatar = self.bot.user.display_avatar
+        avatar = bot.user.display_avatar
         embed.set_author(name='NeoTLE Plugins Commands', icon_url=avatar)
         for name in _COGS_NAMES:
             embed.add_field(name=name, value=f"`/help {name.lower()}`")
@@ -107,7 +105,7 @@ class Help(commands.Cog):
 
                 if isinstance(cmd, commands.SubCommand):
                     cmd = cmd.parent
-                cmd = self.bot.get_global_command_named(cmd.name)
+                cmd = bot.get_global_command_named(cmd.name)
 
                 desc += f"{cmd.id}>\n{cmd_description}"
 
@@ -123,4 +121,4 @@ class Help(commands.Cog):
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Help(bot))
+    bot.add_cog(Help())

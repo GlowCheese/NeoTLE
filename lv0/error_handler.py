@@ -1,3 +1,4 @@
+import math
 import random
 import logging
 import disnake
@@ -55,9 +56,9 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     if isinstance(exception, disnake.errors.NotFound) and exception.code == 10062:
         logger.warning(f"A request from {inter.author.name} was not responded to.")
     elif isinstance(exception, commands.CommandOnCooldown):
-        desc = f"**⚠️{EM}|{EM}**Slow down! Please wait for {
-            int(exception.retry_after)}s and try again!"
-        await inter.send(embed=embed_alert(description=desc), ephemeral=True, delete_after=5)
+        delay = math.ceil(exception.retry_after)
+        desc = f"**😅{EM}|{EM}**Slow down! Please wait for {delay}s and try again!"
+        await inter.send(embed=embed_alert(description=desc), ephemeral=True, delete_after=delay)
     elif isinstance(exception, commands.errors.MemberNotFound):
         desc = f"**⚠️{EM}|{EM}**Member <@{exception.argument}> not found in this server!"
         await inter.send(embed=embed_alert(description=desc), ephemeral=True, delete_after=5)

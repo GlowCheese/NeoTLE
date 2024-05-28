@@ -1,6 +1,6 @@
 import logging
 
-from database import conn
+from database import get_cursor
 
 logger = logging.getLogger(__name__)
 
@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 #    Create tables    #
 # ------------------- #
 
-with conn.cursor() as cursor:
+with get_cursor() as cursor:
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS users (
             userid TEXT PRIMARY KEY,
@@ -23,7 +23,7 @@ with conn.cursor() as cursor:
 # ------------------ #
 
 def set_handle(userid: int, handle: str):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             INSERT INTO users
             VALUES (%s, %s)
@@ -31,7 +31,7 @@ def set_handle(userid: int, handle: str):
 
 
 def remove_handle(handle: str):
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             DELETE FROM users
             WHERE handle = %s
@@ -39,7 +39,7 @@ def remove_handle(handle: str):
 
 
 def fetch_handle(userid: int) -> str | None:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT handle FROM users
             WHERE userid = %s
@@ -48,7 +48,7 @@ def fetch_handle(userid: int) -> str | None:
 
 
 def retrieve_userid(handle: str) -> int | None:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT userid FROM users
             WHERE handle = %s
@@ -57,7 +57,7 @@ def retrieve_userid(handle: str) -> int | None:
 
 
 def fetchall() -> list[tuple[int, str]]:
-    with conn.cursor() as cursor:
+    with get_cursor() as cursor:
         cursor.execute("""
             SELECT userid, handle FROM users
         """)

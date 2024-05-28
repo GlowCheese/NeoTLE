@@ -140,9 +140,6 @@ async def stats_table(user: disnake.User) -> str:
 
 
 class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
-
     @commands.slash_command(description="Start a coding challenge.")
     @user_guard(group="gitgud",
                 msg="You used this command twice in a row, didn't you? 🤨")
@@ -355,4 +352,4 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Gitgud(bot))
+    bot.add_cog(Gitgud())

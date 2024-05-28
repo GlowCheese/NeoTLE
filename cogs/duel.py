@@ -14,7 +14,7 @@ from duelings import duel_map
 from lv0.embeds_etc import embed_cheese
 from lv0.time_utils import pretty_time_format
 from lv0.error_handler import OrdinaryWarning
-from lv0.common import chunkify, SlashInteraction
+from lv0.common import bot, chunkify, SlashInteraction
 from lv0.embeds_etc import embed_random, embed_neutral
 
 from lv1.paginator import paginate
@@ -34,17 +34,14 @@ async def duel_register(user_id):
 # ---------------- #
 
 class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
-
-
     async def _room_details(self, room_id: int):
         if not (room := duo.get_room(room_id))['owner']:
             desc = "The room is closed as everyone left."
             return embed_neutral(description = desc), None
 
-        embed = embed_cheese(title="Waiting for players...")
-        embed.add_field("Player 1 🔒", f"<@{room['owner']}>")
+        embed = embed_cheese(title="Waiting for players..."
+        ).add_field("Player 1 🔒", f"<@{room['owner']}>"
+        ).set_footer(text="Duel mode: " + room['mode'].capitalize())
 
         # TODO: the number of players is not always 2
         for i in range(1, 2):
@@ -114,7 +111,6 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
                 raise OrdinaryWarning("Only the owner can start!", True)
             desc = "Duel will start in a few seconds. Good luck! 🤞"
             await inter.message.edit(desc, embed=None, components=None)
-            duo.set_message_id(room_id, inter.message.id)
 
             await duel_map[room['mode']].start(
                 room_id, inter.message,
@@ -129,6 +125,7 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
 
     @duel.sub_command(description="Start a new duel")
     @commands.bot_has_permissions(view_channel=True, send_messages=True)
+    @commands.cooldown(1, 30, commands.BucketType.user)
     async def play(
         self, inter: SlashInteraction,
         mode: commands.option_enum(duo.GAME_MODES) = "classic",  # type: ignore
@@ -137,15 +134,12 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
         await inter.response.defer()
         await duel_register(inter.author.id)
 
-        if mode == "tictactoe":
-            desc = "This mode is currently unavailable.\nPlease come back later!"
-            return await inter.send(embed=embed_neutral(description=desc))
-
         if room := duo.in_room(inter.author.id):
             log = duo.fetch_last_log(inter.author.id)
             if log['status'] == "Ongoing":
-                await duel_map[mode].show_status(inter, room, log)
                 await inter.delete_original_response()
+                mode = log['mode']
+                await duel_map[mode].show_status(inter, room, log)
             else:
                 raise OrdinaryWarning("You have already joined a room!")
         elif not isinstance(inter.channel, disnake.TextChannel):
@@ -189,7 +183,7 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
         for chunk in chunkify(list(enumerate(logs, 1)), 15):
             desc = ""
             for i, log in chunk:
-                opponent = await self.bot.getch_user(log["opponent"])
+                opponent = await bot.getch_user(log["opponent"])
                 opponent = opponent.name if opponent else "[N/A]"
 
                 if log["status"] == "Ongoing":
@@ -262,4 +256,4 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Duel(bot))
+    bot.add_cog(Duel())

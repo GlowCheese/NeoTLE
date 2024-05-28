@@ -476,13 +476,14 @@ def _plot_visualrank(title: str, rating_changes: list[RatingChange]):
 # ------------------#
 
 class Plot(commands.Cog, description="Graph plotting and leaderboard"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot) -> None:
-        self.bot = bot
+    def __init__(self):
         self.font = ImageFont.truetype(constants.CJK_BOLD, size=26)
+
 
     @commands.slash_command(description="Plot group")
     async def plot(self, inter: SlashInteraction):
         pass
+
 
     @commands.slash_command(description='Show weekly leaderboard')
     @no_dm_channel
@@ -516,6 +517,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
         msg = "Weekly Leaderboard"
         await inter.edit_original_response(msg, embed=embed, file=image)
+
 
     @plot.sub_command(description='Plot rating graph')
     async def rating(
@@ -564,6 +566,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_response(embed=embed, file=image)
+
 
     @plot.sub_command(description='Plot Codeforces extremes graph')
     async def extreme(
@@ -630,6 +633,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
         await inter.edit_original_response(embed=embed, file=image)
 
+
     @plot.sub_command(description='Show speed of solving problems by rating')
     async def speed(
         self, inter: SlashInteraction,
@@ -664,6 +668,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_response(embed=embed, file=image)
+
 
     @plot.sub_command(description='Show performance graph')
     async def performance(
@@ -713,6 +718,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_response(embed=embed, file=image)
+
 
     @plot.sub_command(description="Show histogram of solved problems' rating on CF")
     async def solved(
@@ -764,6 +770,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         set_author_footer(embed, inter.author)
         await inter.edit_original_response(embed=embed, file=image)
 
+
     @plot.sub_command(description="Plot rating changes by rank")
     @no_dm_channel
     async def visualrank(
@@ -796,6 +803,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         attach_image(embed, image)
         set_author_footer(embed, inter.author)
         await inter.edit_original_response(embed=embed, file=image)
+
 
     @plot.sub_command(description='Show histogram of solved problems on CF over time')
     async def hist(self, inter: SlashInteraction,
@@ -837,4 +845,4 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Plot(bot))
+    bot.add_cog(Plot())

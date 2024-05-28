@@ -11,7 +11,7 @@ from api import dc_api, cf_dat
 
 from lv0.embeds_etc import embed_success
 from lv0.embeds_etc import embed_cheese, embed_alert
-from lv0.common import EM, chunkify, SlashInteraction
+from lv0.common import bot, EM, chunkify, SlashInteraction
 from lv0.error_handler import OrdinaryWarning, OrdinaryError
 
 from lv1.paginator import paginate, tableblock
@@ -24,9 +24,6 @@ logger = logging.getLogger(__name__)
 
 
 class Profile(commands.Cog, description="Handle manage utilities"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
-
     async def _check_handle_availability(self, author_id: int, handle: str):
         userid = await dc_api.id(handle)
         if not userid or userid == author_id:
@@ -183,7 +180,7 @@ class Profile(commands.Cog, description="Handle manage utilities"):
         await inter.response.defer()
 
         user = user or inter.author
-        if user.id == inter.author.id or await self.bot.is_owner(inter.author):
+        if user.id == inter.author.id or await bot.is_owner(inter.author):
             await dc_api.remove(user.id)
             desc = f"**ℹ️{EM}|{EM}**Handle for {user.mention} has been removed."
             await inter.send(embed=embed_success(description=desc))
@@ -241,4 +238,4 @@ class Profile(commands.Cog, description="Handle manage utilities"):
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Profile(bot))
+    bot.add_cog(Profile())

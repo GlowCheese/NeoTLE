@@ -26,10 +26,8 @@ from lv1.wrapper import interaction_check
 logger = logging.getLogger(__name__)
 
 
-class Playground(commands.Cog,
-                 description="Miscellaneous entertaining commands"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
+class Playground(commands.Cog, description="Miscellaneous entertaining commands"):
+    def __init__(self):
         self.font = ImageFont.truetype(constants.CJK_REGULAR, size=150)
 
     @commands.slash_command(description="Suggest Codeforces problem")
@@ -290,4 +288,4 @@ class Playground(commands.Cog,
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Playground(bot))
+    bot.add_cog(Playground())

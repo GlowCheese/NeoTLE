@@ -15,7 +15,7 @@ from api import dc_api, cf_dat, clist_api
 from cfobjs import Contest, RanklistRow, Party
 
 from lv0.rounds import Round
-from lv0.common import SlashInteraction
+from lv0.common import bot, SlashInteraction
 from lv0.time_utils import pretty_time_format
 from lv0.error_handler import InvalidArgument
 from lv0.common import EM, chunkify, shrink, log_error
@@ -54,8 +54,7 @@ def _make_contests_embed(contests: list[Round], localtz: tzinfo.DstTzInfo):
 
 
 class Reminder(commands.Cog, description="Never miss any upcoming contests again!"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
+    def __init__(self):
         self.start_time_map: dict[int, list[Round]] = defaultdict(list)
         self.task_map: dict[int, list[asyncio.Task]] = defaultdict(list)
 
@@ -87,7 +86,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             return
 
         settings = reminder.get(guild_id)
-        guild = self.bot.get_guild(guild_id)
+        guild = bot.get_guild(guild_id)
         if not settings or not guild:
             return
 
@@ -135,7 +134,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         pass
 
     def _make_settings_embed(self, guild_id: int):
-        guild = self.bot.get_guild(guild_id)
+        guild = bot.get_guild(guild_id)
         settings = reminder.get(guild_id)
         if not settings or not guild:
             raise NoReminderSet()
@@ -155,7 +154,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             description="Type `/remind create` to change these settings."
         ).set_author(
             name="Current Reminder Settings",
-            icon_url=self.bot.user.display_avatar
+            icon_url=bot.user.display_avatar
         )
         embed.add_field("Channel", channel.mention)
         embed.add_field("Role", role.mention if role else "Not set")
@@ -230,7 +229,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
                     components=resources_select,
                     embed=embed_random(description=desc).set_author(
                         name="Change Resources",
-                        icon_url=self.bot.user.display_avatar
+                        icon_url=bot.user.display_avatar
                     )
                 )
 
@@ -380,7 +379,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         try:
             embed = self._make_settings_embed(inter.guild.id)
         except Exception as e:
-            owner = f"@{self.bot.owner.name}"
+            owner = f"@{bot.owner.name}"
             log_error(logger, "Failed to create contest reminder", e)
             raise OrdinaryWarning(
                 "Failed to create contest reminder for this server! 😿\n"
@@ -588,7 +587,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         )
         for embed_ in pages:
             embed_.set_footer(
-                icon_url=self.bot.user.display_avatar,
+                icon_url=bot.user.display_avatar,
                 text=f"Fetched {cache_age} ago"
             )
         await paginate(inter.author.id, await inter.original_response(), pages, [embed])
@@ -656,4 +655,4 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Reminder(bot))
+    bot.add_cog(Reminder())

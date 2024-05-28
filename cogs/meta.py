@@ -9,7 +9,7 @@ from cfobjs import RANKS, User
 
 from lv0.embeds_etc import embed_alert, embed_success
 from lv0.embeds_etc import embed_neutral, embed_cheese
-from lv0.common import EM, log_error, SlashInteraction
+from lv0.common import bot, EM, log_error, SlashInteraction
 
 from lv1.wrapper import is_administrator, is_owner
 
@@ -36,8 +36,7 @@ async def update_members_role(
 
 
 class Meta(commands.Cog, description="Bot controller and automations"):
-    def __init__(self, bot: commands.AutoShardedInteractionBot):
-        self.bot = bot
+    def __init__(self):
         self.start_time = time.time()
 
     @commands.slash_command(description='Bot control')
@@ -96,7 +95,7 @@ class Meta(commands.Cog, description="Bot controller and automations"):
         duration = (end - start) * 1000
         await inter.edit_original_response(
             f'REST API latency: {int(duration)}ms\n'
-            f'Gateway API latency: {int(self.bot.latency * 1000)}ms'
+            f'Gateway API latency: {int(bot.latency * 1000)}ms'
         )
 
     @meta.sub_command(description='Shutdown NeoTLE')
@@ -123,4 +122,4 @@ class Meta(commands.Cog, description="Bot controller and automations"):
 
 
 def setup(bot: commands.AutoShardedInteractionBot):
-    bot.add_cog(Meta(bot))
+    bot.add_cog(Meta())

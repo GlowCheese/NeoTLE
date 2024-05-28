@@ -4,7 +4,7 @@ import functools
 
 from collections import defaultdict
 
-from lv0.common import EM
+from lv0.common import EM, bot
 from lv0.embeds_etc import embed_alert, embed_neutral
 from lv0.error_handler import bot_error_handler, UnauthorizedInter, OrdinaryWarning
 
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 _active_groups = defaultdict(set)
 
 
-def user_guard(*, group: str, msg: str):
+def user_guard(*, group: str, msg: str = None):
     active = _active_groups[group]
 
     def guard(fun):
@@ -26,7 +26,10 @@ def user_guard(*, group: str, msg: str):
         async def f(self, inter, *args, **kwargs):
             userid = inter.author.id
             if userid in active:
-                raise OrdinaryWarning(msg)
+                if msg: 
+                    raise OrdinaryWarning(msg)
+                else:
+                    return
             active.add(userid)
             try:
                 await fun(self, inter, *args, **kwargs)
@@ -99,7 +102,7 @@ def is_administrator(fun):
     async def f(self, inter, *args, **kwargs):
         if (
             (inter.guild is not None and inter.guild.owner_id == inter.author.id)
-            or await self.bot.is_owner(inter.author)
+            or await bot.is_owner(inter.author)
             or inter.author.guild_permissions.administrator
         ):
             return await fun(self, inter, *args, **kwargs)
@@ -118,7 +121,7 @@ def is_owner(message: str = None):
     def guard(fun):
         @functools.wraps(fun)
         async def f(self, inter, *args, **kwargs):
-            if await self.bot.is_owner(inter.author):
+            if await bot.is_owner(inter.author):
                 return await fun(self, inter, *args, **kwargs)
             desc = f"**⚠️{EM}|{EM}**This command is owner-only!"
             embeds = [embed_alert(description=desc)]
