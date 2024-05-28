@@ -85,7 +85,7 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
         
         if room['owner'] is None:
             desc = (
-                "Room is deactived due to inactivity."
+                "Room is deactived after 30 mins of inactivity."
                 "Please join another room to play a duel!"
             )
             return await inter.message.edit(

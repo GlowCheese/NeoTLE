@@ -289,7 +289,7 @@ async def destroy_inactive_rooms():
             SET owner = NULL
             WHERE active = FALSE
               AND owner IS NOT NULL
-              AND (CAST(issue_time AS INTEGER) <= (EXTRACT(EPOCH FROM NOW()) - 900))
+              AND (CAST(issue_time AS INTEGER) <= (EXTRACT(EPOCH FROM NOW()) - 1800))
             RETURNING id
         """)
 
