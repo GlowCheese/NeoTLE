@@ -237,7 +237,7 @@ class Playground(commands.Cog,
         Parameters
         ----------
         handles: List of handles separated by spaces
-        tags: List of included tags separated by commas
+        tags: ex: +math +dp
         count: Number of problems in a mashup
         avg_rating: Average rating of the mashup
         """
@@ -257,7 +257,8 @@ class Playground(commands.Cog,
             avg_rating = sum_rating // len(cfusers)
             avg_rating = int(100 * round(avg_rating / 100))
 
-        args  = f" r<={max(1000, avg_rating + count * 50)}"
+        args = tags
+        args += f" r<={max(1000, avg_rating + count * 50)}"
         args += f" r>={min(3100, avg_rating - count * 50)}"
         problems = await find_problems(handles, args)
         problems.sort(key=lambda p: p.rating)
