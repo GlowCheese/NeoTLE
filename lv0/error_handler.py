@@ -21,8 +21,9 @@ class OrdinaryError(commands.CommandError):
 class OrdinaryWarning(commands.CommandError):
     """Any warning caused by a known reason"""
 
-    def __init__(self, message):
+    def __init__(self, message, ephemeral=False):
         super().__init__(message)
+        self.ephemeral = ephemeral
 
 
 class HandleNotRated(OrdinaryWarning):
@@ -75,7 +76,8 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
     elif isinstance(exception, OrdinaryError):
         await inter.send(embed=embed_alert(description=f"**⛔{EM}|{EM}**{exception}"))
     elif isinstance(exception, OrdinaryWarning):
-        await inter.send(embed=embed_neutral(description=f"**⚠️{EM}|{EM}**{exception}"))
+        embed = embed_neutral(description=f"**⚠️{EM}|{EM}**{exception}")
+        await inter.send(embed=embed, ephemeral=exception.ephemeral)
     else:
         try:
             embed = embed_alert(

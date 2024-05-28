@@ -3,10 +3,18 @@ import disnake
 import itertools
 
 from logging import Logger
+from typing import TypeVar
+from disnake.ext import commands
 
 INF = int(2e9)
 EM = "\N{EN SPACE}"
 SlashInteraction = disnake.ApplicationCommandInteraction
+
+
+intents = disnake.Intents.default()
+intents.members = True
+bot = commands.AutoShardedInteractionBot(intents=intents)
+
 
 PROBLEM_TAGS = (
     "2-sat;binary search;bitmasks;brute force;chinese remainder theorem;"
@@ -53,7 +61,9 @@ def LNP(s: str) -> str:
     return int("".join(itertools.takewhile(str.isdigit, s)))
 
 
-def enhanced_choices(arr: list, takes: int):
+T = TypeVar('T')
+
+def enhanced_choices(arr: list[T], takes: int) -> list[T]:
     result = []
     tots = len(arr)
 

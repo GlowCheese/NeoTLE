@@ -1,14 +1,12 @@
 import json
 import time
-import random
-import asyncio
 import logging
+
+from disnake.ext import tasks
 
 from database import conn
 from lv0.common import INF
 from cfobjs import Problem
-
-from lv0.error_handler import OrdinaryWarning
 
 
 logger = logging.getLogger(__name__)
@@ -40,6 +38,7 @@ with conn.cursor() as cursor:
             id             SERIAL PRIMARY KEY,
             mode           TEXT,
             owner          TEXT,
+            message_id     TEXT,
             avg_rating     INTEGER,
             active         BOOLEAN,
             issue_time     TEXT,
@@ -55,8 +54,7 @@ with conn.cursor() as cursor:
             issue_time     TEXT,
             finish_time    TEXT,
             status         TEXT,
-            problems       JSONB [],
-            message_id     TEXT
+            problems       JSONB []
         )
     """)
     cursor.execute("""
@@ -142,15 +140,34 @@ def update_duelist(
 #    Duelroom methods    #
 # ---------------------- #
 
+def in_room(userid: int) -> int | None:
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            SELECT room FROM duelist
+            WHERE userid = %s
+        """, (str(userid),))
+
+        return cursor.fetchone()[0]
+
+
 def create_room(owner: int, mode: str, avg_rating: int) -> int:
+    now = int(time.time())
+    
     with conn.cursor() as cursor:
         cursor.execute("""
             INSERT INTO duelroom
-            VALUES (DEFAULT, %s, %s, %s, TRUE, %s, %s)
+            VALUES (DEFAULT, %s, %s, NULL, %s, FALSE, %s, %s)
             RETURNING id
-        """, (mode, str(owner), avg_rating, str(time.time()), []))
+        """, (mode, str(owner), avg_rating, str(now), []))
+
+        room = cursor.fetchone()[0]
+        cursor.execute("""
+            UPDATE duelist
+            SET room = %s
+            WHERE userid = %s
+        """, (room, str(owner)))
         
-        return cursor.fetchone()[0]
+        return room
 
 
 def join_room(userid: int, room: int):
@@ -196,15 +213,16 @@ def leave_room(userid: int, room: int):
             if not players:
                 cursor.execute("""
                     UPDATE duelroom
-                    SET owner = NULL, active = FALSE
+                    SET owner = NULL
                     WHERE id = %s
                 """, (room,))
             else:
                 cursor.execute("""
                     UPDATE duelroom
-                    SET owner = %s
+                    SET owner = %s,
+                        players = array_remove(players, %s)
                     WHERE id = %s
-                """, (players[0], room))
+                """, (players[0], players[0], room))
         else:
             return False
 
@@ -217,6 +235,15 @@ def leave_room(userid: int, room: int):
         return True
     
 
+def set_message_id(room: int, message_id: int):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            UPDATE duelroom
+            SET message_id = %s
+            WHERE id = %s
+        """, (str(message_id), room))
+
+
 def get_room(room: int) -> dict[str] | None:
     with conn.cursor() as cursor:
         cursor.execute("""
@@ -228,9 +255,52 @@ def get_room(room: int) -> dict[str] | None:
             return None
         
     result = dict(result)
-    result['owner'] = int(result['owner'])
     result['players'] = [int(userid) for userid in result['players']]
+
+    if result['owner']:
+        result['owner'] = int(result['owner'])
+        result['players'] = [result['owner']] + result['players']
+
     return result
+
+
+def destroy_room(room: int):
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            UPDATE duelist
+            SET room = NULL
+            WHERE room = %s
+        """, (room,))
+
+        cursor.execute("""
+            UPDATE duelroom
+            SET owner = NULL
+            WHERE id = %s
+        """, (room,))
+
+
+@tasks.loop(minutes=3)
+async def destroy_inactive_rooms():
+    with conn.cursor() as cursor:
+        cursor.execute("""
+            UPDATE duelroom
+            SET owner = NULL
+            WHERE active = FALSE
+              AND owner IS NOT NULL
+              AND (CAST(issue_time AS INTEGER) <= (EXTRACT(EPOCH FROM NOW()) - 900))
+            RETURNING id
+        """)
+
+        if result := cursor.fetchall():
+            room_ids = [row[0] for row in result]
+
+            cursor.execute("""
+                UPDATE duelist
+                SET room = NULL
+                WHERE room = ANY(%s)
+            """, (room_ids,))
+
+destroy_inactive_rooms.start()
     
 
 # --------------------- #
@@ -256,12 +326,14 @@ def add_log_id(userid: int, log_id: int):
 
 
 def new_log_entry(challenger: int, challengee: int, mode: str):
+    now = int(time.time())
+    
     with conn.cursor() as cursor:
         cursor.execute("""
             INSERT INTO duellog
-            VALUES (DEFAULT, %s, %s, %s, %s, NULL, 'Ongoing', %s, NULL)
+            VALUES (DEFAULT, %s, %s, %s, %s, NULL, 'Ongoing', %s)
             RETURNING id
-        """, (str(challenger), str(challengee), mode, int(time.time()), []))
+        """, (str(challenger), str(challengee), mode, str(now), []))
 
         log_id = cursor.fetchone()[0]
 
@@ -300,6 +372,7 @@ def fetch_logs(userid: int, count_: int = INF, raw: bool = True):
         cursor.execute("""
             SELECT * from duellog
             WHERE id = ANY(%s)
+            ORDER BY issue_time DESC
         """, (log_ids,))
         res = [dict(row) for row in cursor.fetchall()]
     
@@ -359,79 +432,3 @@ def update_status(userid: int, status: str, finish_time: int = None):
                 finish_time = %s
             WHERE id = %s
         """, (status, finish_time, log_id))
-
-
-def set_message_id(userid: int, message_id: int):
-    log_id = get_log_ids(userid)[-1]
-    with conn.cursor() as cursor:
-        cursor.execute("""
-            UPDATE duellog
-            SET message_id = %s
-            WHERE id = %s
-        """, (str(message_id), log_id))
-
-
-# ------------ #
-# Duel Manager #
-# ------------ #
-
-class DuelistBusy(OrdinaryWarning):
-    def __init__(self, userid: int):
-        super().__init__(f"<@{userid}> is already in a duel!")
-
-
-# userid: (mode, time, rating)
-_queue: dict[int, tuple[str, int, int]] = {}
-
-
-def check_available_for_duel(userid: int):
-    log = fetch_last_log(userid)
-    if log and log["status"] \
-            in ["Pending", "Ongoing"]:
-        raise DuelistBusy(userid)
-
-
-fixed_time: int = 0
-matching_task: asyncio.Task = None
-
-
-def _get_time_points(time: int) -> float:
-    return 10 if time > 50 \
-        else -2 + 0.25 * (time - 2)
-
-
-def _get_delta_points(delta: int) -> float:
-    return -5 if delta > 270 \
-        else 20 - 0.1 * (delta - 20)
-
-
-def _get_queue_points(size: int) -> float:
-    return 10 if size > 13 \
-        else int(-5 + 1.5 * (size - 3))
-
-
-def _get_matching_points(
-    duel1: tuple[str, int, int],
-    duel2: tuple[str, int, int]
-) -> int:
-    queue_points = _get_queue_points(len(_queue))
-    time_points_1 = _get_time_points(fixed_time - duel1[0])
-    time_points_2 = _get_time_points(fixed_time - duel2[0])
-    delta_points = _get_delta_points(abs(duel1[1] - duel2[1]))
-    return 10 + queue_points + time_points_1 + time_points_2 + delta_points
-
-
-async def wait_until_matched(userid: int, mode: str):
-    global matching_task
-    try:
-        rating = fetch(userid)['elo']
-        _queue[userid] = (mode, int(time.time()), rating)
-        while userid in _queue:
-            await asyncio.sleep(1)
-    except asyncio.CancelledError:
-        if matching_task:
-            matching_task.cancel()
-            matching_task = asyncio.create_task(matching_loop())
-        raise
-    finally:
-        _queue.pop(userid, None)

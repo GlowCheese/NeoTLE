@@ -40,6 +40,16 @@ def user_guard(*, group: str, msg: str):
 #    INTERACTION CHECK    #
 # ----------------------- #
 
+def on_button_handler(fun):
+    @functools.wraps(fun)
+    async def f(self, inter: disnake.Interaction, *args, **kwargs):
+        try:
+            await fun(self, inter, *args, **kwargs)
+        except Exception as e:
+            await bot_error_handler(inter, e)
+    return f
+
+
 def callback_handler(fun):
     @functools.wraps(fun)
     async def f(inter: disnake.Interaction, *args, **kwargs):

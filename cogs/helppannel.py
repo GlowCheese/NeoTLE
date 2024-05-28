@@ -19,7 +19,8 @@ _COGS_NAMES = [
     "Plot",
     "Profile",
     "Reminder",
-    "Duel"]
+    "Duel"
+]
 
 
 class Help(commands.Cog):

@@ -24,7 +24,7 @@ from lv0.embeds_etc import embed_random, embed_success, embed_neutral
 
 from lv1.subfilter import SubFilter
 from lv1.paginator import paginate, tableblock
-from lv1.wrapper import is_administrator, no_dm_channel
+from lv1.wrapper import on_button_handler, is_administrator, no_dm_channel
 
 
 logger = logging.getLogger(__name__)
@@ -169,76 +169,84 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         ).add_button(
             label="Timezone?",
             style=ButtonStyle.primary,
-            custom_id="change_reminder_tz"
+            custom_id="reminder_change_tz"
         ).add_button(
             label="Resources?",
             style=ButtonStyle.success,
-            custom_id="change_reminder_rs"
+            custom_id="reminder_change_rs"
         ).add_button(
             label="Disable",
             style=ButtonStyle.danger,
-            custom_id="disable_reminder"
+            custom_id="reminder_disable"
         )
 
     @commands.Cog.listener("on_button_click")
-    @is_administrator
+    @on_button_handler
     async def reminder_update_listener(self, inter: disnake.MessageInteraction):
-        if not (settings := reminder.get(inter.guild.id)):
-            raise NoReminderSet()
+        if not inter.component.custom_id.startswith("reminder_"):
+            return
+        
+        @is_administrator
+        async def do_everything():
+            if not (settings := reminder.get(inter.guild.id)):
+                raise NoReminderSet()
 
-        if inter.component.custom_id == "change_reminder_tz":
-            await inter.response.send_modal(
-                title="Change Timezone",
-                custom_id="change_reminder_tz",
-                components=[
-                    disnake.ui.TextInput(
-                        label="Timezone",
-                        custom_id="timezone",
-                        min_length=1, required=True,
-                        placeholder="Your desired timezone",
-                        style=disnake.TextInputStyle.short,
-                        value="See: https://pastebin.ai/raw/bdgramb6et"
+            if inter.component.custom_id == "reminder_change_tz":
+                await inter.response.send_modal(
+                    title="Change Timezone",
+                    custom_id="reminder_change_tz",
+                    components=[
+                        disnake.ui.TextInput(
+                            label="Timezone",
+                            custom_id="timezone",
+                            min_length=1, required=True,
+                            placeholder="Your desired timezone",
+                            style=disnake.TextInputStyle.short,
+                            value="See: https://j2c.cc/tz-list"
+                        )
+                    ]
+                )
+
+            elif inter.component.custom_id == "reminder_change_rs":
+                await inter.response.defer()
+
+                resources_select = disnake.ui.StringSelect(
+                    custom_id="reminder_change_rs",
+                    min_values=1,
+                    max_values=len(clist_api.SUPPORTED_RESOURCES)
+                )
+
+                for resource in clist_api.SUPPORTED_RESOURCES:
+                    label = resource.split('.')[0].capitalize()
+                    resources_select.add_option(
+                        default=resource in settings['resources'],
+                        value=resource,
+                        description=resource,
+                        label=label if label != "Oj" else "VNOJ"
                     )
-                ]
-            )
 
-        elif inter.component.custom_id == "change_reminder_rs":
-            await inter.response.defer()
-
-            resources_select = disnake.ui.StringSelect(
-                custom_id="change_reminder_rs",
-                min_values=1,
-                max_values=len(clist_api.SUPPORTED_RESOURCES)
-            )
-
-            for resource in clist_api.SUPPORTED_RESOURCES:
-                label = resource.split('.')[0].capitalize()
-                resources_select.add_option(
-                    default=resource in settings['resources'],
-                    value=resource,
-                    description=resource,
-                    label=label if label != "Oj" else "VNOJ"
+                desc = "Choose the resources you want to subscribe to:"
+                await inter.message.edit(
+                    components=resources_select,
+                    embed=embed_random(description=desc).set_author(
+                        name="Change Resources",
+                        icon_url=self.bot.user.display_avatar
+                    )
                 )
 
-            desc = "Choose the resources you want to subscribe to:"
-            await inter.message.edit(
-                components=resources_select,
-                embed=embed_random(description=desc).set_author(
-                    name="Change Resources",
-                    icon_url=self.bot.user.display_avatar
+            elif inter.component.custom_id == "reminder_disable":
+                await inter.response.defer()
+
+                reminder.remove(inter.guild.id)
+                desc = "Contest reminder has been disabled for this server!"
+                await inter.message.edit(
+                    components=[],
+                    embed=embed_success(description=desc)
                 )
-            )
+                self._reschedule_tasks(inter.guild.id)
 
-        elif inter.component.custom_id == "disable_reminder":
-            await inter.response.defer()
+        await do_everything()
 
-            reminder.remove(inter.guild.id)
-            desc = "Contest reminder has been disabled for this server!"
-            await inter.message.edit(
-                components=[],
-                embed=embed_success(description=desc)
-            )
-            self._reschedule_tasks(inter.guild.id)
 
     @commands.Cog.listener("on_modal_submit")
     @is_administrator
@@ -248,7 +256,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             raise NoReminderSet()
 
         timezone = inter.text_values['timezone']
-        assert inter.custom_id == "change_reminder_tz"
+        assert inter.custom_id == "reminder_change_tz"
 
         if timezone in pytz.all_timezones:
             reminder.update_timezone(inter.guild.id, timezone)
@@ -260,9 +268,9 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         else:
             desc = "The given timezone is invalid\n"
             desc += "All valid timezones can be found [here]"
-            desc += "(https://pastebin.ai/raw/bdgramb6et)\n\n"
+            desc += "(https://j2c.cc/tz-list)\n\n"
             desc += "Examples of valid timezones:\n"
-            examples = random.sample(pytz.all_timezones, 5)
+            examples = random.sample(pytz.common_timezones, 5)
             desc += f"```\n{"\n".join(examples)}\n```"
             await inter.send(
                 ephemeral=True,
@@ -276,7 +284,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         if not reminder.get(inter.guild.id):
             raise NoReminderSet()
 
-        assert inter.component.custom_id == "change_reminder_rs"
+        assert inter.component.custom_id == "reminder_change_rs"
         resources = inter.values
         reminder.update_resources(inter.guild.id, resources)
         await inter.message.edit(

@@ -3,30 +3,19 @@ import asyncio
 import disnake
 
 from pathlib import Path
-from disnake.ext import commands
 
 import constants
 
+from lv0.common import bot
 from lv0 import font_loader
 from lv0.error_handler import bot_error_handler
-
-""" =================================================== """
-""" |                 BOT DECLARATION                 | """
-""" =================================================== """
-
-if constants.BOT_TOKEN is None:
-    print("Token required")
-    exit(0)
-intents = disnake.Intents.default()
-intents.members = True
-bot = commands.AutoShardedInteractionBot(intents=intents)
 
 
 """ ===================================================== """
 """ |                 INITIALIZE THINGS                 | """
 """ ===================================================== """
 
-# logger
+# extensions
 bot.load_extension("lv0.bot_logger")
 logging.info("NeoTLE. Power. Unleashed.")
 
@@ -43,9 +32,10 @@ font_loader.maybe_download()
 """ |                 LOAD EXTENSIONS                 | """
 """ =================================================== """
 
-cogs = [file.stem for file in Path("cogs").glob("*.py")]
-for extension in cogs:
-    bot.load_extension(f"cogs.{extension}")
+for cog_name in ["cogs", "duelings"]:
+    cogs = [file.stem for file in Path(cog_name).glob("*.py")]
+    for extension in cogs:
+        bot.load_extension(f"{cog_name}.{extension}")
 
 
 """ =============================================== """
@@ -59,15 +49,15 @@ activity = disnake.Activity(type=disnake.ActivityType.watching)
 async def on_ready():
     if activity.name is not None:
         return
-    while True:
-        guilds = 10 * int((len(bot.guilds) - 1) / 10 + 1)
-        activity.name = f"{guilds} servers 🔥"
-        await bot.change_presence(activity=activity)
-        await asyncio.sleep(180)
+    activity.name = "/duel play"
+    await bot.change_presence(activity=activity)
 
 
 """ ========================================== """
 """ |                 DEPLOY                 | """
 """ ========================================== """
 
+if constants.BOT_TOKEN is None:
+    print("Token required")
+    exit(0)
 bot.run(constants.BOT_TOKEN)
