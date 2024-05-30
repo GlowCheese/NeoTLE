@@ -186,7 +186,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
             return
         
         @is_administrator
-        async def do_everything():
+        async def do_everything(self, inter):
             if not (settings := reminder.get(inter.guild.id)):
                 raise NoReminderSet()
 
@@ -244,7 +244,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
                 )
                 self._reschedule_tasks(inter.guild.id)
 
-        await do_everything()
+        await do_everything(self, inter)
 
 
     @commands.Cog.listener("on_modal_submit")
