@@ -189,7 +189,7 @@ def end(userid: int, finish_time: int = None) -> int:
     if status == "Fail":
         delta = min(-4, -AVG_DELTA + randnum)
         if stats['tries'] < INITIAL_TRIES:
-            delta *= 1.5
+            delta = int(1.5 * delta)
         if stats['rr'] > 0 or stats['elo'] == 800:
             delta = max(delta, -stats['rr'])
     else:
