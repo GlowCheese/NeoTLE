@@ -84,7 +84,7 @@ class DuelModeClass(commands.Cog):
             duo.attach_problemset(players[0], problems)
 
         except Exception as e:
-            duo.update_status(players[0], "Cancelled")
+            duo.update_status(players[0], room, "Cancelled")
             desc = (
                 f"**⛔{EM}|{EM}**Failed to prepare problems. If the error persists"
                 ", please contact the bot owner (@glowcheese) to report the issue!"
@@ -237,7 +237,7 @@ class DuelModeClass(commands.Cog):
 
     async def end(self, inter: SlashInteraction, room: int, log: dict, status: str):
         finish_time = int(time.time())
-        duo.update_status(log['challenger'], status, finish_time)
+        duo.update_status(log['challenger'], room, status, finish_time)
 
         challenger = duo.fetch(log['challenger'])
         challengee = duo.fetch(log['challengee'])
@@ -286,7 +286,6 @@ class DuelModeClass(commands.Cog):
         except Exception:
             pass
 
-        duo.destroy_room(room)
         await inter.send(embed=embed)
 
 
