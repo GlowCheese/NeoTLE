@@ -428,7 +428,9 @@ def update_problemset(userid: int, problems: list[dict]):
             """, (json.dumps(problem), log_id))
 
 
-def update_status(userid: int, status: str, finish_time: int = None):
+def update_status(userid: int, room: int, status: str, finish_time: int = None):
+    destroy_room(room)
+    
     log_id = get_log_ids(userid)[-1]
     if finish_time:
         finish_time = str(finish_time)
