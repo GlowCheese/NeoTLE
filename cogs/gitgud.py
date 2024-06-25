@@ -333,6 +333,31 @@ class Gitgud(commands.Cog, description="Challenge yourself to become better!"):
         await inter.edit_original_response(f"Gitgud history of `{user.name}`")
         await paginate(inter.author.id, await inter.original_response(), pages)
 
+    @commands.slash_command(description="Change gitgud tag's rating")
+    async def gitupd(
+        self, inter: SlashInteraction,
+        tag: commands.option_enum(GITGUD_TAGS),  # type: ignore
+        new_rating: commands.Range[int, 800, 3500]
+    ):
+        """
+        Parameters
+        ----------
+        tag: Selected tag
+        new_rating: New tag's rating
+        """
+
+        await inter.response.defer()
+        await gitgud_register(inter.author.id)
+
+        if new_rating % 100 != 0:
+            raise OrdinaryWarning("`new_rating` should be a multiple of 100.")
+
+        stats = gg.fetch(inter.author.id)['statistics']
+        stats[tag]['elo'], stats[tag]['rr'] = new_rating, 0
+        gg.update_stats(inter.author.id, stats)
+        desc = f"Rating of `{tag}` has been changed to {new_rating}!"
+        await inter.send(embed=embed_success(description=desc))
+
     @commands.slash_command(description="Show your gitgud statistics.")
     async def gitstats(self, inter: SlashInteraction, user: disnake.User = None):
         """
