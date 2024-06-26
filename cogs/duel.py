@@ -136,7 +136,7 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
 
         if room := duo.in_room(inter.author.id):
             log = duo.fetch_last_log(inter.author.id)
-            if log['status'] == "Ongoing":
+            if log and log['status'] == "Ongoing":
                 await inter.delete_original_response()
                 mode = log['mode']
                 await duel_map[mode].show_status(inter, room, log)
@@ -149,14 +149,6 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
             duo.set_message_id(room, (await inter.original_response()).id)
             embed, components = await self._room_details(room)
             await inter.send(embed=embed, components=components)
-
-
-    @duel.sub_command(description="Start a duel challenge!")
-    async def start(self, inter: SlashInteraction):
-        await inter.send(embed=embed_neutral(description=(
-            "This command is deprecated.\n"
-            "Please use `/duel play` instead!"
-        )))
         
 
     @duel.sub_command(description="Show recent duel history")
