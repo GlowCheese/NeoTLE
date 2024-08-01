@@ -75,28 +75,32 @@ def cf_ratelimit(f):
 
 @cf_ratelimit
 async def _query_api(path, data=None):
-    url = f"https://codeforces.com/api/{path}"
+    for cnt, url in enumerate([
+        f"https://mirror.codeforces.com/api/{path}",
+        f"https://codeforces.com/api/{path}"
+    ]):
+        try:
+            headers = {"Accept-Encoding": "gzip"}
 
-    try:
-        headers = {"Accept-Encoding": "gzip"}
+            async with aiohttp.ClientSession() as session:
+                async with session.post(url, data=data, headers=headers) as resp:
+                    respjson = await resp.json()
+                    if resp.status == 200:
+                        return respjson["result"]
 
-        async with aiohttp.ClientSession() as session:
-            async with session.post(url, data=data, headers=headers) as resp:
-                respjson = await resp.json()
-                if resp.status == 200:
-                    return respjson["result"]
+                    comment = f"HTTP Error {
+                        resp.status}, {
+                        respjson.get("comment")}"
 
-                comment = f"HTTP Error {
-                    resp.status}, {
-                    respjson.get("comment")}"
-                if "limit exceeded" in comment:
-                    raise CallLimitError()
-                else:
-                    raise TrueApiError(comment)
+                    if "limit exceeded" in comment:
+                        raise CallLimitError()
+                    else:
+                        raise TrueApiError(comment)
 
-    except (aiohttp.ClientError, aiohttp.ContentTypeError) as e:
-        log_error(logger, "Error requesting CF API", e)
-        raise ApiClientError() from e
+        except (aiohttp.ClientError, aiohttp.ContentTypeError) as e:
+            if cnt != 1: continue
+            log_error(logger, "Error requesting CF API", e)
+            raise ApiClientError() from e
 
 
 """ ================================================== """
