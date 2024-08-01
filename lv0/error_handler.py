@@ -40,7 +40,7 @@ class NoHandleSet(OrdinaryWarning):
 
 class UnauthorizedInter(OrdinaryWarning):
     def __init__(self):
-        super().__init__("You don't have permission to do that!")
+        super().__init__("You don't have permission to do that!", True)
 
 
 class InvalidArgument(OrdinaryWarning):

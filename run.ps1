@@ -7,13 +7,12 @@ Write-Host "Checking for required tools..."
 Write-Host "-------------------------------------------"
 
 
-Start-Sleep -s 0.5
 Write-Host -NoNewLine "MSBuildTools"
 [Console]::SetCursorPosition(30, [Console]::CursorTop)
 if ($msbuild -eq $null -or $vcbuild -eq $null) {
     Write-Host -ForegroundColor Blue "Installing..."
     Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vs_buildtools.exe" -OutFile "vs_buildtools.exe"
-    .\vs_buildtools.exe --norestart --passive --downloadThenInstall --includeRecommended --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Workload.MSBuildTools
+    .\vs_buildtools.exe --norestart --passive --includeRecommended --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Workload.MSBuildTools
     Write-Host "-------------------------------------------"
     Write-Host "Installation is in progress."
     Write-Host "Please use this command again after the installation is complete."
@@ -26,14 +25,13 @@ if ($msbuild -eq $null -or $vcbuild -eq $null) {
 }
 
 
-Start-Sleep -s 0.5
 Write-Host -NoNewLine "Python"
 [Console]::SetCursorPosition(30, [Console]::CursorTop)
 $python = Get-Command -Name "python" -ErrorAction SilentlyContinue
 if ($python -eq $null -or $python.Path.EndsWith("WindowsApps\python.exe")) {
     Write-Host -ForegroundColor Blue "Installing..."
-    Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.12.0/python-3.12.0-amd64.exe" -OutFile "python-3.12.0-amd64.exe"
-    .\python-3.12.0-amd64.exe /quiet PrependPath=1 Include_test=0
+    Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.12.3/python-3.12.3-amd64.exe" -OutFile "python-3.12.3-amd64.exe"
+    .\python-3.12.3-amd64.exe /quiet PrependPath=1 Include_test=0
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Failed to install Python... Exiting."
         exit $LASTEXITCODE
@@ -50,7 +48,6 @@ if ($python -eq $null -or $python.Path.EndsWith("WindowsApps\python.exe")) {
 }
 
 
-Start-Sleep -s 0.5
 Write-Host -NoNewLine "pip"
 [Console]::SetCursorPosition(30, [Console]::CursorTop)
 $pip = Get-Command -Name "pip" -ErrorAction SilentlyContinue
@@ -64,19 +61,19 @@ if ($pip -eq $null) {
         Write-Host -ForegroundColor Red "Failed to install pip... Exiting."
         exit $LASTEXITCODE
     }
+} else {
+    $pip_version = pip --version
+    $pip_version = $pip_version.Split(" ")[1]
+    Write-Host -ForegroundColor Green $pip_version
 }
 
-$pip_version = pip --version
-$pip_version = $pip_version.Split(" ")[1]
-Write-Host -ForegroundColor Green $pip_version
 
 
 Remove-Item -Path "get-pip.py" -ErrorAction SilentlyContinue
 Remove-Item -Path "vs_buildtools.exe" -ErrorAction SilentlyContinue
-Remove-Item -Path "python-3.12.0-amd64.exe" -ErrorAction SilentlyContinue
+Remove-Item -Path "python-3.12.3-amd64.exe" -ErrorAction SilentlyContinue
 
 
-Start-Sleep -s 0.5
 Write-Host ""
 Write-Host "Installing dependencies..."
 Write-Host "-------------------------------------------"
@@ -92,11 +89,11 @@ foreach ($module in $requirements) {
     [Console]::SetCursorPosition(30, [Console]::CursorTop)
 
     if ($installed -notcontains $module) {
-        pip install $module > $null 
+        $output=pip install $module
         if ($LASTEXITCODE -ne 0) {
             Write-Host ""
-            Write-Host -ForegroundColor Red "Install failed... Exiting."
-            Write-Host $output
+            Write-Output $output
+            Write-Host -ForegroundColor Red "Failed to install" $module_name
             exit $LASTEXITCODE
         }
     }
@@ -105,7 +102,6 @@ foreach ($module in $requirements) {
 }
 
 
-Start-Sleep -s 0.5
 Write-Host ""
 Write-Host "Starting bot..."
 Write-Host "-------------------------------------------"
