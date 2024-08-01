@@ -44,7 +44,6 @@ for cog_name in ["cogs", "duelings"]:
 
 activity = disnake.Activity(type=disnake.ActivityType.watching)
 
-
 @bot.event
 async def on_ready():
     if activity.name is not None:
