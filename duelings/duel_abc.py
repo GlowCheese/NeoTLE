@@ -141,7 +141,7 @@ class DuelModeClass(commands.Cog):
         room = duo.get_room(room_id)
         
         if inter.author.id not in room['players']:
-            raise OrdinaryWarning("You're not a player in this duel!")
+            raise OrdinaryWarning("You're not a player in this duel!", True, 5.0)
         
         log = duo.fetch_last_log(inter.author.id)
         if log['status'] != "Ongoing":
@@ -164,7 +164,7 @@ class DuelModeClass(commands.Cog):
         room = duo.get_room(room_id)
         
         if inter.author.id not in room['players']:
-            raise OrdinaryWarning("You're not a player in this duel!")
+            raise OrdinaryWarning("You're not a player in this duel!", True, 5.0)
         
         log = duo.fetch_last_log(inter.author.id)
         if log['status'] != "Ongoing":
@@ -191,10 +191,10 @@ class DuelModeClass(commands.Cog):
             await inter.response.defer()
 
             if inter.author.id == who_tf_pressed_this_button:
-                raise OrdinaryWarning("You can't accept your own draw!")
+                raise OrdinaryWarning("You can't accept your own draw!", True, 5.0)
 
             if inter.author.id not in room['players']:
-                raise OrdinaryWarning("You're not a player in this duel!")
+                raise OrdinaryWarning("You're not a player in this duel!", True, 5.0)
 
             desc = "Accepted. The game ends in a draw!"
             await inter.message.edit(
@@ -211,7 +211,7 @@ class DuelModeClass(commands.Cog):
                 return await inter.message.delete()
 
             if inter.author.id not in room['players']:
-                raise OrdinaryWarning("You're not a player in this duel!")
+                raise OrdinaryWarning("You're not a player in this duel!", True, 5.0)
 
             desc = "Draw declined. The game keeps going!"
             await inter.message.edit(

@@ -42,13 +42,13 @@ class NoReminderSet(OrdinaryWarning):
         )
 
 
-def _make_contests_embed(contests: list[Round], localtz: tzinfo.DstTzInfo):
+def _make_contests_embed(contests: list[Round]):
     max_duration_len = max(len(x.duration_format()) for x in contests)
     embed = embed_random()
     for contest in contests:
         embed.add_field(
             name=contest.name, inline=False,
-            value=contest.description(max_duration_len, localtz)
+            value=contest.description(max_duration_len)
         )
     return embed
 
@@ -60,7 +60,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
 
     @commands.Cog.listener()
     async def on_ready(self):
-        await self._update_tasks()
+        asyncio.create_task(self._update_tasks())
 
     async def _update_tasks(self):
         while True:
@@ -124,7 +124,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
         if delay >= 0 and delay <= _CONTEST_REFRESH_PERIOD + 10:
             await asyncio.sleep(delay)
 
-            embed = _make_contests_embed(contests, localtz)
+            embed = _make_contests_embed(contests)
             embed.description = f'About to start <t:{int(start_time)}:R>!'
 
             await channel.send(role.mention if role else None, embed=embed)
@@ -425,7 +425,7 @@ class Reminder(commands.Cog, description="Never miss any upcoming contests again
 
         await inter.send(title)
         pages = [
-            _make_contests_embed(chunk, pytz.timezone(zone))
+            _make_contests_embed(chunk)
             for chunk in chunkify(contests, _CONTESTS_PER_PAGE)
         ]
         await paginate(inter.author.id, await inter.original_response(), pages)

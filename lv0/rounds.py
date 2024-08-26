@@ -38,22 +38,18 @@ class Round:
     def __repr__(self):
         return "Round - " + self.name
 
-    def start_time_format(self, localtz: tzinfo.DstTzInfo = None):
-        start = self.startTime.replace(tzinfo=timezone.utc).astimezone(localtz)
-        tz_abbr = localtz.localize(datetime.now()).tzname()
-        return f'{start.strftime("%d %b %y, %H:%M")} ({tz_abbr})'
+    def start_time_format(self):
+        return f'<t:{int(self.startTime.replace(tzinfo=timezone.utc).timestamp())}>'
 
     def duration_format(self):
         duration = self.duration.total_seconds()
         return pretty_time_format(duration, shorten=True, significant=2)
 
-    def description(self, max_duration_len: int = 0,
-                    localtz: tzinfo.DstTzInfo = None):
-
+    def description(self, max_duration_len: int = 0):
         duration = self.duration_format()
         sq = '\N{WHITE SQUARE WITH UPPER RIGHT QUADRANT}'
         return (
-            f'`{EM}{self.start_time_format(localtz)}{EM}|'
-            f'{EM}{duration:{EM}>{max_duration_len}}{EM}|'
-            f'{EM}`[`link {sq}`]({self.url} "Link to contest page")'
+            f'{EM}{self.start_time_format()}{EM}|'
+            f'{EM}`{duration:{EM}>{max_duration_len}}`{EM}|'
+            f'{EM}[`link {sq}`]({self.url} "Link to contest page")'
         )

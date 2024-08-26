@@ -4,6 +4,7 @@ import logging
 import disnake
 
 from disnake.ext import commands
+from disnake.utils import MISSING
 
 from constants import FAIL_GIFS
 from .common import log_error, EM
@@ -22,9 +23,10 @@ class OrdinaryError(commands.CommandError):
 class OrdinaryWarning(commands.CommandError):
     """Any warning caused by a known reason"""
 
-    def __init__(self, message, ephemeral=False):
+    def __init__(self, message, ephemeral=False, delete_after=MISSING):
         super().__init__(message)
         self.ephemeral = ephemeral
+        self.delete_after = delete_after
 
 
 class HandleNotRated(OrdinaryWarning):
@@ -78,7 +80,7 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         await inter.send(embed=embed_alert(description=f"**⛔{EM}|{EM}**{exception}"))
     elif isinstance(exception, OrdinaryWarning):
         embed = embed_neutral(description=f"**⚠️{EM}|{EM}**{exception}")
-        await inter.send(embed=embed, ephemeral=exception.ephemeral)
+        await inter.send(embed=embed, ephemeral=exception.ephemeral, delete_after=exception.delete_after)
     else:
         try:
             embed = embed_alert(
