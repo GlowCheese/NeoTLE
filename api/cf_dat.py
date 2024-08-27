@@ -193,34 +193,33 @@ class ranklist:
 class author:
     @staticmethod
     async def monitor(contests: list[Contest]):
+        now = int(time.time())
+        contests = [
+            contest_.id for contest_ in contests
+            if contest_.endTime >= now
+            and authordb.get_authors(contest_.id) is None
+        ]
+        if len(contests) == 0: return
+
+        url = "https://mirror.codeforces.com/contests"
         try:
             async with aiohttp.ClientSession() as session:
-                for contest_ in contests:
-                    if contest_.endTime >= time.time():
-                        continue
-                    await author._update(contest_.id, session)
+                async with session.get(url) as resp:
+                    if resp.status != 200 or url != str(resp.url):
+                        raise cf_api.ApiClientError()
+
+                    html = await resp.text()
+                    soup = BeautifulSoup(html, 'html.parser')
+
+                    contests = [2001, 2004, 2006]
+                    for contest_id in contests:
+                        tr = soup.find("tr", {"data-contestid": str(contest_id)})
+                        result = tr.find_all('a', class_='rated-user')
+                        result = [author.text for author in result]
+                        authordb.new_entry(contest_id, result)
+
         except Exception as e:
             log_error(logger, "author.monitor failed", e)
-
-    @staticmethod
-    @cf_api.cf_ratelimit
-    async def _update(contest_id: int, session: ClientSession):
-        if authordb.get_authors(contest_id) is not None:
-            return
-
-        # Fresh data needs to be fetched
-        url = f"https://codeforces.com/contests/{contest_id}"
-        async with session.get(url) as resp:
-            if resp.status != 200:
-                raise cf_api.ApiClientError()
-            if url != str(resp.url):
-                return
-
-            html = await resp.text()
-            soup = BeautifulSoup(html, "html.parser")
-            user_tags = soup.find_all("a", {"class": "rated-user"})
-            result = [tag.text for tag in user_tags]
-            authordb.new_entry(contest_id, result)
 
 
 problem._caching.start()

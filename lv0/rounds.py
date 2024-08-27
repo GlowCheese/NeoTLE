@@ -1,8 +1,7 @@
 import pytz
 import logging
 
-from pytz import tzinfo
-from datetime import timedelta, UTC
+from datetime import timedelta
 from datetime import datetime, timezone
 
 from .common import EM

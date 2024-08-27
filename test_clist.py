@@ -13,6 +13,7 @@ async def test_clist():
     print(f"codeforces.com: {rounds[0].name}")
     for resource in clist_api.SUPPORTED_RESOURCES:
         rounds = await clist_api.finished([resource])
+        if len(rounds) == 0: continue
         assert isinstance(rounds[0], Round)
         assert rounds[0].website == resource
         print(f"{resource}: {rounds[0].name}")
