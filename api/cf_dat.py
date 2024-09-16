@@ -211,7 +211,6 @@ class author:
                     html = await resp.text()
                     soup = BeautifulSoup(html, 'html.parser')
 
-                    contests = [2001, 2004, 2006]
                     for contest_id in contests:
                         tr = soup.find("tr", {"data-contestid": str(contest_id)})
                         result = tr.find_all('a', class_='rated-user')

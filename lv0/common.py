@@ -6,6 +6,8 @@ from logging import Logger
 from typing import TypeVar
 from disnake.ext import commands
 
+from constants import SHARD_ID
+
 INF = int(2e9)
 EM = "\N{EN SPACE}"
 SlashInteraction = disnake.ApplicationCommandInteraction
@@ -13,7 +15,11 @@ SlashInteraction = disnake.ApplicationCommandInteraction
 
 intents = disnake.Intents.default()
 intents.members = True
-bot = commands.AutoShardedInteractionBot(intents=intents)
+bot = commands.AutoShardedInteractionBot(
+    intents=intents,
+    shard_count=2,
+    shard_ids=(SHARD_ID,)
+)
 
 
 PROBLEM_TAGS = (
