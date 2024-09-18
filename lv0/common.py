@@ -15,10 +15,10 @@ SlashInteraction = disnake.ApplicationCommandInteraction
 
 intents = disnake.Intents.default()
 intents.members = True
-bot = commands.AutoShardedInteractionBot(
+bot = commands.InteractionBot(
     intents=intents,
     shard_count=2,
-    shard_ids=(SHARD_ID,)
+    shard_id=SHARD_ID
 )
 
 
