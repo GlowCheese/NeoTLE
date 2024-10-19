@@ -5,9 +5,9 @@ import requests
 from collections import defaultdict
 from datetime import datetime, timedelta, UTC
 
+import constants
 from . import vnoj_api
 from lv0.rounds import Round
-from constants import CLIST_TOKEN, CONTESTS_DB
 
 
 logger = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ async def query(resource):
     now = datetime.now(UTC)
 
     if now.timestamp() - last_query[resource] >= 3600:
-        db_file = open(CONTESTS_DB, "r")
+        db_file = open(constants.CONTESTS_DB, "r")
         data = json.load(db_file)
 
         try:
@@ -44,7 +44,7 @@ async def query(resource):
                 start_str = start.strftime("%Y-%m-%dT%H%%3A%M%%3A%S")
                 url = (
                     f"{URL_BASE}/contest?resource={resource}"
-                    f"&start__gte={start_str}&{CLIST_TOKEN}"
+                    f"&start__gte={start_str}&{constants.CLIST_TOKEN}"
                 )
 
                 resp = requests.get(url, timeout=8)
@@ -52,7 +52,7 @@ async def query(resource):
                 resp = resp.json()['objects']
                 data[resource] = resp
 
-            db_file = open(CONTESTS_DB, "w")
+            db_file = open(constants.CONTESTS_DB, "w")
             json.dump(data, db_file)
             last_query[resource] = now.timestamp()
         except Exception:

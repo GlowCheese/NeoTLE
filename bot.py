@@ -1,22 +1,18 @@
 import logging
-import asyncio
 import disnake
 
 from pathlib import Path
 
-import constants
+import constants  # for BOT_TOKEN
 
 from lv0.common import bot
 from lv0 import font_loader
 from lv0.error_handler import bot_error_handler
 
 
-""" ===================================================== """
-""" |                 INITIALIZE THINGS                 | """
-""" ===================================================== """
 
 # extensions
-bot.load_extension("lv0.bot_logger")
+bot.load_extension("lv0.custom_logger")
 logging.info("NeoTLE. Power. Unleashed.")
 
 # error handler

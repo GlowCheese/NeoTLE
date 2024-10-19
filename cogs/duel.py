@@ -185,7 +185,7 @@ class Duel(commands.Cog, description="Duel challenge with your cp-mates!"):
                     )
                 else:
                     msg = f"{i}. (_{log["mode"]}_) "
-                    msg += f"**{inter.author.name}** "
+                    msg += f"**{duelist.name}** "
                     if log["status"] == "Win":
                         msg += "won "
                     if log["status"] == "Loss":

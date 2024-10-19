@@ -2,7 +2,6 @@ import os
 import dotenv
 dotenv.load_dotenv()
 
-SHARD_ID = int(os.getenv("SHARD_ID"))
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 CLIST_TOKEN = os.getenv("CLIST_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")

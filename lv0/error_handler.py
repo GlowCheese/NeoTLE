@@ -6,7 +6,7 @@ import disnake
 from disnake.ext import commands
 from disnake.utils import MISSING
 
-from constants import FAIL_GIFS
+import constants
 from .common import log_error, EM
 from .embeds_etc import embed_neutral, embed_alert
 
@@ -89,7 +89,7 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
                 "Whatever happened, it was "
                 "probably our fault. Please try again!"
             ))
-            with open(FAIL_GIFS, 'r') as f:
+            with open(constants.FAIL_GIFS, 'r') as f:
                 lines = f.readlines()
                 embed.set_image(random.choice(lines))
             await inter.send(embed=embed)

@@ -5,14 +5,12 @@ import disnake
 
 from disnake.ext import commands
 
-from constants import TEMP_DIR
-
+import constants
 from lv0.common import bot
 
 
 logging.basicConfig(
-    format='\033[1;32m{asctime} \033[1;37m| '
-           '\033[1;34m{levelname} \033[1;37m| '
+    format='\033[1;34m{levelname} \033[1;37m| '
            '\033[1;31m{name} \033[1;37m| '
            '\033[1;37m{message}',
     level=logging.INFO,
@@ -51,7 +49,7 @@ class Logging(commands.Cog, logging.Handler):
                 pass
 
             try:
-                filename = os.path.join(TEMP_DIR, 'msg.txt')
+                filename = os.path.join(constants.TEMP_DIR, 'msg.txt')
                 with open(filename, 'w') as f:
                     f.write(self.format(record))
                 await owner.send(file=disnake.File(filename))
