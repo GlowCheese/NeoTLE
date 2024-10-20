@@ -54,7 +54,6 @@ def translate_tags(arr: List[str]) -> Set[str]:
 
 def chunkify(sequence: List[Any], chunk_size: int) -> List[List[Any]]:
     """Split a sequence of elements into fixed-size chunks."""
-    assert len(sequence) >= chunk_size
     return [sequence[i: i + chunk_size] for i in range(0, len(sequence), chunk_size)]
 
 
