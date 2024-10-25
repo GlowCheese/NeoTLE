@@ -55,9 +55,7 @@ async def bot_error_handler(inter: disnake.Interaction, exception: Exception):
         return
     if isinstance(exception, commands.errors.CommandInvokeError):
         exception = exception.original
-    if isinstance(exception, disnake.errors.NotFound) and exception.code == 10062:
-        logger.warning(f"A request from {inter.author.name} was not responded to.")
-    elif isinstance(exception, commands.CommandOnCooldown):
+    if isinstance(exception, commands.CommandOnCooldown):
         delay = math.ceil(exception.retry_after)
         desc = f"**😅{EM}|{EM}**Slow down! Please wait for {delay}s and try again!"
         await inter.send(embed=embed_alert(description=desc), ephemeral=True, delete_after=delay)

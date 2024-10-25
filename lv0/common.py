@@ -15,7 +15,7 @@ SlashInteraction = disnake.ApplicationCommandInteraction
 
 _intents = disnake.Intents.default()
 _intents.members = True
-bot = commands.AutoShardedInteractionBot(intents=_intents, shard_count=2)
+bot = commands.AutoShardedInteractionBot(intents=_intents)
 
 
 PROBLEM_TAGS = (

@@ -238,14 +238,17 @@ def _plot_hist(handles: list[str], resp: list[list[Submission]],
 
 
 def _plot_performance(resp: list[list[RatingChange]],
-                      handles: list[str], current_ratings: list[int], zoom):
+                      handles: list[str], current_ratings: list[int], norm, zoom):
     plt.clf()
     plt.axes().set_prop_cycle(rating_color_cycler)
     for rating_changes in resp:
         ratings, times = [], []
-        for rating_change in rating_changes:
+        for i, rating_change in enumerate(rating_changes, 1):
             ratings.append(rating_change.oldRating)
-            times.append(datetime.fromtimestamp(rating_change.updateTime))
+            if norm:
+                times.append(i)
+            else:
+                times.append(datetime.fromtimestamp(rating_change.updateTime))
 
         draw_line_graph(horz=times, vert=ratings, mark='o')
 
@@ -259,7 +262,7 @@ def _plot_performance(resp: list[list[RatingChange]],
         plt.ylim(min_rating - 100, max_rating + 200)
 
     plot_rating_bg(RANKS)
-    plt.gcf().autofmt_xdate()
+    if not norm: plt.gcf().autofmt_xdate()
     labels = [StrWrap(f'{handle} ({rating})')
               for handle, rating in zip(handles, current_ratings)]
     plt.legend(
@@ -276,29 +279,30 @@ def _plot_performance(resp: list[list[RatingChange]],
     return get_current_figure_as_file()
 
 
-def _plot_rating(changes: list[list[RatingChange]], handles: list[str], zoom):
+def _plot_rating(changes: list[list[RatingChange]], handles: list[str], norm: bool, zoom: bool):
     plt.clf()
     plt.axes().set_prop_cycle(rating_color_cycler)
 
+    min_rating = 9999
+    max_rating = 0
     for rating_changes in changes:
         ratings, times = [], []
-        for rating_change in rating_changes:
+        for contest_th, rating_change in enumerate(rating_changes, 1):
             ratings.append(rating_change.newRating)
-            times.append(datetime.fromtimestamp(rating_change.updateTime))
+            min_rating = min(min_rating, rating_change.newRating)
+            max_rating = max(max_rating, rating_change.newRating)
+            if norm:
+                times.append(contest_th)
+            else:
+                times.append(datetime.fromtimestamp(rating_change.updateTime))
 
         draw_line_graph(horz=times, vert=ratings, mark='o')
 
     plot_rating_bg(RANKS)
-    plt.gcf().autofmt_xdate()
-
-    if not zoom:
-        min_rating = 9999
-        max_rating = 0
-        for rating_changes in changes:
-            for rating in rating_changes:
-                min_rating = min(min_rating, rating.newRating)
-                max_rating = max(max_rating, rating.newRating)
-        plt.ylim(min_rating - 100, max_rating + 200)
+    if not norm: plt.gcf().autofmt_xdate()
+    if zoom:
+        plt.ylim(min_rating - 100, max_rating + 100)
+        plt.xlim(-2, max(len(x) for x in changes) + 3)
 
     current_ratings = [
         rating_changes[-1].newRating for rating_changes in changes]
@@ -531,7 +535,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         Parameters
         ----------
         handles: List of handles separated by spaces
-        args: (+zoom) (+peak)
+        args: (+norm) (+peak) (+zoom)
         period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
 
@@ -560,7 +564,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
 
             changes.append(rating_changes)
 
-        image = _plot_rating(changes, handles, 'zoom' in args)
+        image = _plot_rating(changes, handles, '+norm' in args, '+zoom' in args)
 
         embed = embed_random()
         attach_image(embed, image)
@@ -682,7 +686,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
         Parameters
         ----------
         handles: List of handles separated by spaces
-        args: (+zoom)
+        args: (+norm) (+zoom)
         period: (d>=[[dd]mm]yyyy) (d<=[[[dd]mm]yyyy)
         """
 
@@ -712,7 +716,7 @@ class Plot(commands.Cog, description="Graph plotting and leaderboard"):
                 raise HandleNotRated(handles[i])
 
         image = _plot_performance(
-            resp, handles, current_ratings, 'zoom' in args)
+            resp, handles, current_ratings, '+norm' in args, '+zoom' in args)
 
         embed = embed_random()
         attach_image(embed, image)
