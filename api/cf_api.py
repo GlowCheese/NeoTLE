@@ -26,6 +26,13 @@ class ApiClientError(OrdinaryError):
         super().__init__("Error connecting to Codeforces API.")
 
 
+class CodeforcesUnvailable(OrdinaryError):
+    """Error caused due to multiple API failing."""
+    
+    def __init__(self):
+        super().__init__("Codeforces is currently unavailable!")
+
+
 class CallLimitError(TrueApiError):
     def __init__(self):
         super().__init__("Codeforces API call limit exceeded.")
@@ -50,15 +57,31 @@ class HandleInvalidError(TrueApiError):
 """ |                 RATELIMIT WRAPPER                 | """
 """ ===================================================== """
 
+_danger = {'level': 0, 'release': 0}
 
 def cf_ratelimit(f):
     @functools.wraps(f)
     async def wrapped(*args, **kwargs):
-        try:
-            return await f(*args, **kwargs)
-        except (ApiClientError, CallLimitError):
-            await asyncio.sleep(6)
-            await f(*args, **kwargs)
+        if time.time() < _danger['release']:
+            raise CodeforcesUnvailable()
+
+        if _danger['level'] == 3:
+            _danger['level'] = 0
+
+        for i in range(3):
+            try:
+                return await f(*args, **kwargs)
+            except (ApiClientError, CallLimitError) as e:
+                if i < 2:
+                    await asyncio.sleep(3*i+4)
+                    await f(*args, **kwargs)
+                else:
+                    if _danger['level'] == 2:
+                        _danger['level'] = 3
+                        _danger['release'] = time.time() + 450
+                    else:
+                        _danger['level'] += 1
+                    raise e
 
     return wrapped
 
