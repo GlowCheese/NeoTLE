@@ -94,7 +94,7 @@ def cf_ratelimit(f):
 
 @cf_ratelimit
 async def _query_api(path, data=None):
-    url = f"https://mirror.codeforces.com/api/{path}"
+    url = f"https://codeforces.com/api/{path}"
     try:
         headers = {"Accept-Encoding": "gzip"}
 
