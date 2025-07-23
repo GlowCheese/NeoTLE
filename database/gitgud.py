@@ -17,7 +17,8 @@ GITGUD_TAGS = [
     "greedy", "strings", "matrices",
     "geometry", "brute force", "interactive",
     "probabilities", "combinatorics",
-    "data structures", "constructive algorithms"
+    "data structures", "constructive algorithms",
+    "dfs and similar"
 ]
 
 logger = logging.getLogger(__name__)
